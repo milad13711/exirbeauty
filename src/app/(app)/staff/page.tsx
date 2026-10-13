@@ -9,6 +9,8 @@ import { errorText } from "@/lib/api";
 import { DAY_NAMES, faDate, faNum, fmtMin, parseTime, timeValue } from "@/lib/fmt";
 import { digits, isPhone } from "@/lib/validate";
 import { useQuery } from "@/lib/useQuery";
+import { JDate } from "@/components/JDate";
+import { ask } from "@/components/ConfirmHost";
 
 const COLORS = ["#b5476b", "#b98d3f", "#4b8a70", "#4a7fb0", "#8a5fb0", "#c07a1c", "#3a8f9a"];
 
@@ -94,8 +96,8 @@ function LeavesAndLogin({ id, onClose, onChanged }: { id: string; onClose: () =>
               </ul>
             )}
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="از"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={`${fieldCls} !w-40`} /></Field>
-              <Field label="تا"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={`${fieldCls} !w-40`} /></Field>
+              <Field label="از"><JDate value={from} onChange={setFrom} label="از" /></Field>
+              <Field label="تا"><JDate value={to} onChange={setTo} label="تا" /></Field>
               <Field label="دلیل"><input value={reason} onChange={(e) => setReason(e.target.value)} className={`${fieldCls} !w-40`} /></Field>
               <Button disabled={!from || !to} onClick={() => run(async () => { await crm.addLeave(id, { fromDate: from, toDate: to, reason }); setFrom(""); setTo(""); setReason(""); })}><Plus size={14} />ثبت مرخصی</Button>
             </div>
@@ -147,7 +149,7 @@ function Page() {
                   <Button variant="ghost" className="!min-h-9" onClick={() => setEdit(s)}><Pencil size={14} />ویرایش</Button>
                   <Button variant="ghost" className="!min-h-9" onClick={() => setExtra(s.id)}><CalendarOff size={14} />مرخصی و ورود</Button>
                   {s.active
-                    ? <Button variant="ghost" className="!min-h-9 !text-danger" onClick={() => confirm(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
+                    ? <Button variant="ghost" className="!min-h-9 !text-danger" onClick={async () => (await ask(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`)) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
                     : <Button variant="soft" className="!min-h-9" onClick={() => act(() => crm.updateStaff(s.id, { active: true }))}>فعال‌سازی دوباره</Button>}
                 </div>
               )}

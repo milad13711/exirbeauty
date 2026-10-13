@@ -8,6 +8,7 @@ import { crm, type Service, type ServiceInput, type Staff } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const CATS = ["مو", "پوست", "ناخن", "آرایش", "ابرو و مژه", "لیزر", "سایر"];
 
@@ -68,7 +69,7 @@ function Page() {
   const staffName = (id: string) => staff.data?.find((s) => s.id === id)?.name;
 
   async function remove(s: Service) {
-    if (!confirm(`خدمت «${s.name}» حذف شود؟ نوبت‌های قبلی دست‌نخورده می‌مانند.`)) return;
+    if (!(await ask(`خدمت «${s.name}» حذف شود؟ نوبت‌های قبلی دست‌نخورده می‌مانند.`))) return;
     try { await crm.archiveService(s.id); await services.reload(); } catch (e) { setErr(errorText(e)); }
   }
 

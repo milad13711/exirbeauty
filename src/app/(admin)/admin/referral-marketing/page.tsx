@@ -9,6 +9,7 @@ import { crm } from "@/lib/crmApi";
 import { CATEGORIES } from "@/lib/storeApi";
 import { addDays, faDate, faNum, todayLocal, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { JDate } from "@/components/JDate";
 
 function Board() {
   const rules = useQuery(crm.adminStoreRules, []);
@@ -42,7 +43,7 @@ function Board() {
             <input className={fieldCls} placeholder="نام کمپین" value={nb.name} onChange={(e) => setNb({ ...nb, name: e.target.value })} />
             <input dir="ltr" inputMode="numeric" className={fieldCls} placeholder="درصد اضافه" value={nb.extra} onChange={(e) => setNb({ ...nb, extra: e.target.value })} />
             <select className={fieldCls} value={nb.category} onChange={(e) => setNb({ ...nb, category: e.target.value })}><option value="">همه‌ی محصولات</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-            <div className="flex gap-2"><input type="date" dir="ltr" className={fieldCls} value={nb.from} onChange={(e) => setNb({ ...nb, from: e.target.value })} /><input type="date" dir="ltr" className={fieldCls} value={nb.to} onChange={(e) => setNb({ ...nb, to: e.target.value })} /></div>
+            <div className="flex gap-2"><JDate value={nb.from} onChange={(v) => setNb({ ...nb, from: v })} label="شروع" compact /><JDate value={nb.to} onChange={(v) => setNb({ ...nb, to: v })} label="پایان" compact /></div>
             <Button className="sm:col-span-2" disabled={nb.name.trim().length < 3 || !Number(nb.extra)} onClick={() => run(async () => { await crm.adminBoostCreate({ name: nb.name.trim(), extraPct: Math.min(30, Math.round(Number(nb.extra))), category: nb.category || null, startsOn: nb.from, endsOn: nb.to }); setNb({ ...nb, name: "" }); }, "کمپین ثبت شد.")}><Plus size={14} />کمپین جدید</Button>
           </div>
         </Card>

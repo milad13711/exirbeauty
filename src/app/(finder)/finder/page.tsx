@@ -287,8 +287,9 @@ export default function FinderPage() {
                     onMouseLeave={() => setHovered((h) => (h === p.id ? null : h))}
                     onClick={() => setSelected(p.id)}
                     style={{ left: `${(p.x / VB_W) * 100}%`, top: `${(p.y / VB_H) * 100}%` }}
-                    className={clsx("absolute -translate-x-1/2 -translate-y-full transition-transform", active && "z-10 scale-125")}
+                    className={clsx("absolute -translate-x-1/2 -translate-y-full cursor-pointer p-1.5 transition-transform", active && "z-10 scale-125")}
                     title={p.name}
+                    aria-label={`${p.name} — نمایش جزئیات`}
                   >
                     {p.onCrm && <span className="absolute -inset-1.5 -z-10 rounded-full bg-sage/25 ring-2 ring-sage" />}
                     {!p.onCrm && p.listingId && p.plan !== "free" && <span className="absolute -inset-1.5 -z-10 rounded-full bg-sky/25 ring-2 ring-sky" />}

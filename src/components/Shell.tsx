@@ -9,7 +9,7 @@ import { moduleActive, moduleAvailable, moduleForPath, MODULES } from "@/lib/mod
 import { Avatar } from "./Avatar";
 import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
-import { TODAY } from "@/lib/mock";
+import { faDate, todayLocal } from "@/lib/fmt";
 import { actions, useDB } from "@/lib/db";
 import { ops } from "@/lib/ops";
 import { fa } from "@/lib/fa";
@@ -36,8 +36,29 @@ export function Shell({ children }: { children: ReactNode }) {
   const smsOn = !!sms;
   const acc = { balance: sms?.balance ?? 0 };
   const low = !!sms?.low;
-  const notifs = db.notifications.filter((n) => n.audience === "salon");
+  // With a real session the header shows the real salon, user and alerts; the prototype's local data only stands in for the demo.
+  const live = ent.live;
+  const salonName = ent.tenant?.name ?? db.salon.name;
+  const salonCity = ent.tenant ? ent.tenant.city : db.salon.city;
+  const userName = ent.me?.name ?? db.session?.name ?? db.users.find((u) => u.roleId === "r1")?.name ?? "مدیر سالن";
+  const alerts = useQuery(() => (live && ent.me?.role !== "STAFF" ? crm.dashboard().catch(() => null) : Promise.resolve(null)), [live, ent.me?.role]).data;
+  type Note = { id: string; title: string; body: string; href: string; read: boolean; when: string };
+  const liveNotes: Note[] = alerts ? [
+    alerts.opportunities.pendingAppointments ? { id: "pending", title: "نوبت منتظر تأیید", body: `${fa(alerts.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, href: "/calendar", read: false, when: "امروز" } : null,
+    alerts.opportunities.debt ? { id: "debt", title: "بدهی وصول‌نشده", body: `${fa(alerts.opportunities.debt.toLocaleString("en-US"))} تومان بدهی مشتریان`, href: "/cashier", read: false, when: "امروز" } : null,
+    alerts.opportunities.inactiveCustomers ? { id: "inactive", title: "مشتریان غیرفعال", body: `${fa(alerts.opportunities.inactiveCustomers)} مشتری بیش از ۴۵ روز مراجعه نکرده‌اند`, href: "/campaigns", read: false, when: "امروز" } : null,
+    low ? { id: "sms", title: "اعتبار پیامک کم است", body: "یادآوری‌ها و پیام‌های خودکار با اتمام اعتبار متوقف می‌شوند", href: "/sms", read: false, when: "امروز" } : null,
+  ].filter((n): n is Note => !!n) : [];
+  const notifs: Note[] = live ? liveNotes : db.notifications.filter((n) => n.audience === "salon").map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: n.read, when: n.day === 0 ? "امروز" : dayInfo(n.day).short }));
   const unread = notifs.filter((n) => !n.read).length;
+  const [q, setQ] = useState("");
+  const search = (v: string) => { if (!v.trim()) return; setFind(false); router.push(`/customers?q=${encodeURIComponent(v.trim())}`); };
+  const [hideLow, setHideLow] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem("hide-sms-low") === "1"; } catch { return false; } });
+  async function logout() {
+    setMenu(false); setOpen(false);
+    if (live) await crm.logout().catch(() => {}); else actions.logout();
+    router.push("/login");
+  }
   useEffect(() => { if (db.session?.role === "staff") router.replace("/my"); }, [db.session, router]);
   const active = (h: string) => (h === "/" ? path === "/" : h === "/staff" ? path === "/staff" : path.startsWith(h));
 
@@ -47,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <BrandMark size={40} />
         <div className="leading-tight">
           <p className="text-[15px] font-extrabold text-ink">اکسیر بیوتی</p>
-          <p className="text-[11px] text-ink3">{db.salon.name} · {db.salon.city}</p>
+          <p className="text-[11px] text-ink3">{salonName}{salonCity ? ` · ${salonCity}` : ""}</p>
         </div>
       </div>
       <div className="scroll-thin flex-1 overflow-y-auto px-3 pb-6">
@@ -115,7 +136,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 <Link href="/settings" onClick={() => setOpen(false)} className="press flex flex-col items-center gap-1.5 rounded-2xl bg-surface px-2 py-3.5 text-[11.5px] font-bold text-ink2 shadow-[var(--shadow-card)]"><Settings size={19} className="text-rose" />تنظیمات</Link>
               </div>
               <div className="mt-4"><ThemeToggle compact /></div>
-              {db.session && <button onClick={() => { actions.logout(); setOpen(false); router.push("/login"); }} className="mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold text-danger"><LogOut size={16} />خروج از حساب</button>}
+              {(live || db.session) && <button onClick={() => void logout()} className="mt-4 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold text-danger"><LogOut size={16} />خروج از حساب</button>}
             </div>
           </div>
         </div>
@@ -124,11 +145,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="glass sticky top-0 z-30 flex items-center gap-2.5 border-b border-line/70 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:px-8">
           <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
             <BrandMark size={36} />
-            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{db.salon.name}</span><span className="block text-[10.5px] text-ink3">اکسیر بیوتی</span></span>
+            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکسیر بیوتی</span></span>
           </Link>
           <label className="relative hidden max-w-md flex-1 lg:block">
             <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" />
-            <input placeholder="جستجوی مشتری، خدمت، نوبت…" className="min-h-10 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none placeholder:text-ink3 focus:border-rose" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره… (Enter)" className="min-h-10 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none placeholder:text-ink3 focus:border-rose" />
           </label>
           <button aria-label="جستجو" className="grid size-10 cursor-pointer place-items-center rounded-full text-ink2 hover:bg-surface2 lg:hidden" onClick={() => setFind(!find)}><Search size={19} /></button>
           {smsOn && (
@@ -136,7 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <MessageSquareText size={15} /><span>{fa(acc.balance.toLocaleString("en-US").replace(/,/g, "٬"))}</span><span className="hidden font-medium sm:inline">پیامک</span>
             </Link>
           )}
-          <span className="hidden text-xs text-ink2 md:block">{TODAY}</span>
+          <span className="hidden text-xs text-ink2 md:block">{faDate.full(todayLocal())}</span>
           <div className="relative">
             <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { setBell(!bell); setMenu(false); }} className="relative grid size-10 cursor-pointer place-items-center rounded-full hover:bg-surface2">
               <Bell size={19} className="text-ink2" />
@@ -144,25 +165,25 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
             {bell && (
               <div className="absolute left-0 top-11 z-50 w-80 max-w-[85vw] rounded-2xl border border-line bg-surface shadow-lg">
-                <div className="flex items-center justify-between border-b border-line px-4 py-2.5"><b className="text-sm">اعلان‌ها</b>{unread > 0 && <button onClick={() => ops.markAllRead("salon")} className="cursor-pointer text-xs font-semibold text-rose">همه خوانده شد</button>}</div>
+                <div className="flex items-center justify-between border-b border-line px-4 py-2.5"><b className="text-sm">اعلان‌ها</b>{unread > 0 && !live && <button onClick={() => ops.markAllRead("salon")} className="cursor-pointer text-xs font-semibold text-rose">همه خوانده شد</button>}</div>
                 <ul className="max-h-80 overflow-y-auto">
-                  {notifs.slice(0, 6).map((n) => <li key={n.id}><Link href={n.href} onClick={() => { ops.markRead(n.id); setBell(false); }} className="flex items-start gap-2.5 px-4 py-3 hover:bg-surface2"><span className={clsx("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-line" : "bg-rose")} /><span className="min-w-0 flex-1"><b className="block text-[13px]">{n.title}</b><span className="line-clamp-2 text-xs text-ink2">{n.body}</span></span><span className="shrink-0 text-[10px] text-ink3">{n.day === 0 ? "امروز" : dayInfo(n.day).short}</span></Link></li>)}
+                  {notifs.slice(0, 6).map((n) => <li key={n.id}><Link href={n.href} onClick={() => { if (!live) ops.markRead(n.id); setBell(false); }} className="flex items-start gap-2.5 px-4 py-3 hover:bg-surface2"><span className={clsx("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-line" : "bg-rose")} /><span className="min-w-0 flex-1"><b className="block text-[13px]">{n.title}</b><span className="line-clamp-2 text-xs text-ink2">{n.body}</span></span><span className="shrink-0 text-[10px] text-ink3">{n.when}</span></Link></li>)}
                   {!notifs.length && <li className="px-4 py-8 text-center text-xs text-ink3">اعلانی وجود ندارد.</li>}
                 </ul>
-                <Link href="/notifications" onClick={() => setBell(false)} className="block border-t border-line px-4 py-2.5 text-center text-xs font-semibold text-rose">همه‌ی اعلان‌ها</Link>
+                {!live && <Link href="/notifications" onClick={() => setBell(false)} className="block border-t border-line px-4 py-2.5 text-center text-xs font-semibold text-rose">همه‌ی اعلان‌ها</Link>}
               </div>
             )}
           </div>
           <div className="relative">
-            <button aria-label="منوی کاربر" aria-expanded={menu} onClick={() => { setMenu(!menu); setBell(false); }} className="cursor-pointer rounded-full"><Avatar name={db.session?.name ?? db.users.find((u) => u.roleId === "r1")?.name ?? "مدیر سالن"} color="#3a2431" /></button>
+            <button aria-label="منوی کاربر" aria-expanded={menu} onClick={() => { setMenu(!menu); setBell(false); }} className="cursor-pointer rounded-full"><Avatar name={userName} color="#3a2431" /></button>
             {menu && (
               <div className="absolute left-0 top-11 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
-                <p className="truncate px-3 py-2 text-xs text-ink3">{db.session?.name ?? "وارد نشده‌اید"}</p>
+                <p className="truncate px-3 py-2 text-xs text-ink3">{live || db.session ? userName : "وارد نشده‌اید"}</p>
                 <div className="px-1.5 pb-1.5"><ThemeToggle compact /></div>
-                <Link href="/settings?tab=پروفایل من" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />پروفایل من</Link>
+                <Link href={live ? "/settings?tab=me" : "/settings?tab=پروفایل من"} onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />پروفایل من</Link>
                 <Link href="/settings" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />تنظیمات</Link>
-                {db.session ? (
-                  <button onClick={() => { actions.logout(); setMenu(false); router.push("/login"); }} className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-danger hover:bg-dangersoft"><LogOut size={15} />خروج</button>
+                {live || db.session ? (
+                  <button onClick={() => void logout()} className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-danger hover:bg-dangersoft"><LogOut size={15} />خروج</button>
                 ) : (
                   <Link href="/login" className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><LogIn size={15} />ورود</Link>
                 )}
@@ -172,18 +193,19 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         {find && (
           <div className="fade-in border-b border-line/70 bg-bg px-4 py-2.5 lg:hidden">
-            <label className="relative block"><Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" /><input autoFocus placeholder="جستجوی مشتری، خدمت، نوبت…" className="min-h-11 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none focus:border-rose" /></label>
+            <label className="relative block"><Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} enterKeyHint="search" aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره…" className="min-h-11 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none focus:border-rose" /></label>
           </div>
         )}
         <main className="mx-auto max-w-[1400px] px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6">
-          {low && !path.startsWith("/sms") && (
-            <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber/40 bg-ambersoft px-5 py-3.5 text-sm">
-              <MessageSquareText className="text-amber" size={20} />
-              <p className="min-w-0 flex-1 basis-56">{acc.balance <= 0 ? "اعتبار پیامک شما تمام شده است" : `اعتبار پیامک شما فقط ${fa(acc.balance)} است`}؛ یادآوری نوبت و پیام‌های خودکار متوقف می‌شوند.</p>
+          {low && !hideLow && !path.startsWith("/sms") && (
+            <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber/40 bg-ambersoft px-4 py-3 text-sm">
+              <MessageSquareText className="shrink-0 text-amber" size={20} />
+              <p className="min-w-0 flex-1 basis-48">{acc.balance <= 0 ? "اعتبار پیامک شما تمام شده است" : `اعتبار پیامک شما فقط ${fa(acc.balance)} است`}؛ یادآوری نوبت و پیام‌های خودکار متوقف می‌شوند.</p>
               <Link href="/sms" className="rounded-xl bg-[image:var(--grad-rose)] px-4 py-2 text-[13px] font-bold text-white press">شارژ سریع</Link>
+              <button aria-label="بستن هشدار" onClick={() => { setHideLow(true); try { sessionStorage.setItem("hide-sms-low", "1"); } catch {} }} className="grid size-8 cursor-pointer place-items-center rounded-full text-amber hover:bg-amber/10"><X size={15} /></button>
             </div>
           )}
-          {!db.onboarded && (
+          {!live && !db.onboarded && (
             <Link href="/onboarding" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber/30 bg-ambersoft px-5 py-3 text-sm"><span>راه‌اندازی سالن هنوز کامل نشده است.</span><b className="text-amber">ادامه‌ی راه‌اندازی ←</b></Link>
           )}
           <div key={path} className="page-in">{children}</div>

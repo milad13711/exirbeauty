@@ -10,6 +10,7 @@ import { errorText } from "@/lib/api";
 import { addDays, faDate, faNum, parseTime, shortToman, todayLocal, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 import { hasFilter } from "@/server/modules/campaigns/audience"; // pure rule, shared so the form agrees with the server
+import { JDate } from "@/components/JDate";
 
 const TEMPLATES: { l: string; name: string; seg: CampaignSegment; msg: string }[] = [
   { l: "بازگشت مشتری", name: "بازگشت مشتریان", seg: { inactiveDays: 60 }, msg: "{name} جان، دلتنگت شدیم؛ برای برگشتت یک پیشنهاد ویژه داریم: ۱۵٪ تخفیف تا آخر هفته." },
@@ -85,7 +86,7 @@ function Composer({ onSent }: { onSent: () => void }) {
           <Field label="نام کمپین"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
           <Field label="متن پیام ({name} با نام کوچک مشتری جایگزین می‌شود)"><textarea rows={4} maxLength={500} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${fieldCls} leading-7`} /></Field>
           <div className="flex flex-wrap items-center gap-2"><Chip active={!later} onClick={() => setLater(false)}>همین حالا</Chip><Chip active={later} onClick={() => setLater(true)}>زمان‌بندی</Chip>
-            {later && <><input type="date" value={date} min={todayLocal()} onChange={(e) => setDate(e.target.value)} dir="ltr" className={`${fieldCls} !w-auto`} /><input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" className={`${fieldCls} !w-auto`} /></>}</div>
+            {later && <><JDate value={date} min={todayLocal()} onChange={setDate} label="روز ارسال" /><input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" className={`${fieldCls} !w-auto`} /></>}</div>
           {err && <ErrorNote message={err} />}
           {ok && <p role="status" className="rounded-xl bg-sagesoft p-2.5 text-sm text-sage">{ok}</p>}
           {p && <p className={`rounded-xl p-2.5 text-xs leading-6 ${p.enough ? "bg-surface2 text-ink2" : "bg-ambersoft text-amber"}`}>هزینه: <b>{toman(p.cost)}</b> · اعتبار شما {toman(p.balance)}{!p.enough && <> — اعتبار کافی نیست. <Link href="/sms" className="font-bold underline">شارژ</Link></>}. به هر مشتری حداکثر ۲ پیام کمپین در ۳۰ روز می‌رسد.</p>}

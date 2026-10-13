@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Field, fieldCls } from "@/components/ui";
 import { digits, isPhone } from "@/lib/validate";
 import type { CustomerInput, Gender } from "@/lib/crmApi";
+import { JDate } from "@/components/JDate";
 
 const split = (s: string) => s.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean);
 const GENDERS: [Gender, string][] = [["FEMALE", "زن"], ["MALE", "مرد"], ["OTHER", "سایر"]];
@@ -41,7 +42,7 @@ export function CustomerForm({ initial = {}, submitLabel, onSubmit, onCancel }: 
         <Field label="نام و نام خانوادگی"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} autoComplete="off" /></Field>
         <Field label="شماره موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} /></Field>
         <Field label="جنسیت"><select value={gender} onChange={(e) => setGender(e.target.value as Gender)} className={fieldCls}>{GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-        <Field label="تاریخ تولد (میلادی)"><input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} className={fieldCls} /></Field>
+        <Field label="تاریخ تولد"><JDate value={birth} onChange={setBirth} years={[1310, 1400]} label="تاریخ تولد" clearable /></Field>
         <Field label="برچسب‌ها (با ویرگول جدا کنید)"><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="وفادار، VIP" className={fieldCls} /></Field>
         <Field label="نحوه‌ی آشنایی"><input value={source} onChange={(e) => setSource(e.target.value)} placeholder="معرفی دوست، اینستاگرام…" className={fieldCls} /></Field>
         <Field label="حساسیت‌ها"><input value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="PPD، پارافین" className={fieldCls} /></Field>

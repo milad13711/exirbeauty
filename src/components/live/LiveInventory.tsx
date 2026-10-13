@@ -8,6 +8,7 @@ import { crm, type Product, type ProductKind } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { faDate, faNum, shortToman, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const num = (s: string) => Math.max(0, Math.round(Number(s.replace(/[^\d.]/g, "")) || 0));
 const MOVE: Record<string, string> = { RECEIVE: "ورود کالا", SALE: "فروش", SALE_VOID: "برگشت (ابطال فاکتور)", ADJUST: "اصلاح موجودی" };
@@ -106,7 +107,7 @@ function Board() {
   const rows = list.data.filter((p) => filter === "all" || p.low);
   const lowNames = list.data.filter((p) => p.low).map((p) => p.name);
   async function remove(p: Product) {
-    if (!confirm(`«${p.name}» از فهرست حذف شود؟ تاریخچه‌ی آن حفظ می‌ماند.`)) return;
+    if (!(await ask(`«${p.name}» از فهرست حذف شود؟ تاریخچه‌ی آن حفظ می‌ماند.`))) return;
     try { await crm.archiveProduct(p.id); refresh(); } catch (e) { setErr(errorText(e)); }
   }
   return (

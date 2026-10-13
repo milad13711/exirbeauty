@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FileUp, Plus, Search } from "lucide-react";
 import { Avatar, Badge, Button, Card, LinkButton, PageTitle } from "@/components/ui";
 import { LiveGate } from "@/components/live/LiveGate";
@@ -11,8 +12,10 @@ import { faNum } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 
 function List() {
-  const [q, setQ] = useState("");
-  const [applied, setApplied] = useState("");
+  const fromUrl = useSearchParams().get("q") ?? ""; // the header search sends people here with ?q=
+  const [q, setQ] = useState(fromUrl);
+  const [applied, setApplied] = useState(fromUrl);
+  useEffect(() => { setQ(fromUrl); setApplied(fromUrl); }, [fromUrl]); // eslint-disable-line react-hooks/set-state-in-effect
   const [extra, setExtra] = useState<CustomerRow[]>([]);
   const [cursor, setCursor] = useState<string | null | undefined>(undefined);
   const [more, setMore] = useState(false);
@@ -58,5 +61,5 @@ function List() {
 }
 
 export default function Customers() {
-  return <LiveGate><List /></LiveGate>;
+  return <LiveGate><Suspense fallback={null}><List /></Suspense></LiveGate>;
 }

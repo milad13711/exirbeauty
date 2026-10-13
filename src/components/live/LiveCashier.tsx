@@ -10,6 +10,8 @@ import { faDate, faNum, shortToman, todayLocal, toman } from "@/lib/fmt";
 import { totals } from "@/server/modules/cashier/money"; // pure arithmetic, shared so the preview rounds exactly like the server
 import { useQuery } from "@/lib/useQuery";
 import { useEntitlements } from "@/lib/entitlements";
+import { JDate } from "@/components/JDate";
+import { ask } from "@/components/ConfirmHost";
 
 const METHOD: Record<PayMethod, string> = { CASH: "نقدی", CARD: "کارت", ONLINE: "آنلاین", WALLET: "کیف پول", GIFT: "کارت هدیه" };
 const REAL: RealMethod[] = ["CASH", "CARD", "ONLINE"];
@@ -209,7 +211,7 @@ function SalesTab({ owner, services, staff, preAppt }: { owner: boolean; service
       )}
       <Card>
         <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-3">
-          <input type="date" aria-label="روز" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="rounded-xl border border-line bg-surface px-2 py-1.5 text-xs" />
+          <JDate value={date} onChange={(v) => v && setDate(v)} compact label="روز" />
           <b className="text-sm">{faDate.full(date)}</b>
           <Button className="mr-auto !min-h-9" onClick={() => setModal({ kind: "new", appt: null })}><Plus size={14} />فاکتور جدید</Button>
         </div>
@@ -282,10 +284,10 @@ function ExpensesTab() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
       <Card>
-        <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-3"><b className="text-sm">هزینه‌ها</b><input type="date" aria-label="روز" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className="mr-auto rounded-xl border border-line bg-surface px-2 py-1.5 text-xs" /></div>
+        <div className="flex flex-wrap items-center gap-2 px-5 pt-4 pb-3"><b className="text-sm">هزینه‌ها</b><JDate value={from} onChange={(v) => v && setFrom(v)} compact label="روز" /></div>
         {q.error && <div className="px-5 pb-3"><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></div>}
         {q.loading && !q.data ? <Spinner /> : rows.length === 0 ? <p className="px-5 pb-6 text-sm text-ink3">هزینه‌ای ثبت نشده است.</p> : (
-          <ul className="divide-y divide-line">{rows.map((e) => <li key={e.id} className="flex items-center gap-3 px-5 py-3 text-sm"><span className="min-w-0 flex-1"><b>{e.title}</b><span className="block text-xs text-ink3">{e.category && `${e.category} · `}{METHOD[e.method]}</span></span><b>{toman(e.amount)}</b><button aria-label="حذف" onClick={async () => { if (confirm("این هزینه حذف شود؟")) { try { await crm.deleteExpense(e.id); await q.reload(); } catch (x) { setErr(errorText(x)); } } }} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button></li>)}</ul>
+          <ul className="divide-y divide-line">{rows.map((e) => <li key={e.id} className="flex items-center gap-3 px-5 py-3 text-sm"><span className="min-w-0 flex-1"><b>{e.title}</b><span className="block text-xs text-ink3">{e.category && `${e.category} · `}{METHOD[e.method]}</span></span><b>{toman(e.amount)}</b><button aria-label="حذف" onClick={async () => { if (await ask("این هزینه حذف شود؟")) { try { await crm.deleteExpense(e.id); await q.reload(); } catch (x) { setErr(errorText(x)); } } }} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button></li>)}</ul>
         )}
       </Card>
       <Card className="h-fit p-5">
@@ -313,7 +315,7 @@ function ReportTab() {
   const s = d?.summary;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2"><input type="date" aria-label="روز" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="rounded-xl border border-line bg-surface px-2 py-1.5 text-xs" /><b className="text-sm">{faDate.full(date)}</b>{d?.closed && <Badge tone="neutral">روز بسته شده</Badge>}</div>
+      <div className="flex flex-wrap items-center gap-2"><JDate value={date} onChange={(v) => v && setDate(v)} compact label="روز" /><b className="text-sm">{faDate.full(date)}</b>{d?.closed && <Badge tone="neutral">روز بسته شده</Badge>}</div>
       {day.error && <ErrorNote message={errorText(day.error)} onRetry={day.reload} />}
       {day.loading && !d ? <Spinner /> : s && d && (
         <>

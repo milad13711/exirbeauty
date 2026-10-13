@@ -7,6 +7,7 @@ import { errorText } from "@/lib/api";
 import { crm, type AdminStoreOrder } from "@/lib/crmApi";
 import { faDate, faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const ST: Record<AdminStoreOrder["status"], { l: string; t: Tone }> = { PENDING_PAYMENT: { l: "منتظر پرداخت", t: "neutral" }, PAID: { l: "پرداخت‌شده", t: "sky" }, SHIPPED: { l: "ارسال‌شده", t: "amber" }, DELIVERED: { l: "تحویل‌شده", t: "sage" }, RETURNED: { l: "مرجوعی", t: "danger" }, CANCELED: { l: "لغو شد", t: "neutral" } };
 const CS: Record<string, string> = { NONE: "—", WAITING: "در انتظار مهلت مرجوعی", CREDITED: "شارژ شد", VOID: "لغو شد" };
@@ -35,8 +36,8 @@ function Board() {
                 <div className="flex gap-2">
                   {o.status === "PAID" && <><input dir="ltr" value={track[o.id] ?? ""} onChange={(e) => setTrack({ ...track, [o.id]: e.target.value })} placeholder="کد رهگیری پست" className="min-h-9 w-44 rounded-xl border border-line bg-surface px-3 text-xs" /><Button variant="soft" onClick={() => move(o.id, "SHIPPED")}>ارسال شد</Button></>}
                   {o.status === "SHIPPED" && <Button variant="soft" onClick={() => move(o.id, "DELIVERED")}>تحویل شد</Button>}
-                  {o.status === "DELIVERED" && <Button variant="ghost" className="!text-danger" onClick={() => confirm("این سفارش مرجوع شود؟ موجودی برمی‌گردد و پورسانت لغو می‌شود.") && move(o.id, "RETURNED")}>مرجوعی</Button>}
-                  {(o.status === "PAID" || o.status === "SHIPPED") && <Button variant="ghost" className="!text-danger" onClick={() => confirm("سفارش لغو شود؟") && move(o.id, "CANCELED")}>لغو</Button>}
+                  {o.status === "DELIVERED" && <Button variant="ghost" className="!text-danger" onClick={async () => (await ask("این سفارش مرجوع شود؟ موجودی برمی‌گردد و پورسانت لغو می‌شود.")) && move(o.id, "RETURNED")}>مرجوعی</Button>}
+                  {(o.status === "PAID" || o.status === "SHIPPED") && <Button variant="ghost" className="!text-danger" onClick={async () => (await ask("سفارش لغو شود؟")) && move(o.id, "CANCELED")}>لغو</Button>}
                 </div>
               </li>
             ))}

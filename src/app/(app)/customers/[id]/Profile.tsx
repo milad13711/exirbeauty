@@ -11,6 +11,8 @@ import { crm, type BeautyProfile } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { faDate, faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { JDate } from "@/components/JDate";
+import { ask } from "@/components/ConfirmHost";
 
 const GENDER = { FEMALE: "زن", MALE: "مرد", OTHER: "سایر" } as const;
 type Section = "hair" | "skin" | "nail";
@@ -54,7 +56,7 @@ function VisitForm({ onAdd, onClose }: { onAdd: (v: { at: string; service: strin
   return (
     <Modal title="ثبت سابقه‌ی خدمت" onClose={onClose}>
       <div className="space-y-3">
-        <Field label="تاریخ"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldCls} /></Field>
+        <Field label="تاریخ"><JDate value={date} onChange={setDate} years={[1395, 1406]} /></Field>
         <Field label="خدمت"><input value={service} onChange={(e) => setService(e.target.value)} className={fieldCls} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="متخصص"><input value={staffName} onChange={(e) => setStaff(e.target.value)} className={fieldCls} /></Field>
@@ -80,7 +82,7 @@ function Detail({ id }: { id: string }) {
   if (!c) return <ErrorNote message={q.error ? errorText(q.error) : "مشتری پیدا نشد."} onRetry={q.reload} />;
 
   async function archive() {
-    if (!confirm(`«${c!.name}» از لیست مشتریان حذف شود؟ سابقه‌ی او حفظ می‌شود.`)) return;
+    if (!(await ask(`«${c!.name}» از لیست مشتریان حذف شود؟ سابقه‌ی او حفظ می‌شود.`))) return;
     try { await crm.archiveCustomer(id); router.push("/customers"); } catch (e) { setErr(errorText(e)); }
   }
   const beauty = c.beauty ?? {};
@@ -130,7 +132,7 @@ function Detail({ id }: { id: string }) {
                   <li key={v.id} className="flex items-center gap-3 px-5 py-3 text-sm">
                     <span className="min-w-0 flex-1"><b className="block">{v.service}</b><span className="text-xs text-ink3">{faDate.short(v.at.slice(0, 10))}{v.staffName && ` · ${v.staffName}`}{v.note && ` · ${v.note}`}</span></span>
                     <b>{toman(v.price)}</b>
-                    {canManage(me) && <button aria-label="حذف سابقه" onClick={async () => { if (confirm("این سابقه حذف شود؟")) { try { await crm.deleteVisit(id, v.id); void q.reload(); } catch (e) { setErr(errorText(e)); } } }} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button>}
+                    {canManage(me) && <button aria-label="حذف سابقه" onClick={async () => { if (await ask("این سابقه حذف شود؟")) { try { await crm.deleteVisit(id, v.id); void q.reload(); } catch (e) { setErr(errorText(e)); } } }} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button>}
                   </li>
                 ))}
               </ul>

@@ -8,6 +8,7 @@ import { errorText } from "@/lib/api";
 import { portal, type PortalAppt } from "@/lib/portalApi";
 import { faDate, faNum, fmtMin, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const ST: Record<PortalAppt["status"], { l: string; t: Tone }> = { CONFIRMED: { l: "تأییدشده", t: "sage" }, PENDING: { l: "منتظر تأیید", t: "amber" }, IN_SERVICE: { l: "در حال انجام", t: "rose" }, DONE: { l: "انجام‌شده", t: "neutral" }, CANCELED: { l: "لغوشده", t: "danger" }, NO_SHOW: { l: "غایب", t: "neutral" } };
 
@@ -17,7 +18,7 @@ export default function MyAppointments() {
   const [tab, setTab] = useState<"up" | "past">("up");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
   async function cancel(id: string) {
-    if (!confirm("این نوبت لغو شود؟")) return;
+    if (!(await ask("این نوبت لغو شود؟"))) return;
     setErr(""); setBusy(id);
     try { await portal.cancel(id); await q.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(""); }
   }

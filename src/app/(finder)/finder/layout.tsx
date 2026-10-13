@@ -11,8 +11,8 @@ export default function FinderLayout({ children }: { children: React.ReactNode }
             اکسیریاب
           </Link>
           <div className="flex items-center gap-3 text-xs">
-            <Link href="/explore" className="text-ink3 hover:text-ink">مارکت‌پلیس متخصص‌ها</Link>
-            <Link href="/login" className="text-ink3 hover:text-ink">ورود سالن‌داران</Link>
+            <Link href="/finder/join" className="py-2 text-ink3 hover:text-ink">ثبت رایگان متخصص</Link>
+            <Link href="/login" className="py-2 text-ink3 hover:text-ink">ورود سالن‌داران</Link>
           </div>
         </div>
       </header>

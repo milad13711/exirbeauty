@@ -8,6 +8,7 @@ import { crm, type MembershipPlan, type MembershipRow, type PayMethod } from "@/
 import { errorText } from "@/lib/api";
 import { faDate, faNum, shortToman, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const STATUS: Record<MembershipRow["status"], { label: string; tone: Tone }> = { ACTIVE: { label: "فعال", tone: "sage" }, EXPIRED: { label: "منقضی", tone: "amber" }, CANCELED: { label: "لغوشده", tone: "danger" } };
 const METHODS: [PayMethod, string][] = [["CASH", "نقدی"], ["CARD", "کارت"], ["ONLINE", "آنلاین"]];
@@ -116,7 +117,7 @@ function Board() {
             <p className="mt-1 text-xl font-extrabold text-rose">{toman(p.price)}</p>
             <p className="text-xs text-ink3">{faNum(p.months)} ماهه{p.credits ? ` · ${faNum(p.credits)} جلسه ${p.creditLabel}` : ""}{p.discountPct ? ` · ${faNum(p.discountPct)}٪ تخفیف خدمات` : ""}</p>
             {p.perks.length > 0 && <ul className="mt-2 flex-1 space-y-0.5 text-xs text-ink2">{p.perks.map((x) => <li key={x}>• {x}</li>)}</ul>}
-            {owner && <div className="mt-3 flex gap-2"><Button variant="ghost" onClick={() => setForm({ id: p.id, name: p.name, price: String(p.price), months: String(p.months), credits: String(p.credits), creditLabel: p.creditLabel, discountPct: String(p.discountPct), perks: p.perks.join("\n"), active: p.active })}>ویرایش</Button><Button variant="ghost" className="!text-danger" onClick={() => confirm(`پلن «${p.name}» حذف شود؟ عضویت‌های فروخته‌شده می‌مانند.`) && act(() => crm.archiveMembershipPlan(p.id))}>حذف</Button></div>}
+            {owner && <div className="mt-3 flex gap-2"><Button variant="ghost" onClick={() => setForm({ id: p.id, name: p.name, price: String(p.price), months: String(p.months), credits: String(p.credits), creditLabel: p.creditLabel, discountPct: String(p.discountPct), perks: p.perks.join("\n"), active: p.active })}>ویرایش</Button><Button variant="ghost" className="!text-danger" onClick={async () => (await ask(`پلن «${p.name}» حذف شود؟ عضویت‌های فروخته‌شده می‌مانند.`)) && act(() => crm.archiveMembershipPlan(p.id))}>حذف</Button></div>}
           </Card>
         ))}
         {!plans.data.length && <p className="text-sm text-ink3">هنوز پلنی تعریف نشده است.</p>}
@@ -133,7 +134,7 @@ function Board() {
                 {m.status === "ACTIVE" && (
                   <span className="flex gap-1.5">
                     <Button variant="soft" disabled={m.credits < 1} onClick={() => act(() => crm.useMembership(m.id))}>ثبت یک جلسه</Button>
-                    {owner && <Button variant="ghost" className="!text-danger" onClick={() => confirm("این عضویت لغو شود؟") && act(() => crm.cancelMembership(m.id))}>لغو</Button>}
+                    {owner && <Button variant="ghost" className="!text-danger" onClick={async () => (await ask("این عضویت لغو شود؟")) && act(() => crm.cancelMembership(m.id))}>لغو</Button>}
                   </span>
                 )}
               </li>

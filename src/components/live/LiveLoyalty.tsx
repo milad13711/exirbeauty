@@ -8,6 +8,7 @@ import { crm, type LoyaltyConfig, type LoyaltyMember, type LoyaltyState } from "
 import { errorText } from "@/lib/api";
 import { faDate, faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { ask } from "@/components/ConfirmHost";
 
 const KIND: Record<string, string> = { EARN: "امتیاز فاکتور", EARN_REVERSE: "ابطال فاکتور", REDEEM: "استفاده از جایزه", ADJUST: "اصلاح دستی امتیاز", CASHBACK: "بازگشت وجه", CASHBACK_REVERSE: "ابطال بازگشت وجه", REWARD_CREDIT: "اعتبار جایزه", WALLET_SPEND: "پرداخت از کیف پول", WALLET_REFUND: "بازگشت به کیف پول", WALLET_ADJUST: "اصلاح دستی کیف پول", REFERRAL: "پاداش معرفی دوست" };
 const num = (s: string) => Math.max(0, Math.round(Number(s.replace(/[^\d.]/g, "")) || 0));
@@ -44,7 +45,7 @@ function MemberModal({ id, onClose, onChanged }: { id: string; onClose: () => vo
                 {cfg.data.rewards.map((r) => (
                   <li key={r.id} className="flex items-center gap-3 rounded-xl border border-line p-3 text-sm">
                     <Gift size={16} className="text-rose" /><span className="min-w-0 flex-1"><b>{r.name}</b><span className="block text-xs text-ink3">{faNum(r.cost)} امتیاز · {REWARD_KIND[r.kind]}</span></span>
-                    <Button variant="soft" disabled={busy || s.points < r.cost} onClick={() => confirm(`«${r.name}» برای ${s.name} ثبت شود؟`) && run(() => crm.loyaltyRedeem(id, r.id))}>دریافت</Button>
+                    <Button variant="soft" disabled={busy || s.points < r.cost} onClick={async () => (await ask(`«${r.name}» برای ${s.name} ثبت شود؟`)) && run(() => crm.loyaltyRedeem(id, r.id))}>دریافت</Button>
                   </li>
                 ))}
               </ul>

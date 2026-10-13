@@ -11,6 +11,7 @@ import { crm, type Appt, type ApptStatus, type CalSettings, type CustomerRow, ty
 import { errorText } from "@/lib/api";
 import { DAY_NAMES, addDays, faDate, faNum, fmtMin, parseTime, timeValue, todayLocal } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { JDate } from "@/components/JDate";
 
 const STATUS: Record<ApptStatus, { label: string; tone: Tone }> = {
   PENDING: { label: "در انتظار تأیید", tone: "amber" },
@@ -57,7 +58,7 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
             {services.filter((s) => s.active && s.staffIds.length).map((s) => <option key={s.id} value={s.id}>{s.name} — {faNum(s.durationMin)} دقیقه</option>)}
           </select>
         </Field>
-        <Field label="تاریخ"><input type="date" value={day} onChange={(e) => { setDay(e.target.value); setSlot(null); }} min={todayLocal()} className={`${fieldCls} !w-48`} /></Field>
+        <Field label="تاریخ"><JDate value={day} onChange={(v) => { setDay(v); setSlot(null); }} min={todayLocal()} /></Field>
         {serviceId && day && <div><p className="mb-1.5 text-xs font-bold text-ink2">ساعت — {faDate.full(day)}</p><SlotPicker manual load={() => crm.availability({ serviceId, date: day })} deps={[serviceId, day]} value={slot} onChange={setSlot} /></div>}
         <Field label="یادداشت (اختیاری)"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
         {err && <ErrorNote message={err} />}
@@ -76,7 +77,7 @@ function PlaceModal({ title, serviceId, initialDate, confirmLabel, onSubmit, onC
   return (
     <Modal title={title} onClose={onClose} wide>
       <div className="space-y-4">
-        <Field label="تاریخ"><input type="date" value={day} onChange={(e) => { setDay(e.target.value); setSlot(null); }} min={todayLocal()} className={`${fieldCls} !w-48`} /></Field>
+        <Field label="تاریخ"><JDate value={day} onChange={(v) => { setDay(v); setSlot(null); }} min={todayLocal()} /></Field>
         <SlotPicker manual load={() => crm.availability({ serviceId, date: day })} deps={[serviceId, day]} value={slot} onChange={setSlot} />
         {err && <ErrorNote message={err} />}
         <div className="flex gap-2"><Button onClick={go} disabled={busy || !slot}>{busy ? "…" : confirmLabel}</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
@@ -140,7 +141,7 @@ function WaitModal({ services, onClose, onDone }: { services: Service[]; onClose
         <Field label="نام"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
         <Field label="موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} /></Field>
         <Field label="خدمت"><select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className={fieldCls}><option value="">انتخاب کنید…</option>{services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
-        <div className="grid grid-cols-2 gap-3"><Field label="از"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={fieldCls} /></Field><Field label="تا"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={fieldCls} /></Field></div>
+        <div className="grid grid-cols-2 gap-3"><Field label="از"><JDate value={from} onChange={setFrom} label="از" /></Field><Field label="تا"><JDate value={to} onChange={setTo} label="تا" /></Field></div>
         <Field label="یادداشت"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
         {err && <ErrorNote message={err} />}
         <div className="flex gap-2"><Button onClick={save} disabled={busy || name.trim().length < 2 || !serviceId}>افزودن</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
@@ -207,7 +208,7 @@ function CalendarPage() {
             <button aria-label="روز بعد" onClick={() => setDate(addDays(date, 1))} className="grid size-9 cursor-pointer place-items-center rounded-xl border border-line hover:bg-surface2"><ChevronLeft size={16} /></button>
             <b className="mx-1 text-sm">{faDate.full(date)}</b>
             {!isToday && <button onClick={() => setDate(todayLocal())} className="cursor-pointer rounded-full bg-rosesoft px-3 py-1 text-xs font-bold text-rosedeep">امروز</button>}
-            <input type="date" aria-label="انتخاب تاریخ" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="mr-auto rounded-xl border border-line bg-surface px-2 py-1.5 text-xs" />
+            <span className="mr-auto"><JDate value={date} onChange={(v) => v && setDate(v)} compact /></span>
             <select aria-label="متخصص" value={staffId} onChange={(e) => setStaffId(e.target.value)} className="rounded-xl border border-line bg-surface px-2 py-1.5 text-sm"><option value="">همه‌ی متخصص‌ها</option>{staff.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
           </Card>
 
