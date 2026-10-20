@@ -6,6 +6,7 @@ import { resetRateLimits } from "../../http/ratelimit";
 import { routeTable } from "../../routes";
 import { signSession } from "../../platform/auth/session";
 import { addDays, tehranNow, weekdayOf } from "./availability";
+import { barePlanId } from "../../testing/barePlan";
 
 type Who = { role: "OWNER" | "STAFF" | "SUPER_ADMIN"; tenantId: string | null };
 const call = async (who: Who | null, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -23,9 +24,10 @@ const book = (who: Who, o: Record<string, unknown>) => call(who, "POST", "/calen
 const starts = async (who: Who, staffId: string, serviceId = svc60, date = D) => (await call(who, "GET", `/calendar/availability?serviceId=${serviceId}&date=${date}`)).body.data.staff.find((s: { staffId: string }) => s.staffId === staffId)?.starts as number[];
 
 beforeAll(async () => {
+  await barePlanId();
   const stamp = Date.now();
   const mk = async (k: string, plan: string) => (T[k] = (await prisma.tenant.create({ data: { name: `cal-${k}`, slug: `cal-${k}-${stamp}`, subscription: { create: { planId: (await prisma.plan.findUniqueOrThrow({ where: { code: plan } })).id, status: "ACTIVE" } } } })).id);
-  await mk("sal", "salon"); await mk("art", "artist"); await mk("oth", "salon"); await mk("free", "free");
+  await mk("sal", "salon"); await mk("art", "artist"); await mk("oth", "salon"); await mk("free", "test-bare");
   SAL = { role: "OWNER", tenantId: T.sal }; SALS = { role: "STAFF", tenantId: T.sal }; ART = { role: "OWNER", tenantId: T.art }; OTH = { role: "OWNER", tenantId: T.oth }; FREE = { role: "OWNER", tenantId: T.free };
 
   s1 = (await call(SAL, "POST", "/staff", { name: "مریم", breaks: [{ s: 720, e: 780, label: "ناهار" }] })).body.data.id;

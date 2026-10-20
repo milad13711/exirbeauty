@@ -35,7 +35,7 @@ function LoginForm() {
     return run(async () => {
       const u = await crm.otpVerify(digits(phone).replace(/\s/g, ""), digits(code));
       actions.login("owner", u.name); // keeps the not-yet-migrated screens (still on the prototype data) signed in
-      router.push(dest("/calendar"));
+      router.push(dest("/dashboard"));
     });
   };
   const adminLogin = () => {
@@ -48,7 +48,9 @@ function LoginForm() {
   };
 
   return (
-    <Card className="mx-auto max-w-md p-6 shadow-[var(--shadow-pop)]">
+    <>
+    <h1 className="mb-5 text-center text-xl font-extrabold text-white sm:text-2xl">ورود به اکسیر بیوتی</h1>
+    <Card className="mx-auto max-w-md p-5 shadow-[var(--shadow-pop)] sm:p-6">
       <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-surface2 p-1" role="tablist">
         {([["owner", "ورود سالن‌دار"], ["admin", "ورود ادمین"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={who === k} onClick={() => { setWho(k); setErr(""); }} className={clsx("press min-h-10 cursor-pointer rounded-full text-[13px] font-bold", who === k ? "bg-surface text-rosedeep shadow-sm" : "text-ink2")}>{l}</button>
@@ -57,7 +59,7 @@ function LoginForm() {
 
       {who === "owner" ? (
         <form onSubmit={(e) => { e.preventDefault(); if (sent) ownerLogin(); else sendCode(); }} className="space-y-4">
-          <Field label="شماره موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
+          <Field label="شماره موبایل (مدیر یا پرسنل سالن)"><input value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
           {sent && (
             <>
               <Field label="کد تأیید ۶ رقمی"><input autoFocus value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" dir="ltr" maxLength={6} style={{ textAlign: "center", letterSpacing: "0.4em" }} className={fieldCls} autoComplete="one-time-code" /></Field>
@@ -66,8 +68,7 @@ function LoginForm() {
           )}
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
           <Button type="submit" disabled={busy} className="w-full !min-h-12">{busy ? "لطفاً صبر کنید…" : sent ? "ورود" : "دریافت کد تأیید"}</Button>
-          <p className="text-center text-sm text-ink2">پرسنل سالن هستید؟ <Link href="/my/login" className="font-bold text-rose">ورود پرسنل</Link></p>
-          <p className="text-center text-sm text-ink2">سالن جدید هستید؟ <Link href="/signup" className="font-bold text-rose">ثبت‌نام و شروع دوره‌ی آزمایشی</Link></p>
+          <p className="text-center text-sm text-ink2">سالن جدید هستید؟ <Link href="/signup" className="font-bold text-rose">ثبت‌نام رایگان</Link></p>
         </form>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); adminLogin(); }} className="space-y-4">
@@ -78,6 +79,7 @@ function LoginForm() {
         </form>
       )}
     </Card>
+    </>
   );
 }
 

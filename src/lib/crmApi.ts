@@ -130,6 +130,8 @@ export const crm = {
   // auth
   me: () => api<Me>("GET", "/auth/me"),
   otpRequest: (phone: string) => api<{ expiresIn: number }>("POST", "/auth/otp/request", { phone }),
+  signupRequest: (phone: string) => api<{ expiresIn: number }>("POST", "/auth/signup/request", { phone }),
+  signup: (b: { phone: string; code: string; ownerName: string; salonName: string; city: string }) => api<{ id: string; name: string; role: Role; tenantId: string; slug: string }>("POST", "/auth/signup", b),
   otpVerify: (phone: string, code: string) => api<{ id: string; name: string; role: Role; tenantId: string | null }>("POST", "/auth/otp/verify", { phone, code }),
   login: (email: string, password: string) => api<{ id: string; name: string; role: Role }>("POST", "/auth/login", { email, password }),
   logout: () => api<{ ok: true }>("POST", "/auth/logout", {}),

@@ -69,7 +69,7 @@ export function ThemeApplier() {
         const nm = portal ? name : appName;
         const manifest = {
           name: portal ? `${name} — پنل مشتری` : staff ? `${name} — پرسنل` : `${appName} — مدیریت سالن`, short_name: portal ? name : staff ? `${name} · پرسنل` : appName, lang: "fa", dir: "rtl",
-          start_url: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, scope: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, id: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`,
+          start_url: `${origin}${portal ? "/me" : staff ? "/my" : "/dashboard"}`, scope: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, id: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`,
           display: "standalone", orientation: "portrait", background_color: "#fbf6f1", theme_color: color,
           icons: [{ src: i192, sizes: "192x192", type: "image/png" }, { src: i512, sizes: "512x512", type: "image/png" }, { src: iMask, sizes: "512x512", type: "image/png", purpose: "maskable" }],
         };

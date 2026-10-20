@@ -4,7 +4,27 @@
     {
       "name": "exir-beauty-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "-p", "3100"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "exir-beauty-dev-console-sms",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "SMS_DRIVER=console",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3100"
+      ],
       "port": 3100
     }
   ]

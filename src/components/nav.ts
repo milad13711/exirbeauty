@@ -7,7 +7,7 @@ import {
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 export const navGroups: { title: string; items: NavItem[] }[] = [
   { title: "هسته", items: [
-    { href: "/", label: "داشبورد", icon: LayoutDashboard },
+    { href: "/dashboard", label: "داشبورد", icon: LayoutDashboard },
     { href: "/calendar", label: "تقویم و نوبت‌دهی", icon: CalendarDays },
     { href: "/customers", label: "مشتریان و پرونده‌ی زیبایی", icon: Users },
     { href: "/services", label: "منوی خدمات", icon: Scissors },

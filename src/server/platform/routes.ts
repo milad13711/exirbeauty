@@ -11,7 +11,8 @@ import { adminEditModule, adminListModules, changePlan, moduleVersions, getTenan
 import { deleteMedia, ownsMedia, readMedia, saveMedia } from "./media";
 import { createTenant, tenantProfile, updateTenantProfile } from "./tenants";
 import { paymentRoutes } from "./payments/routes";
-import { requestOtp, verifyOtp } from "./auth/otp";
+import { requestOtp, requestSignupOtp, verifyOtp } from "./auth/otp";
+import { signup } from "./signup";
 import { digits } from "@/lib/validate";
 
 const ADMIN = { roles: ["ADMIN", "SUPER_ADMIN"] } as const;
@@ -58,6 +59,30 @@ export const platformRoutes: Route[] = [
       const token = await signSession({ userId: user.id, role: user.role, tenantId: user.tenantId, name: user.name });
       c.headers.append("set-cookie", sessionCookie(token));
       return { id: user.id, name: user.name, role: user.role, tenantId: user.tenantId };
+    },
+  },
+  // ── self-serve sign-up (free plan): code first, then the salon is created when the code checks out
+  {
+    method: "POST", path: "/auth/signup/request",
+    handler: async (c) => {
+      const { phone } = parse(z.object({ phone: phoneField }), await c.body());
+      rateLimit(`otp:ip:${c.ip}`, 10, 60 * 60_000);
+      rateLimit(`otp:phone:${phone}`, 5, 60 * 60_000);
+      return requestSignupOtp(phone);
+    },
+  },
+  {
+    method: "POST", path: "/auth/signup",
+    handler: async (c) => {
+      const b = parse(z.object({
+        phone: phoneField, code: z.string().regex(/^\d{6}$/, "کد ۶ رقمی است"),
+        ownerName: z.string().trim().min(2, "نام خود را بنویسید").max(60), salonName: z.string().trim().min(2, "نام سالن را بنویسید").max(80), city: z.string().trim().max(40).default(""),
+      }), await c.body());
+      rateLimit(`otpv:ip:${c.ip}`, 30, 10 * 60_000);
+      const { user, tenant } = await signup(b);
+      await audit({ userId: user.id, role: user.role, tenantId: user.tenantId, name: user.name }, "tenant.signup", "Tenant", tenant.id, { plan: "free" });
+      c.headers.append("set-cookie", sessionCookie(await signSession({ userId: user.id, role: user.role, tenantId: user.tenantId, name: user.name })));
+      return { ...user, slug: tenant.slug };
     },
   },
   {

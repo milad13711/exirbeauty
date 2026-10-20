@@ -3,7 +3,7 @@ import type { DB } from "./db";
 export type ModuleDef = { id: string; name: string; desc: string; cat: string; routes: string[]; req?: string[]; defaultPrice: number };
 
 /** هسته‌ی محصول همیشه فعال است: نوبت‌دهی، خدمات، متخصص، پروفایل مشتری (+ داشبورد، تنظیمات، پشتیبانی) */
-export const CORE_PREFIXES = ["/", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules"];
+export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules"];
 export const CORE_NAMES = ["نوبت‌دهی و تقویم", "تعریف خدمات", "مدیریت متخصص‌ها", "پروفایل و پرونده‌ی زیبایی مشتری"];
 
 export const MODULES: ModuleDef[] = [

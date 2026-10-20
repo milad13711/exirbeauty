@@ -1,112 +1,144 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, CheckCircle2, Plus, Trash2 } from "lucide-react";
-import { Button, Card, Field, fieldCls } from "@/components/ui";
-import { HoursEditor } from "@/components/HoursEditor";
-import { actions, useDB, type DayHours, type StaffMember } from "@/lib/db";
-import { serviceTemplates } from "@/lib/mock2";
-import { newStaff, uid } from "@/lib/factories";
-import { catColor } from "@/lib/mock";
-import { fa, short } from "@/lib/fa";
+import { CalendarDays, Check, CheckCircle2, Copy, LayoutDashboard, Plus, Share2, Trash2 } from "lucide-react";
+import { Button, Card, fieldCls } from "@/components/ui";
+import { crm } from "@/lib/crmApi";
+import { errorText } from "@/lib/api";
+import { useQuery } from "@/lib/useQuery";
+import { BASE } from "@/lib/basePath";
+import { digits } from "@/lib/validate";
+import { fa, num } from "@/lib/fa";
 
-const steps = ["مشخصات سالن", "ساعت کاری", "خدمات", "متخصص‌ها"] as const;
+// Name suggestions only — every price is the salon's own decision.
+const SUGGEST: { cat: string; names: string[]; min: number }[] = [
+  { cat: "مو", min: 60, names: ["کوتاهی", "براشینگ", "رنگ ریشه", "رنگ کامل", "مش و هایلایت", "کراتین", "شینیون"] },
+  { cat: "ناخن", min: 60, names: ["مانیکور", "پدیکور", "کاشت ناخن", "ژلیش", "ترمیم ناخن"] },
+  { cat: "پوست", min: 60, names: ["فیشیال", "پاکسازی پوست", "میکرودرم"] },
+  { cat: "ابرو و مژه", min: 30, names: ["اصلاح ابرو", "لیفت مژه", "اکستنشن مژه", "میکروبلیدینگ"] },
+  { cat: "آرایش", min: 90, names: ["میکاپ", "آرایش عروس"] },
+];
+const CATS = SUGGEST.map((s) => s.cat).concat("سایر");
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
+type Row = { key: string; name: string; cat: string; price: string; min: number };
+let seq = 0;
+const newRow = (p: Partial<Row> = {}): Row => ({ key: `r${++seq}`, name: "", cat: "مو", price: "", min: 60, ...p });
+const toInt = (s: string) => Number(digits(s).replace(/\D/g, "") || NaN);
+
+/** Right after sign-up: the owner types the services they offer with their own prices, then gets their booking link. */
 export function OnboardingWizard() {
-  const db = useDB();
-  const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [info, setInfo] = useState({ name: db.salon.name, phone: db.salon.phone, address: db.salon.address, city: db.salon.city });
-  const [hours, setHours] = useState<DayHours[]>(db.salon.hours);
-  const [picked, setPicked] = useState<Set<string>>(new Set(["کوتاهی", "رنگ ریشه", "فیشال هیدرا", "ژل و لاک"]));
-  const [team, setTeam] = useState<StaffMember[]>([newStaff(4)]);
-  const [done, setDone] = useState(false);
+  const tenant = useQuery(() => crm.tenant(), []);
+  const existing = useQuery(() => crm.services().catch(() => []), []);
+  const [rows, setRows] = useState<Row[]>([]);
   const [err, setErr] = useState("");
+  const [bad, setBad] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const next = () => {
+  const picked = new Set(rows.map((r) => r.name.trim()));
+  const toggle = (cat: string, name: string, min: number) => {
     setErr("");
-    if (step === 0 && (info.name.trim().length < 2 || info.address.trim().length < 5)) return setErr("نام و آدرس سالن را کامل کنید.");
-    if (step === 1 && hours.some((h) => h.open && h.end <= h.start)) return setErr("ساعت پایان باید بعد از ساعت شروع باشد.");
-    if (step === 2 && picked.size === 0) return setErr("حداقل یک خدمت انتخاب کنید.");
-    setStep(step + 1);
+    if (picked.has(name)) setRows(rows.filter((r) => r.name.trim() !== name));
+    else setRows([...rows.filter((r) => r.name.trim() || r.price), newRow({ name, cat, min })]);
   };
-  const finish = () => {
-    const members = team.filter((m) => m.name.trim().length > 1).map((m) => ({ ...m, role: m.role.trim() || "متخصص" }));
-    const ids = members.length ? members.map((m) => m.id) : db.staff.map((s) => s.id);
-    const svcs = serviceTemplates.filter((t) => picked.has(t.name)).map((t) => ({ id: uid("v"), cat: t.cat, name: t.name, price: t.price, min: t.min, staff: ids, materials: "", materialCost: 0, commission: 30, capacity: "۱ همزمان", active: true }));
-    actions.saveSalon({ ...info, hours });
-    actions.finishOnboarding(svcs, members);
-    setDone(true);
-  };
+  const set = (key: string, p: Partial<Row>) => { setRows(rows.map((r) => (r.key === key ? { ...r, ...p } : r))); setBad((b) => { const n = new Set(b); n.delete(key); return n; }); };
+
+  async function save() {
+    setErr("");
+    const filled = rows.filter((r) => r.name.trim() || r.price);
+    if (!filled.length) return setErr("حداقل یک خدمت با قیمت وارد کنید.");
+    const wrong = new Set(filled.filter((r) => r.name.trim().length < 2 || !Number.isFinite(toInt(r.price))).map((r) => r.key));
+    setBad(wrong);
+    if (wrong.size) return setErr("نام و قیمت خدمت‌های مشخص‌شده را کامل کنید.");
+    setBusy(true);
+    try {
+      const staffIds = (await crm.staff()).map((s) => s.id);
+      for (const r of filled) {
+        await crm.createService({ category: r.cat, name: r.name.trim(), price: toInt(r.price), durationMin: r.min, staffIds });
+      }
+      setRows([]);
+      setDone(true);
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setErr(errorText(e));
+    } finally { setBusy(false); }
+  }
+
+  const link = tenant.data ? `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}/s/${tenant.data.slug}` : "";
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
+  const share = async () => { try { await navigator.share({ title: tenant.data?.name, text: "نوبت آنلاین بگیرید:", url: link }); } catch { copy(); } };
 
   if (done) return (
-    <Card className="mx-auto max-w-lg p-8 text-center">
-      <CheckCircle2 className="mx-auto text-sage" size={48} />
-      <h1 className="mt-3 text-2xl font-extrabold">سالن شما آماده است 🎉</h1>
-      <p className="mt-2 text-sm leading-7 text-ink2">خدمات، ساعت کاری و متخصص‌ها ثبت شد. حالا می‌توانید مشتریان را اضافه کنید یا لینک رزرو آنلاین را با آن‌ها به اشتراک بگذارید.</p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <Button onClick={() => router.push("/")}>ورود به داشبورد</Button>
-        <Link href="/customers/new" className="inline-flex items-center rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2">افزودن اولین مشتری</Link>
-        <Link href="/book" className="inline-flex items-center rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2">دیدن فرم رزرو آنلاین</Link>
+    <Card className="mx-auto max-w-lg p-6 text-center shadow-[var(--shadow-pop)] sm:p-8">
+      <CheckCircle2 className="mx-auto text-sage" size={52} />
+      <h1 className="mt-3 text-xl font-extrabold sm:text-2xl">سالن شما آماده‌ی نوبت‌گیری است</h1>
+      <p className="mt-2 text-sm leading-7 text-ink2">این لینک را در بیو اینستاگرام یا واتس‌اپ بگذارید تا مشتری‌ها خودشان نوبت بگیرند.</p>
+      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-surface2 p-2 pr-3">
+        <bdi dir="ltr" className="min-w-0 flex-1 truncate text-left text-[13px] font-semibold">{link}</bdi>
+        <button onClick={copy} className="press inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-surface px-3 py-2 text-xs font-bold text-rosedeep">{copied ? <><Check size={14} />کپی شد</> : <><Copy size={14} />کپی</>}</button>
       </div>
+      <div className="mt-5 grid gap-2 sm:grid-cols-2">
+        <Button onClick={share} className="!min-h-12"><Share2 size={16} />اشتراک لینک رزرو</Button>
+        <Link href="/calendar" className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink"><CalendarDays size={16} />رفتن به تقویم</Link>
+      </div>
+      <p className="mt-5 text-xs leading-6 text-ink3">ساعت کاری پیش‌فرض شنبه تا پنجشنبه ۹ تا ۱۹ است؛ از <Link href="/settings" className="font-semibold text-rose">تنظیمات</Link> تغییرش دهید.</p>
+      <Link href="/dashboard" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-ink2"><LayoutDashboard size={14} />ورود به داشبورد</Link>
     </Card>
   );
 
+  const count = existing.data?.length ?? 0;
   return (
-    <div>
-      <h1 className="mb-1 text-center text-2xl font-extrabold">راه‌اندازی سالن</h1>
-      <p className="mb-5 text-center text-sm text-ink2">چهار قدم ساده تا اولین نوبت</p>
-      <ol className="mb-5 grid grid-cols-4 gap-1.5">
-        {steps.map((s, i) => <li key={s} className={clsx("rounded-xl px-1 py-2 text-center text-[12px] font-semibold", i === step ? "bg-rose text-white" : i < step ? "bg-rosesoft text-rosedeep" : "bg-surface2 text-ink3")}>{fa(i + 1)}. {s}</li>)}
-      </ol>
-      <Card className="p-5 md:p-6">
-        {step === 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="نام سالن"><input value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} className={fieldCls} /></Field>
-            <Field label="تلفن سالن"><input value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} inputMode="tel" className={fieldCls} /></Field>
-            <Field label="شهر"><input value={info.city} onChange={(e) => setInfo({ ...info, city: e.target.value })} className={fieldCls} /></Field>
-            <Field label="آدرس"><input value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} className={fieldCls} /></Field>
-          </div>
-        )}
-        {step === 1 && (
-          <HoursEditor hours={hours} onChange={setHours} />
-        )}
-        {step === 2 && (
-          <div className="space-y-4">
-            <p className="text-sm text-ink2">خدماتی که سالن ارائه می‌دهد را انتخاب کنید؛ قیمت و مدت بعداً قابل ویرایش است.</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {serviceTemplates.map((t) => {
-                const on = picked.has(t.name);
-                return (
-                  <label key={t.name} className={clsx("flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5", on ? "border-rose bg-rosesoft" : "border-line")}>
-                    <input type="checkbox" checked={on} onChange={() => { const n = new Set(picked); if (on) n.delete(t.name); else n.add(t.name); setPicked(n); }} className="size-4 accent-[#b4536f]" />
-                    <span className="min-w-0 flex-1"><b className="block text-sm">{t.name}</b><span className={clsx("text-[11px]", catColor[t.cat].fg)}>{t.cat} · {fa(t.min)} دقیقه</span></span>
-                    <span className="text-xs font-bold">{short(t.price)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        {step === 3 && (
-          <div className="space-y-3">
-            <p className="text-sm text-ink2">متخصص‌های سالن را اضافه کنید (می‌توانید بعداً اضافه کنید).</p>
-            {team.map((m, i) => (
-              <div key={m.id} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_1fr_auto]">
-                <input aria-label="نام متخصص" placeholder="نام و نام خانوادگی" value={m.name} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className={fieldCls} />
-                <input aria-label="تخصص" placeholder="تخصص (مثلاً رنگ و مش)" value={m.role} onChange={(e) => setTeam(team.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)))} className={`${fieldCls} col-span-2 sm:col-span-1`} />
-                <button aria-label="حذف" onClick={() => setTeam(team.filter((_, j) => j !== i))} className="cursor-pointer justify-self-end rounded-lg p-2 text-danger hover:bg-dangersoft sm:order-last"><Trash2 size={16} /></button>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="mb-1 text-center text-xl font-extrabold text-white sm:text-2xl">منوی خدمات خود را بسازید</h1>
+      <p className="mb-5 text-center text-[13px] text-white/75">{tenant.data ? `${tenant.data.name} · ` : ""}یک قدم تا لینک رزرو آنلاین</p>
+      <Card className="p-4 shadow-[var(--shadow-pop)] sm:p-6">
+        <p className="text-sm leading-7 text-ink2">خدماتی که ارائه می‌دهید را انتخاب کنید و <b className="text-ink">قیمت خودتان</b> را بنویسید. هر چیزی بعداً از «منوی خدمات» قابل تغییر است.</p>
+        {count > 0 && <p className="mt-2 rounded-xl bg-sagesoft px-3 py-2 text-xs text-sage">{fa(count)} خدمت از قبل ثبت شده است؛ می‌توانید موارد دیگری اضافه کنید.</p>}
+
+        <div className="mt-4 space-y-3">
+          {SUGGEST.map((g) => (
+            <div key={g.cat}>
+              <p className="mb-1.5 text-[11.5px] font-bold text-ink3">{g.cat}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {g.names.map((n) => {
+                  const on = picked.has(n);
+                  return <button key={n} type="button" aria-pressed={on} onClick={() => toggle(g.cat, n, g.min)} className={clsx("press inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-[13px] font-semibold transition-colors", on ? "border-rose bg-rosesoft text-rosedeep" : "border-line bg-surface text-ink2 hover:border-rose/40")}>{on ? <Check size={13} /> : <Plus size={13} />}{n}</button>;
+                })}
               </div>
+            </div>
+          ))}
+        </div>
+
+        {rows.length > 0 && (
+          <ul className="mt-5 space-y-2.5">
+            {rows.map((r) => (
+              <li key={r.key} className={clsx("rounded-2xl border p-3", bad.has(r.key) ? "border-danger bg-dangersoft/40" : "border-line bg-surface2/50")}>
+                <div className="flex items-center gap-2">
+                  <input aria-label="نام خدمت" value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} placeholder="نام خدمت" className={`${fieldCls} flex-1 font-semibold`} />
+                  <button type="button" aria-label="حذف خدمت" onClick={() => setRows(rows.filter((x) => x.key !== r.key))} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-ink3 hover:bg-dangersoft hover:text-danger"><Trash2 size={16} /></button>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1.4fr_1fr_1fr]">
+                  <label className="relative col-span-2 block sm:col-span-1">
+                    <span className="sr-only">قیمت (تومان)</span>
+                    <input value={r.price && Number.isFinite(toInt(r.price)) ? num(toInt(r.price)) : r.price} onChange={(e) => set(r.key, { price: digits(e.target.value).replace(/\D/g, "") })} inputMode="numeric" placeholder="قیمت شما" className={`${fieldCls} pl-14`} />
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-ink3">تومان</span>
+                  </label>
+                  <select aria-label="مدت" value={r.min} onChange={(e) => set(r.key, { min: +e.target.value })} className={fieldCls}>{DURATIONS.map((d) => <option key={d} value={d}>{d < 60 ? `${fa(d)} دقیقه` : d % 60 ? `${fa(Math.floor(d / 60))}:${fa(d % 60)} ساعت` : `${fa(d / 60)} ساعت`}</option>)}</select>
+                  <select aria-label="دسته" value={r.cat} onChange={(e) => set(r.key, { cat: e.target.value })} className={fieldCls}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+              </li>
             ))}
-            <Button variant="ghost" onClick={() => setTeam([...team, newStaff(team.length + 4)])}><Plus size={14} />متخصص دیگر</Button>
-          </div>
+          </ul>
         )}
+        <button type="button" onClick={() => setRows([...rows, newRow({ cat: "سایر" })])} className="press mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm font-semibold text-ink2 hover:border-rose/50 hover:text-rosedeep"><Plus size={15} />خدمت دیگری که در لیست نیست</button>
+
         {err && <p role="alert" className="mt-4 rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-        <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
-          <Button variant="ghost" disabled={step === 0} onClick={() => { setErr(""); setStep(step - 1); }}><ArrowRight size={14} />قبلی</Button>
-          {step < 3 ? <Button onClick={next}>بعدی<ArrowLeft size={14} /></Button> : <Button onClick={finish}>پایان و ورود به داشبورد</Button>}
+        <div className="mt-5 flex flex-col-reverse items-stretch gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <Link href="/dashboard" className="py-2 text-center text-sm text-ink3 hover:text-ink">بعداً انجام می‌دهم</Link>
+          <Button onClick={save} disabled={busy} className="!min-h-12 sm:min-w-56">{busy ? "در حال ذخیره…" : `ذخیره${rows.filter((r) => r.name.trim()).length ? ` ${fa(rows.filter((r) => r.name.trim()).length)} خدمت` : ""} و دریافت لینک رزرو`}</Button>
         </div>
       </Card>
     </div>

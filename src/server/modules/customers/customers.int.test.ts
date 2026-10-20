@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { dispatch } from "../../http/router";
 import { routeTable } from "../../routes";
 import { signSession } from "../../platform/auth/session";
+import { barePlanId } from "../../testing/barePlan";
 
 type Who = { role: "OWNER" | "STAFF" | "SUPER_ADMIN"; tenantId: string | null };
 const call = async (who: Who | null, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -20,8 +21,8 @@ const mk = (n: string, phone: string, extra = {}) => ({ name: n, phone, ...extra
 beforeAll(async () => {
   const plan = async (code: string) => (await prisma.plan.findUniqueOrThrow({ where: { code } })).id;
   const stamp = Date.now();
-  for (const [k, code] of [["a", "artist"], ["b", "salon"], ["c", "free"]] as const) {
-    ids[k] = (await prisma.tenant.create({ data: { name: `cust-${k}`, slug: `cust-${k}-${stamp}`, subscription: { create: { planId: await plan(code), status: "ACTIVE" } } } })).id;
+  for (const [k, code] of [["a", "artist"], ["b", "salon"], ["c", "bare"]] as const) {
+    ids[k] = (await prisma.tenant.create({ data: { name: `cust-${k}`, slug: `cust-${k}-${stamp}`, subscription: { create: { planId: code === "bare" ? await barePlanId() : await plan(code), status: "ACTIVE" } } } })).id;
   }
   A = { role: "OWNER", tenantId: ids.a }; AS = { role: "STAFF", tenantId: ids.a }; B = { role: "OWNER", tenantId: ids.b }; C = { role: "OWNER", tenantId: ids.c };
 });
@@ -34,7 +35,7 @@ afterAll(async () => {
 describe("customers module", () => {
   it("requires login and the module entitlement", async () => {
     expect((await call(null, "GET", "/customers")).status).toBe(401);
-    const r = await call(C, "GET", "/customers"); // free plan has no customers module
+    const r = await call(C, "GET", "/customers"); // a plan without the customers module
     expect(r.status).toBe(403);
     expect(r.body.error.code).toBe("MODULE_NOT_ACTIVE");
   });

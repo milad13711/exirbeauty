@@ -1,7 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "../../db";
 import { env } from "../../env";
-import { HttpError, tooMany, unauthorized } from "../../http/errors";
+import { HttpError, conflict, tooMany, unauthorized } from "../../http/errors";
 import { smsGateway } from "../sms";
 
 const TTL_MS = 2 * 60_000;
@@ -72,4 +72,17 @@ export async function verifyOtp(phone: string, code: string) {
   const user = await prisma.user.findUnique({ where: { phone } });
   if (!user || !user.active) throw unauthorized("کد نامعتبر یا منقضی شده است");
   return user;
+}
+
+/** Sends a sign-up code to a phone that has no account yet (an existing account is told to log in instead). */
+export async function requestSignupOtp(phone: string): Promise<{ expiresIn: number }> {
+  if (await prisma.user.count({ where: { phone } })) throw conflict("این شماره قبلاً ثبت‌نام کرده است؛ از صفحه‌ی ورود وارد شوید", "PHONE_TAKEN");
+  const code = await createCode(phone);
+  try {
+    await smsGateway().send(phone, `کد ثبت‌نام اکسیر بیوتی: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
+  } catch (e) {
+    console.error("[otp] sms failed", e);
+    throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
+  }
+  return { expiresIn: TTL_MS / 1000 };
 }

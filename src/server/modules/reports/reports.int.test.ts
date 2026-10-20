@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { dispatch } from "../../http/router";
 import { routeTable } from "../../routes";
 import { signSession } from "../../platform/auth/session";
+import { barePlanId } from "../../testing/barePlan";
 
 type Who = { role: "OWNER" | "STAFF"; tenantId: string | null };
 const call = async (who: Who | null, method: string, path: string, body?: unknown) => {
@@ -15,8 +16,9 @@ const T: Record<string, string> = {};
 let A: Who, AS: Who, B: Who, FREE: Who;
 
 beforeAll(async () => {
+  await barePlanId();
   const stamp = Date.now();
-  for (const [k, plan] of [["a", "salon"], ["b", "salon"], ["free", "free"]] as const) {
+  for (const [k, plan] of [["a", "salon"], ["b", "salon"], ["free", "test-bare"]] as const) {
     T[k] = (await prisma.tenant.create({ data: { name: `rep-${k}`, slug: `rep-${k}-${stamp}`, subscription: { create: { planId: (await prisma.plan.findUniqueOrThrow({ where: { code: plan } })).id, status: "ACTIVE" } } } })).id;
   }
   A = { role: "OWNER", tenantId: T.a }; AS = { role: "STAFF", tenantId: T.a }; B = { role: "OWNER", tenantId: T.b }; FREE = { role: "OWNER", tenantId: T.free };

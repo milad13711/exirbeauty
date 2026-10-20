@@ -42,6 +42,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const salonCity = ent.tenant ? ent.tenant.city : db.salon.city;
   const userName = ent.me?.name ?? db.session?.name ?? db.users.find((u) => u.roleId === "r1")?.name ?? "مدیر سالن";
   const alerts = useQuery(() => (live && ent.me?.role !== "STAFF" ? crm.dashboard().catch(() => null) : Promise.resolve(null)), [live, ent.me?.role]).data;
+  // A brand-new salon has no services yet: nudge the owner to enter their menu and prices (onboarding) before anything else.
+  const noServices = useQuery(() => (live && ent.me?.role === "OWNER" ? crm.services().then((r) => r.length === 0).catch(() => false) : Promise.resolve(false)), [live, ent.me?.role, path === "/services"]).data;
   type Note = { id: string; title: string; body: string; href: string; read: boolean; when: string };
   const liveNotes: Note[] = alerts ? [
     alerts.opportunities.pendingAppointments ? { id: "pending", title: "نوبت منتظر تأیید", body: `${fa(alerts.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, href: "/calendar", read: false, when: "امروز" } : null,
@@ -60,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
     router.push("/login");
   }
   useEffect(() => { if (db.session?.role === "staff") router.replace("/my"); }, [db.session, router]);
-  const active = (h: string) => (h === "/" ? path === "/" : h === "/staff" ? path === "/staff" : path.startsWith(h));
+  const active = (h: string) => (h === "/staff" ? path === "/staff" : path.startsWith(h));
 
   const nav = (
     <nav className="flex h-full flex-col">
@@ -143,7 +145,7 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
       <div className="min-w-0 flex-1">
         <header className="glass sticky top-0 z-30 flex items-center gap-2.5 border-b border-line/70 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:px-8">
-          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
+          <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
             <BrandMark size={36} />
             <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکسیر بیوتی</span></span>
           </Link>
@@ -205,6 +207,9 @@ export function Shell({ children }: { children: ReactNode }) {
               <button aria-label="بستن هشدار" onClick={() => { setHideLow(true); try { sessionStorage.setItem("hide-sms-low", "1"); } catch {} }} className="grid size-8 cursor-pointer place-items-center rounded-full text-amber hover:bg-amber/10"><X size={15} /></button>
             </div>
           )}
+          {noServices && !path.startsWith("/services") && (
+            <Link href="/onboarding" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose/30 bg-rosesoft px-5 py-3 text-sm"><span>منوی خدمات و قیمت‌های خود را وارد کنید تا لینک رزرو آنلاین فعال شود.</span><b className="text-rosedeep">ساخت منوی خدمات ←</b></Link>
+          )}
           {!live && !db.onboarded && (
             <Link href="/onboarding" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber/30 bg-ambersoft px-5 py-3 text-sm"><span>راه‌اندازی سالن هنوز کامل نشده است.</span><b className="text-amber">ادامه‌ی راه‌اندازی ←</b></Link>
           )}
@@ -212,7 +217,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
         <nav aria-label="ناوبری اصلی" className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line/70 pb-[var(--safe-b)] lg:hidden">
           <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5 pb-1.5">
-            {[{ h: "/", l: "خانه", I: LayoutDashboard }, { h: "/calendar", l: "تقویم", I: CalendarDays }, { h: "/cashier", l: "صندوق", I: Wallet }, { h: "/customers", l: "مشتریان", I: Users }].map((t) => {
+            {[{ h: "/dashboard", l: "خانه", I: LayoutDashboard }, { h: "/calendar", l: "تقویم", I: CalendarDays }, { h: "/cashier", l: "صندوق", I: Wallet }, { h: "/customers", l: "مشتریان", I: Users }].map((t) => {
               const on = active(t.h);
               return (
                 <li key={t.h}><Link href={t.h} className={clsx("press flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold", on ? "text-rosedeep" : "text-ink3")}>
