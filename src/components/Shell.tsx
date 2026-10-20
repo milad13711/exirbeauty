@@ -58,7 +58,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [hideLow, setHideLow] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem("hide-sms-low") === "1"; } catch { return false; } });
   async function logout() {
     setMenu(false); setOpen(false);
-    if (live) await crm.logout().catch(() => {}); else actions.logout();
+    await crm.logout().catch(() => {});
+    actions.logout();
     router.push("/login");
   }
   useEffect(() => { if (db.session?.role === "staff") router.replace("/my"); }, [db.session, router]);

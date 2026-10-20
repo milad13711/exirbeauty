@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { actions, useDB } from "@/lib/db";
+import { crm } from "@/lib/crmApi";
 import { ThemeToggle } from "./ThemeToggle";
 import { BadgePercent, Bell, Blocks, MessageSquareText, Building2, Boxes, FileText, LifeBuoy, MapPin, Network, ShieldCheck, LogOut, Coins, GraduationCap, LayoutDashboard, LayoutGrid, Package, Receipt, Store, Tags, Users, X } from "lucide-react";
 
@@ -35,6 +36,8 @@ const groups = [
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
+  // Ends the real session (HttpOnly cookie) as well as the prototype's local one.
+  const logout = async () => { await crm.logout().catch(() => {}); actions.logout(); router.push("/login"); };
   const db = useDB();
   const [open, setOpen] = useState(false);
   const unread = db.notifications.filter((n) => n.audience === "admin" && !n.read).length;
@@ -60,7 +63,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="mt-6 border-t border-white/10 pt-4">
           <div className="mb-3 px-1"><ThemeToggle compact /></div>
           <p className="truncate px-3 text-xs text-white/50">{db.session?.role === "admin" ? db.session.name : "وارد نشده‌اید"}</p>
-          <button onClick={() => { actions.logout(); router.push("/login"); }} className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/10"><LogOut size={16} />{db.session ? "خروج" : "ورود"}</button>
+          <button onClick={logout} className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/10"><LogOut size={16} />خروج</button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -89,7 +92,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </div>
                 ))}
                 <div className="mt-5"><ThemeToggle compact /></div>
-                <button onClick={() => { actions.logout(); router.push("/login"); }} className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold text-danger"><LogOut size={16} />{db.session ? "خروج" : "ورود"}</button>
+                <button onClick={logout} className="mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold text-danger"><LogOut size={16} />خروج</button>
               </div>
             </div>
           </div>

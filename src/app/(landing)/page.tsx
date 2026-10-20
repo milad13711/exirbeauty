@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BellRing, CalendarCheck, Check, ChevronDown, Flower2, Menu, MapPin, Minus, Sparkles, Star, X } from "lucide-react";
 import clsx from "clsx";
+import { cookies } from "next/headers";
 import { prisma } from "@/server/db";
+import { SESSION_COOKIE, panelFor, roleFromToken } from "@/lib/sessionRole";
 import { COMPARE, FAQ, FUNNEL, PERKS } from "@/components/landing/content";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -49,6 +51,9 @@ const Mark = ({ v }: { v: 0 | 1 | 2 }) => v === 2
 
 export default async function Landing() {
   const { plans, names } = await catalog();
+  // Signed-in visitors can still read the landing; the header offers their panel instead of sign-up.
+  const role = await roleFromToken((await cookies()).get(SESSION_COOKIE)?.value);
+  const panel = role ? panelFor(role) : null;
   const firstPlanWith = (moduleId: string) => plans.find((p) => p.modules.includes(moduleId));
 
   return (
@@ -64,8 +69,14 @@ export default async function Landing() {
           </nav>
           <div className="mr-auto flex items-center gap-1.5">
             <span className="hidden sm:block"><ThemeToggle iconOnly /></span>
-            <Link href="/login" className="rounded-xl px-3 py-2 text-[13.5px] font-bold text-white/90 hover:bg-white/10">ورود</Link>
-            <Link href="/signup" className="press hidden rounded-xl bg-[image:var(--grad-gold)] px-4 py-2 text-[13.5px] font-extrabold text-[#2a1a24] min-[380px]:inline-flex">شروع رایگان</Link>
+            {panel ? (
+              <Link href={panel} className="press inline-flex rounded-xl bg-[image:var(--grad-gold)] px-4 py-2 text-[13.5px] font-extrabold text-[#2a1a24]">ورود به پنل</Link>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-xl px-3 py-2 text-[13.5px] font-bold text-white/90 hover:bg-white/10">ورود</Link>
+                <Link href="/signup" className="press hidden rounded-xl bg-[image:var(--grad-gold)] px-4 py-2 text-[13.5px] font-extrabold text-[#2a1a24] min-[380px]:inline-flex">شروع رایگان</Link>
+              </>
+            )}
             <details className="group relative md:hidden">
               <summary className="grid size-10 cursor-pointer list-none place-items-center rounded-xl hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="منو"><Menu size={20} /></summary>
               <div className="absolute left-0 top-12 w-56 rounded-2xl border border-line bg-surface p-2 text-ink shadow-[var(--shadow-pop)]">
