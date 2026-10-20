@@ -1,5 +1,6 @@
 "use client";
 // Generic client for the backend (/api/v1). Session is an HttpOnly cookie, so nothing is stored in JS.
+import { BASE } from "./basePath";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); }
@@ -8,7 +9,7 @@ export class ApiError extends Error {
 export async function api<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api/v1${path}`, { method, headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined });
+    res = await fetch(`${BASE}/api/v1${path}`, { method, headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch {
     throw new ApiError(0, "NETWORK", "ارتباط با سرور برقرار نشد؛ اینترنت را بررسی کنید.");
   }

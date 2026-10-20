@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useDB } from "@/lib/db";
 import { useDark } from "@/lib/mode";
 import { useLiveBrand } from "@/lib/liveBrand";
+import { BASE } from "@/lib/basePath";
 import { brandOf, colorFor, DEFAULT_COLOR, makeIcon, palette } from "@/lib/theme";
 
 type Scope = "app" | "portal" | "staff" | null;
@@ -64,7 +65,7 @@ export function ThemeApplier() {
         if (dead) return;
         const portal = scope === "portal";
         const staff = scope === "staff";
-        const origin = location.origin;
+        const origin = location.origin + BASE;
         const nm = portal ? name : appName;
         const manifest = {
           name: portal ? `${name} — پنل مشتری` : staff ? `${name} — پرسنل` : `${appName} — مدیریت سالن`, short_name: portal ? name : staff ? `${name} · پرسنل` : appName, lang: "fa", dir: "rtl",
@@ -85,6 +86,6 @@ export function ThemeApplier() {
     return () => { dead = true; if (url) setTimeout(() => URL.revokeObjectURL(url), 2000); };
   }, [scope, color, appName, name, b.logo]);
 
-  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${BASE}/sw.js`, { scope: `${BASE}/` }).catch(() => {}); }, []);
   return null;
 }

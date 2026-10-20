@@ -8,6 +8,7 @@ import { InstallPrompt } from "@/components/InstallPrompt";
 import { crm } from "@/lib/crmApi";
 import { useEntitlements } from "@/lib/entitlements";
 import { useQuery } from "@/lib/useQuery";
+import { BASE } from "@/lib/basePath";
 
 function Board() {
   const ent = useEntitlements();
@@ -15,7 +16,7 @@ function Board() {
   if (!t.data) return <Spinner />;
   const on = ent.isActive("portal");
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const link = `${origin}/me/login?salon=${t.data.slug}`;
+  const link = `${origin}${BASE}/me/login?salon=${t.data.slug}`;
   return (
     <>
       <PageTitle title="اپ مشتریان" sub="پنل مشتری با ورود پیامکی؛ مشتری آن را روی گوشی خودش نصب می‌کند" actions={<LinkButton href={`/me/login?salon=${t.data.slug}`} variant="soft"><ExternalLink size={15} />باز کردن صفحه‌ی ورود مشتری</LinkButton>} />

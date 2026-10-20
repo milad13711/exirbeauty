@@ -9,6 +9,7 @@ import { crm } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { faDate, faNum, shortToman, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { BASE } from "@/lib/basePath";
 
 const CS: Record<string, { l: string; t: Tone }> = { NONE: { l: "بدون پورسانت", t: "neutral" }, WAITING: { l: "در انتظار مهلت مرجوعی", t: "amber" }, CREDITED: { l: "شارژ شد", t: "sage" }, VOID: { l: "لغو شد", t: "danger" } };
 const ST: Record<string, string> = { PAID: "پرداخت‌شده", SHIPPED: "ارسال‌شده", DELIVERED: "تحویل‌شده", RETURNED: "مرجوعی" };
@@ -24,7 +25,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
   if (ov.loading && !ov.data) return <Spinner />;
   if (!ov.data) return <ErrorNote message={errorText(ov.error)} onRetry={ov.reload} />;
   const o = ov.data;
-  const link = `${typeof window !== "undefined" ? window.location.origin : ""}/store?ref=${o.slug}`;
+  const link = `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}/store?ref=${o.slug}`;
   const plan = plans.data?.find((p) => p.code === tenant.data?.subscription?.planCode);
   const price = (plan?.priceMonthly ?? 0) * months;
   async function payPartial() {

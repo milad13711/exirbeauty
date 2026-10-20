@@ -1,3 +1,4 @@
+import { BASE } from "@/lib/basePath";
 import { prisma } from "../db";
 import { badRequest, notFound } from "../http/errors";
 
@@ -23,7 +24,7 @@ export async function saveMedia(tenantId: string, dataUrl: string) {
   const { mime, bytes } = parseDataUrl(dataUrl);
   if ((await prisma.media.count({ where: { tenantId } })) >= MAX_PER_TENANT) throw badRequest("سقف تعداد تصاویر سالن پر شده است؛ تصاویر قدیمی را حذف کنید");
   const m = await prisma.media.create({ data: { tenantId, mime, data: new Uint8Array(bytes), size: bytes.length } });
-  return { id: m.id, url: `/api/v1/media/${m.id}`, size: m.size };
+  return { id: m.id, url: `${BASE}/api/v1/media/${m.id}`, size: m.size };
 }
 
 export async function readMedia(id: string) {

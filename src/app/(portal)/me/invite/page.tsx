@@ -7,6 +7,7 @@ import { errorText } from "@/lib/api";
 import { portal } from "@/lib/portalApi";
 import { faNum } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { BASE } from "@/lib/basePath";
 
 export default function Invite() {
   const q = useQuery(portal.invite, []);
@@ -14,7 +15,7 @@ export default function Invite() {
   if (q.loading && !q.data) return <Spinner />;
   if (!q.data) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
   const c = q.data;
-  const link = `${typeof window !== "undefined" ? window.location.origin : ""}${c.path}`;
+  const link = `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}${c.path}`;
   return (
     <>
       <div><h1 className="text-lg font-extrabold">معرفی دوستان</h1><p className="text-sm text-ink2">دوستانتان را بیاورید؛ هر دو هدیه بگیرید</p></div>

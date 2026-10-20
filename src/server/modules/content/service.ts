@@ -1,3 +1,4 @@
+import { BASE } from "@/lib/basePath";
 import type { ContentPost } from "@prisma/client";
 import { prisma } from "../../db";
 import { badRequest, notFound } from "../../http/errors";
@@ -10,7 +11,7 @@ import { dueToday, normalize, type Status } from "./rules";
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
-const view = (p: ContentPost) => ({ id: p.id, kind: p.kind, caption: p.caption, tags: p.tags, service: p.service, beforeUrl: p.beforeMediaId ? `/api/v1/media/${p.beforeMediaId}` : null, afterUrl: p.afterMediaId ? `/api/v1/media/${p.afterMediaId}` : null, status: p.status, scheduledFor: p.scheduledFor ? ymd(p.scheduledFor) : null, publishedAt: p.publishedAt, createdAt: p.createdAt });
+const view = (p: ContentPost) => ({ id: p.id, kind: p.kind, caption: p.caption, tags: p.tags, service: p.service, beforeUrl: p.beforeMediaId ? `${BASE}/api/v1/media/${p.beforeMediaId}` : null, afterUrl: p.afterMediaId ? `${BASE}/api/v1/media/${p.afterMediaId}` : null, status: p.status, scheduledFor: p.scheduledFor ? ymd(p.scheduledFor) : null, publishedAt: p.publishedAt, createdAt: p.createdAt });
 
 /** What the caption generator needs: salon name, services on offer, and who has a birthday this (Jalali) month. */
 export async function context(tenantId: string) {

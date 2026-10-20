@@ -1,3 +1,4 @@
+import { BASE } from "@/lib/basePath";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { conflict, notFound } from "../http/errors";
@@ -30,7 +31,7 @@ export async function tenantProfile(tenantId: string) {
   if (!t) throw notFound("سالن پیدا نشد");
   const sub = t.subscription;
   return {
-    id: t.id, name: t.name, slug: t.slug, city: t.city, brandColor: t.brandColor, logoUrl: t.logoMediaId ? `/api/v1/media/${t.logoMediaId}` : null, logoMediaId: t.logoMediaId,
+    id: t.id, name: t.name, slug: t.slug, city: t.city, brandColor: t.brandColor, logoUrl: t.logoMediaId ? `${BASE}/api/v1/media/${t.logoMediaId}` : null, logoMediaId: t.logoMediaId,
     subscription: sub && { planCode: sub.plan.code, planTitle: sub.plan.title, priceMonthly: sub.plan.priceMonthly, status: sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt },
   };
 }

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Card } from "@/components/ui";
+import { BASE } from "@/lib/basePath";
 
 type Status = { status: "PENDING" | "PAID" | "FAILED" | "CANCELED"; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; amount: number; refId: string | null; description: string; failReason: string | null };
 
@@ -15,7 +16,7 @@ function Result() {
 
   useEffect(() => {
     if (!id) return;
-    fetch(`/api/v1/payments/${encodeURIComponent(id)}/status`).then((r) => r.json()).then((j) => (j.data ? setS(j.data) : setErr(true))).catch(() => setErr(true));
+    fetch(`${BASE}/api/v1/payments/${encodeURIComponent(id)}/status`).then((r) => r.json()).then((j) => (j.data ? setS(j.data) : setErr(true))).catch(() => setErr(true));
   }, [id]);
 
   const paid = s?.status === "PAID";

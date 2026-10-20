@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { BASE } from "@/lib/basePath";
 import { Check, Copy, Share2, UserPlus } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
@@ -34,7 +35,7 @@ function Lookup() {
   const found = useQuery(() => (q.trim().length >= 2 && !pick ? crm.customers({ q: q.trim(), limit: 5 }) : Promise.resolve(null)), [q, pick]);
   const tenant = useQuery(crm.tenant, []);
   const st = useQuery(() => (pick ? crm.referralCustomer(pick.id) : Promise.resolve(null)), [pick?.id]);
-  const link = st.data && tenant.data ? `${typeof window !== "undefined" ? window.location.origin : ""}/s/${tenant.data.slug}?ref=${st.data.code}` : "";
+  const link = st.data && tenant.data ? `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}/s/${tenant.data.slug}?ref=${st.data.code}` : "";
   return (
     <Card className="space-y-3 p-5">
       <CardHead title="لینک معرفی یک مشتری" hint="برای فرستادن از واتساپ یا پیامک" />
