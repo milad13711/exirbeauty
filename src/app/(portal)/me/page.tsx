@@ -30,10 +30,10 @@ export default function MeHome() {
             <p className="text-sm text-white/85">{next.serviceName} · {next.staffName}</p>
             <p className="mt-1 text-xs text-white/70">{faDate.full(next.date)}</p>
           </div>
-          <div className="flex gap-2 p-3"><Link href="/me/appointments" className="press flex-1 rounded-[14px] border border-line py-3 text-center text-[13px] font-bold text-ink2">مدیریت نوبت</Link><Link href={`/s/${me.salon.slug}`} className="press flex-1 rounded-[14px] bg-rosesoft py-3 text-center text-[13px] font-bold text-rosedeep">نوبت جدید</Link></div>
+          <div className="flex gap-2 p-3"><Link href="/me/appointments" className="press flex-1 rounded-control border border-line py-3 text-center text-[13px] font-bold text-ink2">مدیریت نوبت</Link><Link href={`/s/${me.salon.slug}`} className="press flex-1 rounded-control bg-rosesoft py-3 text-center text-[13px] font-bold text-rosedeep">نوبت جدید</Link></div>
         </Card>
       ) : (
-        <Card className="p-5 text-center"><p className="text-sm text-ink2">نوبت فعالی ندارید.</p><Link href={`/s/${me.salon.slug}`} className="press mt-3 inline-flex min-h-11 items-center rounded-[14px] bg-[image:var(--grad-rose)] px-6 text-[13px] font-bold text-white">رزرو نوبت</Link></Card>
+        <Card className="p-5 text-center"><p className="text-sm text-ink2">نوبت فعالی ندارید.</p><Link href={`/s/${me.salon.slug}`} className="press mt-3 inline-flex min-h-11 items-center rounded-control bg-[image:var(--grad-rose)] px-6 text-[13px] font-bold text-white">رزرو نوبت</Link></Card>
       ))}
 
       {c && (

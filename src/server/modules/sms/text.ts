@@ -5,11 +5,11 @@ export const parts = (t: string) => { const n = [...t].length; return n <= 70 ? 
 
 export const render = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
 
-export const KINDS = ["MANUAL", "CONFIRM", "MOVED", "CANCEL", "REMINDER_24", "REMINDER_2", "THANKS", "BIRTHDAY", "CAMPAIGN", "REVIEW"] as const;
+export const KINDS = ["MANUAL", "CONFIRM", "MOVED", "CANCEL", "REMINDER_24", "REMINDER_2", "THANKS", "BIRTHDAY", "CAMPAIGN", "REVIEW", "OCCASION"] as const;
 export type Kind = (typeof KINDS)[number];
 /** Scenarios a salon can switch on/off and edit (MANUAL and CAMPAIGN are one-off sends). */
-export type ScenarioKind = Exclude<Kind, "MANUAL" | "CAMPAIGN">;
-export const SCENARIO_KINDS = KINDS.filter((k) => k !== "MANUAL" && k !== "CAMPAIGN") as ScenarioKind[];
+export type ScenarioKind = Exclude<Kind, "MANUAL" | "CAMPAIGN" | "OCCASION">;
+export const SCENARIO_KINDS = KINDS.filter((k) => k !== "MANUAL" && k !== "CAMPAIGN" && k !== "OCCASION") as ScenarioKind[];
 
 export const SCENARIO_DEFAULTS: Record<ScenarioKind, { enabled: boolean; title: string; template: string; vars: string[] }> = {
   CONFIRM: { enabled: true, title: "تأیید نوبت", vars: ["name", "salon", "service", "date", "time"], template: "{name} عزیز، نوبت {service} شما در {salon} برای {date} ساعت {time} تأیید شد." },

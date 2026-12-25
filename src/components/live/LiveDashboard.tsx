@@ -8,6 +8,8 @@ import { crm } from "@/lib/crmApi";
 import { ApiError, errorText } from "@/lib/api";
 import { faDate, faNum, shortToman, todayLocal } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { useEntitlements } from "@/lib/entitlements";
+import { Today } from "./Today";
 
 const STAFF_COLORS = ["#b5476b", "#d9b56f", "#6f9c86", "#6a8fb5"];
 
@@ -46,8 +48,8 @@ function Board() {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/calendar" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-[14px] bg-[image:var(--grad-gold)] px-4 text-[13.5px] font-extrabold text-plum sm:flex-none">تقویم</Link>
-            <Link href="/cashier" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-[14px] bg-white/12 px-4 text-[13.5px] font-bold text-white sm:flex-none">صندوق</Link>
+            <Link href="/calendar" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-control bg-[image:var(--grad-gold)] px-4 text-[13.5px] font-extrabold text-plum sm:flex-none">تقویم</Link>
+            <Link href="/cashier" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-control bg-white/12 px-4 text-[13.5px] font-bold text-white sm:flex-none">صندوق</Link>
           </div>
         </div>
       </section>
@@ -134,5 +136,6 @@ function Board() {
 }
 
 export function LiveDashboard() {
-  return <LiveGate><Board /></LiveGate>;
+  const { simple } = useEntitlements();
+  return <LiveGate>{simple ? <Today /> : <Board />}</LiveGate>;
 }

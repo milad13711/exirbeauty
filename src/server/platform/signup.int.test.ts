@@ -54,7 +54,8 @@ describe("self-serve sign-up", () => {
     expect(await prisma.service.count({ where: { tenantId } })).toBe(0);
     expect(await prisma.staff.count({ where: { tenantId } })).toBe(1);
     const ent = await getTenantEntitlements(tenantId);
-    for (const id of ["calendar", "customers", "services", "staff", "cashier"]) expect(ent.modules.find((m) => m.id === id)?.active, id).toBe(true);
+    for (const id of ["calendar", "customers", "services", "staff"]) expect(ent.modules.find((m) => m.id === id)?.active, id).toBe(true);
+    expect(ent.modules.find((m) => m.id === "cashier")?.active).toBe(false); // the cashier starts at the artist plan
   });
 
   it("an existing phone is sent to login instead (no SMS)", async () => {

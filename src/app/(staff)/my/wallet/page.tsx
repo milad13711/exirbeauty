@@ -41,8 +41,8 @@ export default function MyWallet() {
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="space-y-3 px-5 pb-5">
           <Field label="مبلغ (تومان)"><input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="مثلاً ۲٬۰۰۰٬۰۰۰" className={fieldCls} /></Field>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setAmount(String(w.available))} className="press min-h-9 cursor-pointer rounded-full border border-line bg-surface px-3.5 text-xs font-bold text-ink2">تمام مانده</button>
-            {[1_000_000, 2_000_000].filter((v) => v <= w.available).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="press min-h-9 cursor-pointer rounded-full border border-line bg-surface px-3.5 text-xs font-bold text-ink2">{short(v)}</button>)}
+            <button type="button" onClick={() => setAmount(String(w.available))} className="press min-h-control-sm cursor-pointer rounded-full border border-line bg-surface px-3.5 text-xs font-bold text-ink2">تمام مانده</button>
+            {[1_000_000, 2_000_000].filter((v) => v <= w.available).map((v) => <button key={v} type="button" onClick={() => setAmount(String(v))} className="press min-h-control-sm cursor-pointer rounded-full border border-line bg-surface px-3.5 text-xs font-bold text-ink2">{short(v)}</button>)}
           </div>
           {n > 0 && <p className="text-xs text-ink3">{toman(n)}</p>}
           <Field label="توضیح (اختیاری)"><input value={text} onChange={(e) => setText(e.target.value)} placeholder="مثلاً واریز به کارت" className={fieldCls} /></Field>

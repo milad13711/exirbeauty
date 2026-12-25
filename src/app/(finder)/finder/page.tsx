@@ -8,7 +8,7 @@ import {
   CITIES, FINDER_CATS, IRAN_MAP_VIEWBOX, IRAN_PROVINCES, catStyle, findCity, haversineKm, listFinderPros, nearestCity, tintFor,
   type FinderCat, type FinderProGeo, type Review,
 } from "@/lib/finder";
-import { errorText, finderApi, type PublicDetail, type PublicListing } from "@/lib/finderApi";
+import { PLAN_INFO, isMultiStaff, errorText, finderApi, type PublicDetail, type PublicListing } from "@/lib/finderApi";
 import { digits } from "@/lib/validate";
 
 const VB_W = 582, VB_H = 528;
@@ -175,13 +175,13 @@ export default function FinderPage() {
         city: l.city, x: l.x, y: l.y, lat: c.lat, lng: c.lng, from: 0, verified: l.plan !== "free", rating: l.rating, reviews: l.reviewCount,
         reviewList, portfolio: 3, onCrm: !!l.booking?.direct, listingId: l.id, plan: l.plan, phone: l.phone,
       };
-      if (l.plan === "salon" && l.staff.length) {
+      if (isMultiStaff(l.plan) && l.staff.length) {
         l.staff.forEach((s, i) => {
           const angle = (i / l.staff.length) * Math.PI * 2, r = 8;
           out.push({ ...base, id: `listing-${l.id}-${i}`, name: s.name, salon: l.brand, cats: s.cats, bio: `متخصص در ${l.brand}`, tint: tintFor(s.cats), x: l.x + Math.cos(angle) * r, y: l.y + Math.sin(angle) * r, bookingUrl: l.booking?.direct && s.bookingStaffId ? `/s/${l.booking.slug}?staff=${s.bookingStaffId}` : undefined });
         });
       } else {
-        out.push({ ...base, id: `listing-${l.id}`, name: l.plan === "salon" ? l.brand : l.name, salon: l.brand || l.name, cats: l.cats, bio: l.bio, tint: tintFor(l.cats), bookingUrl: l.booking?.direct ? `/s/${l.booking.slug}` : undefined });
+        out.push({ ...base, id: `listing-${l.id}`, name: isMultiStaff(l.plan) ? l.brand : l.name, salon: l.brand || l.name, cats: l.cats, bio: l.bio, tint: tintFor(l.cats), bookingUrl: l.booking?.direct ? `/s/${l.booking.slug}` : undefined });
       }
     }
     return out;
@@ -330,7 +330,7 @@ export default function FinderPage() {
                 {p.cats.map((c) => <CatChip key={c} c={c} />)}
                 {"dist" in p && p.dist !== undefined && <Badge tone="sky">{p.dist < 1 ? "کمتر از ۱ کیلومتر" : `${Math.round(p.dist)} کیلومتر`}</Badge>}
                 {p.onCrm && <Badge tone="sage"><CalendarCheck size={11} />رزرو مستقیم</Badge>}
-                {!p.onCrm && p.listingId && p.plan !== "free" && <Badge tone="sky">پلن {p.plan === "salon" ? "سالن" : "هنرمند"}</Badge>}
+                {!p.onCrm && p.listingId && p.plan !== "free" && <Badge tone="sky">پلن {PLAN_INFO[p.plan!].title}</Badge>}
                 {p.listingId && p.plan === "free" && <Badge tone="neutral">عضو اکسیریاب</Badge>}
               </div>
               <div className="mt-2.5 grid grid-cols-4 gap-1.5">
@@ -353,14 +353,14 @@ export default function FinderPage() {
           <p className="mt-1 text-xs leading-6 text-ink3">لوکیشن دقیقت رو مثل گوگل‌مپ روی نقشه پین کن، پروفایل بساز و مشتری جدید پیدا کن.</p>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Link href="/finder/manage" className="press rounded-[14px] border border-line bg-surface px-4 py-2.5 text-[13px] font-bold text-ink2">ویرایش پروفایل من</Link>
-          <Link href="/finder/join" className="press flex items-center gap-1.5 rounded-[14px] bg-[image:var(--grad-rose)] px-4 py-2.5 text-[13px] font-bold text-white"><Sparkles size={15} />ثبت‌نام رایگان</Link>
+          <Link href="/finder/manage" className="press rounded-control border border-line bg-surface px-4 py-2.5 text-[13px] font-bold text-ink2">ویرایش پروفایل من</Link>
+          <Link href="/finder/join" className="press flex items-center gap-1.5 rounded-control bg-[image:var(--grad-rose)] px-4 py-2.5 text-[13px] font-bold text-white"><Sparkles size={15} />ثبت‌نام رایگان</Link>
         </div>
       </Card>
 
       {selectedPro && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => setSelected(null)}>
-          <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[22px] bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-[22px]" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <ProAvatar pro={selectedPro} size={52} />
@@ -375,7 +375,7 @@ export default function FinderPage() {
               {selectedPro.cats.map((c) => <CatChip key={c} c={c} />)}
               {selectedPro.verified && <Badge tone="sage">تأیید شده</Badge>}
               {selectedPro.onCrm && <Badge tone="sage"><CalendarCheck size={11} />دارای پنل مدیریت اکسیر</Badge>}
-              {selectedPro.listingId && selectedPro.plan && selectedPro.plan !== "free" && <Badge tone="sky">پلن {selectedPro.plan === "salon" ? "سالن" : "هنرمند"}</Badge>}
+              {selectedPro.listingId && selectedPro.plan && selectedPro.plan !== "free" && <Badge tone="sky">پلن {PLAN_INFO[selectedPro.plan].title}</Badge>}
             </div>
             <p className="mt-3 text-[13px] leading-6 text-ink2">{selectedPro.bio}</p>
             <div className="mt-3 flex items-center gap-4 text-xs text-ink3">
@@ -408,14 +408,14 @@ export default function FinderPage() {
             {selectedPro.bookingUrl ? (
               <>
                 <Badge tone="sage" className="mt-4">این متخصص روی پنل مدیریت اکسیر است؛ نوبت شما مستقیم برای تأیید ارسال می‌شود</Badge>
-                <Link href={selectedPro.bookingUrl} className="press mt-3 block rounded-[14px] bg-[image:var(--grad-rose)] py-3 text-center text-[13.5px] font-bold text-white">رزرو نوبت از {selectedPro.name.split(" ")[0]}</Link>
+                <Link href={selectedPro.bookingUrl} className="press mt-3 block rounded-control bg-[image:var(--grad-rose)] py-3 text-center text-[13.5px] font-bold text-white">رزرو نوبت از {selectedPro.name.split(" ")[0]}</Link>
               </>
             ) : selectedPro.listingId && selectedPro.plan !== "free" ? (
               <LeadForm listingId={selectedPro.listingId} name={selectedPro.name} />
             ) : selectedPro.listingId ? (
               <>
                 <Badge tone="sky" className="mt-4">این پروفایل رایگان است و رزرو مستقیم ندارد؛ برای هماهنگی مستقیم تماس بگیرید</Badge>
-                <a href={`tel:${digits(selectedPro.phone ?? "")}`} className="press mt-3 block rounded-[14px] border border-line bg-surface py-3 text-center text-[13.5px] font-bold text-ink"><bdi dir="ltr">{selectedPro.phone}</bdi></a>
+                <a href={`tel:${digits(selectedPro.phone ?? "")}`} className="press mt-3 block rounded-control border border-line bg-surface py-3 text-center text-[13.5px] font-bold text-ink"><bdi dir="ltr">{selectedPro.phone}</bdi></a>
               </>
             ) : (
               <>

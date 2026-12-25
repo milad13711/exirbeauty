@@ -52,7 +52,7 @@ export function ThemeApplier() {
     const keys = ["--rose", "--rose-deep", "--rose-soft", "--grad-rose", "--bg", "--surface", "--surface-2", "--line", "--ink", "--ink-2", "--ink-3", "--plum", "--grad-plum"];
     keys.forEach((k) => root.style.removeProperty(k));
     Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
-    setMeta("theme-color", vars["--bg"] ?? "#fbf6f1");
+    setMeta("theme-color", vars["--bg"] ?? "#ffffff");
   }, [color, dark]);
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function ThemeApplier() {
         const manifest = {
           name: portal ? `${name} — پنل مشتری` : staff ? `${name} — پرسنل` : `${appName} — مدیریت سالن`, short_name: portal ? name : staff ? `${name} · پرسنل` : appName, lang: "fa", dir: "rtl",
           start_url: `${origin}${portal ? "/me" : staff ? "/my" : "/dashboard"}`, scope: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, id: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`,
-          display: "standalone", orientation: "portrait", background_color: "#fbf6f1", theme_color: color,
+          display: "standalone", orientation: "portrait", background_color: "#ffffff", theme_color: color,
           icons: [{ src: i192, sizes: "192x192", type: "image/png" }, { src: i512, sizes: "512x512", type: "image/png" }, { src: iMask, sizes: "512x512", type: "image/png", purpose: "maskable" }],
         };
         url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));

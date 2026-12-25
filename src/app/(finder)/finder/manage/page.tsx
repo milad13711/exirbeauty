@@ -7,7 +7,7 @@ import { Badge, Button, Card, Field, fieldCls } from "@/components/ui";
 import { MapPinPicker } from "@/components/finder/MapPinPicker";
 import { FINDER_CATS, catStyle, type FinderCat } from "@/lib/finder";
 import { faDate, toman } from "@/lib/fmt";
-import { PLAN_INFO, errorText, finderApi, type ListingInput, type ListingStaff, type OwnerView } from "@/lib/finderApi";
+import { PLAN_INFO, isMultiStaff, errorText, finderApi, type ListingInput, type ListingStaff, type OwnerView } from "@/lib/finderApi";
 
 const statusInfo = {
   PENDING: { tone: "amber" as const, label: "در انتظار تأیید" },
@@ -53,8 +53,8 @@ function PlanCard({ listing, code }: { listing: OwnerView; code: string }) {
         {salon.expiresAt && <p className="text-xs text-ink3">اعتبار تا {faDate.full(salon.expiresAt.slice(0, 10))}</p>}
         <p className="text-sm leading-7 text-ink2">با شماره‌ی موبایل ثبت‌نام و کد پیامکی وارد پنل شوید؛ خدمات، پرسنل، نوبت و صندوق از همان‌جا مدیریت می‌شود (متخصص‌های نقشه هم از پنل می‌آیند).</p>
         <div className="flex flex-wrap gap-2 pt-1">
-          <a href="/login" className="press inline-flex items-center gap-1.5 rounded-[14px] bg-[image:var(--grad-rose)] px-4 py-2 text-[13px] font-bold text-white"><ExternalLink size={14} />ورود به پنل</a>
-          {listing.planLimits.directBooking && <a href={`/s/${salon.slug}`} className="press inline-flex items-center gap-1.5 rounded-[14px] border border-line px-4 py-2 text-[13px] font-bold text-ink2">صفحه‌ی رزرو آنلاین</a>}
+          <a href="/login" className="press inline-flex items-center gap-1.5 rounded-control bg-[image:var(--grad-rose)] px-4 py-2 text-[13px] font-bold text-white"><ExternalLink size={14} />ورود به پنل</a>
+          {listing.planLimits.directBooking && <a href={`/s/${salon.slug}`} className="press inline-flex items-center gap-1.5 rounded-control border border-line px-4 py-2 text-[13px] font-bold text-ink2">صفحه‌ی رزرو آنلاین</a>}
         </div>
       </Card>
     );
@@ -73,7 +73,7 @@ function PlanCard({ listing, code }: { listing: OwnerView; code: string }) {
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-ink"><Rocket size={15} className="text-rose" />فعال‌سازی پنل مدیریت ({PLAN_INFO[listing.plan].title})</h3>
       <ul className="space-y-1 text-xs leading-6 text-ink2">{PLAN_INFO[listing.plan].features.map((f) => <li key={f}>• {f}</li>)}</ul>
       <div className="flex flex-wrap items-center gap-2">{[1, 3, 6, 12].map((m) => <button key={m} type="button" onClick={() => setMonths(m)} className={clsx("rounded-full border px-3 py-1.5 text-xs font-bold", months === m ? "border-transparent bg-[image:var(--grad-rose)] text-white" : "border-line text-ink2")}>{m} ماه</button>)}</div>
-      <p className="text-sm text-ink2">مبلغ قابل پرداخت: <b className="text-ink">{toman(activation.priceMonthly * months)}</b></p>
+      <p className="text-sm text-ink2">مبلغ قابل پرداخت: <b className="text-ink">{toman(Math.round(activation.priceMonthly * months * (1 + activation.vatPercent / 100)))}</b> <span className="text-xs text-ink3">(با {activation.vatPercent.toLocaleString("fa-IR")}٪ مالیات)</span></p>
       {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
       <Button onClick={pay} disabled={busy}>{busy ? "در حال انتقال به درگاه…" : "پرداخت و فعال‌سازی"}</Button>
       <p className="text-[11px] leading-5 text-ink3">با موفقیت پرداخت، یک پنل مخصوص شما ساخته می‌شود و با همین شماره‌ی موبایل می‌توانید وارد شوید.</p>
@@ -94,7 +94,7 @@ function EditForm({ listing, code }: { listing: OwnerView; code: string }) {
   const [result, setResult] = useState<{ pendingEdit: boolean } | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const isSalon = listing.plan === "salon";
+  const isSalon = isMultiStaff(listing.plan);
   const maxStaff = listing.planLimits.staff ?? 1;
 
   function toggleCat(c: FinderCat) { setCats((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c])); }

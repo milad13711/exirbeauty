@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
+import { pageWidth } from "@/design/layout";
 import { Bell, Blocks, CalendarDays, LayoutDashboard, LayoutGrid, LifeBuoy, LogIn, LogOut, Search, Settings, Users, X, Wallet } from "lucide-react";
 import { navGroups } from "./nav";
 import { moduleActive, moduleAvailable, moduleForPath, MODULES } from "@/lib/modules";
@@ -15,6 +16,9 @@ import { ops } from "@/lib/ops";
 import { fa } from "@/lib/fa";
 import { crm } from "@/lib/crmApi";
 import { useEntitlements } from "@/lib/entitlements";
+import { OccasionTheme } from "@/components/live/Occasions";
+import { SimpleShell } from "./SimpleShell";
+import { Spinner } from "./live/ui";
 import { useQuery } from "@/lib/useQuery";
 import { MessageSquareText } from "lucide-react";
 import { dayInfo } from "@/lib/dates";
@@ -65,6 +69,10 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { if (db.session?.role === "staff") router.replace("/my"); }, [db.session, router]);
   const active = (h: string) => (h === "/staff" ? path === "/staff" : path.startsWith(h));
 
+  // Wait for the plan before drawing a menu, so a free salon never sees the full one flash by.
+  if (ent.loading) return <Spinner />;
+  if (ent.simple) return <SimpleShell salonName={salonName} needsServices={!!noServices}>{children}</SimpleShell>;
+
   const nav = (
     <nav className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 py-5">
@@ -107,6 +115,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
+      <OccasionTheme />
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-l border-line bg-surface lg:block">{nav}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -199,7 +208,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <label className="relative block"><Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} enterKeyHint="search" aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره…" className="min-h-11 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none focus:border-rose" /></label>
           </div>
         )}
-        <main className="mx-auto max-w-[1400px] px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6">
+        <main className={clsx("mx-auto w-full px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6", pageWidth(path))}>
           {low && !hideLow && !path.startsWith("/sms") && (
             <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber/40 bg-ambersoft px-4 py-3 text-sm">
               <MessageSquareText className="shrink-0 text-amber" size={20} />

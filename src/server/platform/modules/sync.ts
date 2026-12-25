@@ -39,12 +39,20 @@ export async function syncCatalog(modules: ModuleManifest[], checksum: (id: stri
   return { created, released, orphaned: [...existing].filter((id) => !known.has(id)) };
 }
 
-/** Seeds plan→module defaults for plans that have no modules yet, so admin edits survive re-syncs. */
-export async function seedPlanMatrix(modules: ModuleManifest[]): Promise<string[]> {
+/** Seeds plan→module defaults for plans that have no modules yet, so admin edits survive re-syncs.
+ *  A module released for the first time (`created`) also joins its default plans: no admin has decided about it yet. */
+export async function seedPlanMatrix(modules: ModuleManifest[], created: string[] = []): Promise<string[]> {
   const seeded: string[] = [];
   const plans = await prisma.plan.findMany({ include: { _count: { select: { modules: true } } } });
   for (const p of plans) {
-    if (p._count.modules > 0) continue;
+    if (p._count.modules > 0) {
+      const fresh = modules.filter((m) => created.includes(m.id) && m.defaultPlans.includes(p.code)).map((m) => m.id);
+      if (fresh.length) {
+        await prisma.planModule.createMany({ data: fresh.map((moduleId) => ({ planId: p.id, moduleId })), skipDuplicates: true });
+        seeded.push(`${p.code}:+${fresh.join(",")}`);
+      }
+      continue;
+    }
     const ids = modules.filter((m) => m.defaultPlans.includes(p.code)).map((m) => m.id);
     if (ids.length) await prisma.planModule.createMany({ data: ids.map((moduleId) => ({ planId: p.id, moduleId })) });
     seeded.push(`${p.code}:${ids.length}`);

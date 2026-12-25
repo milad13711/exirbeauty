@@ -11,7 +11,7 @@ export default function NewCustomer() {
     <LiveGate>
       <PageTitle title="مشتری جدید" sub="شماره‌ی موبایل در هر سالن یکتاست" />
       <Card className="max-w-2xl p-5">
-        <CustomerForm submitLabel="ثبت مشتری" onCancel={() => router.back()} onSubmit={async (b) => { const c = await crm.createCustomer(b); router.push(`/customers/${c.id}`); }} />
+        <CustomerForm submitLabel="ثبت مشتری" onCancel={() => router.back()} onExisting={(c) => router.push(`/customers/${c.id}`)} onSubmit={async (b) => { const c = await crm.createCustomer(b); router.push(`/customers/${c.id}`); }} />
       </Card>
     </LiveGate>
   );

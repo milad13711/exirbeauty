@@ -23,7 +23,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className={`max-h-[90vh] w-full overflow-y-auto rounded-t-[22px] bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-[22px] ${wide ? "max-w-xl" : "max-w-md"}`}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className={`max-h-[90vh] w-full overflow-y-auto rounded-t-sheet bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-sheet ${wide ? "max-w-xl" : "max-w-md"}`}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-[16px] font-extrabold text-ink">{title}</h2>
           <button onClick={onClose} aria-label="بستن" className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink3 hover:bg-surface2"><X size={16} /></button>

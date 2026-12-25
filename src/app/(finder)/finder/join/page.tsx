@@ -6,7 +6,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from "lucide-rea
 import { Badge, Button, Card, Field, fieldCls } from "@/components/ui";
 import { MapPinPicker } from "@/components/finder/MapPinPicker";
 import { FINDER_CATS, catStyle, type FinderCat } from "@/lib/finder";
-import { PLAN_INFO, errorText, finderApi, type FinderPlan, type ListingStaff } from "@/lib/finderApi";
+import { PLAN_INFO, errorText, finderApi, isMultiStaff, type FinderPlan, type ListingStaff } from "@/lib/finderApi";
 
 const steps = ["پلن", "اطلاعات", "موقعیت روی نقشه", "بازبینی"] as const;
 
@@ -24,8 +24,9 @@ export default function JoinFinderPage() {
   const [done, setDone] = useState<{ id: string; editCode: string; plan: FinderPlan } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const needsSteps: readonly string[] = plan === "salon" ? ["پلن", "اطلاعات", "موقعیت روی نقشه", "متخصص‌ها", "بازبینی"] : steps;
-  const isSalon = plan === "salon";
+  const needsSteps: readonly string[] = plan && isMultiStaff(plan) ? ["پلن", "اطلاعات", "موقعیت روی نقشه", "متخصص‌ها", "بازبینی"] : steps;
+  const isSalon = !!plan && isMultiStaff(plan);
+  const maxStaff = plan ? PLAN_INFO[plan].maxStaff : 1;
 
   function toggleCat(c: FinderCat) { setCats((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c])); }
 
@@ -101,12 +102,12 @@ export default function JoinFinderPage() {
         {step === 0 && (
           <div>
             <h2 className="mb-4 font-bold">کدام پلن مناسب شماست؟</h2>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(Object.keys(PLAN_INFO) as FinderPlan[]).map((k) => {
                 const p = PLAN_INFO[k];
                 const active = plan === k;
                 return (
-                  <button key={k} onClick={() => setPlan(k)} className={clsx("flex h-full flex-col rounded-2xl border p-4 text-right transition-shadow", active ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
+                  <button key={k} onClick={() => { setPlan(k); setStaff((list) => list.slice(0, PLAN_INFO[k].maxStaff)); }} className={clsx("flex h-full flex-col rounded-2xl border p-4 text-right transition-shadow", active ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
                     <b className="text-[15px] text-ink">{p.title}</b>
                     <span className="mt-0.5 text-xs text-ink3">{p.tagline}</span>
                     <span className="mt-2 text-sm font-extrabold text-rosedeep">{p.price}</span>
@@ -151,7 +152,7 @@ export default function JoinFinderPage() {
 
         {isSalon && step === 3 && (
           <div className="space-y-3">
-            <h2 className="font-bold">متخصص‌های سالن (تا ۱۰ نفر)</h2>
+            <h2 className="font-bold">متخصص‌های سالن (تا {maxStaff.toLocaleString("fa-IR")} نفر)</h2>
             <p className="text-xs text-ink3">هرکدام روی نقشه پین جداگانه می‌گیرند و امکان رزرو مستقیم دارند.</p>
             <div className="space-y-2.5">
               {staff.map((s, i) => (
@@ -167,7 +168,7 @@ export default function JoinFinderPage() {
                 </div>
               ))}
             </div>
-            {staff.length < 10 && <Button variant="ghost" onClick={() => setStaff((list) => [...list, { name: "", cats: [] }])}><Plus size={14} />افزودن متخصص</Button>}
+            {staff.length < maxStaff && <Button variant="ghost" onClick={() => setStaff((list) => [...list, { name: "", cats: [] }])}><Plus size={14} />افزودن متخصص</Button>}
           </div>
         )}
 

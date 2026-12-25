@@ -1,3 +1,4 @@
+import { vatPercent } from "../../platform/payments/vat";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db";
@@ -21,15 +22,15 @@ function codeMatches(stored: string, given: string): boolean {
 type PlanLimits = { staff?: number; leads?: boolean; dashboard?: boolean; directBooking?: boolean };
 const limitsOf = (json: unknown): PlanLimits => (json && typeof json === "object" ? (json as PlanLimits) : {});
 
-function assertStaffFitsPlan(planCode: string, limits: PlanLimits, staffCount: number) {
-  if (planCode !== "salon" && staffCount > 0) throw badRequest("فهرست متخصص فقط برای پلن سالن است");
+function assertStaffFitsPlan(limits: PlanLimits, staffCount: number) {
+  if ((limits.staff ?? 1) <= 1 && staffCount > 0) throw badRequest("فهرست متخصص فقط برای پلن‌های تیم و سالن است");
   if (staffCount > (limits.staff ?? 1)) throw conflict(`این پلن حداکثر ${limits.staff} متخصص دارد`, "PLAN_LIMIT", { feature: "staff", limit: limits.staff });
 }
 
 export async function createListing(body: ListingBody & { plan: string }) {
   const plan = await prisma.plan.findUnique({ where: { code: body.plan } });
   if (!plan || !plan.active) throw badRequest("پلن نامعتبر است");
-  assertStaffFitsPlan(plan.code, limitsOf(plan.limits), body.staff.length);
+  assertStaffFitsPlan(limitsOf(plan.limits), body.staff.length);
   const editCode = newEditCode();
   const listing = await prisma.finderListing.create({
     data: {
@@ -140,7 +141,7 @@ export async function getForOwner(id: string, code: string | null) {
     ...safe, plan: row.plan.code, planLimits: row.plan.limits, leads,
     salon: tenant && { slug: tenant.slug, active: subscriptionLive(tenant.subscription), expiresAt: tenant.subscription?.expiresAt ?? null },
     // Paying only makes sense once the listing is live, hasn't got a salon yet, and the phone isn't already someone's account.
-    activation: { priceMonthly: row.plan.priceMonthly, available: paid && row.status === "PUBLISHED" && !row.tenantId, reason: !paid ? "FREE_PLAN" : row.tenantId ? "ALREADY_ACTIVE" : row.status !== "PUBLISHED" ? "NOT_PUBLISHED" : null },
+    activation: { priceMonthly: row.plan.priceMonthly, vatPercent: vatPercent(), available: paid && row.status === "PUBLISHED" && !row.tenantId, reason: !paid ? "FREE_PLAN" : row.tenantId ? "ALREADY_ACTIVE" : row.status !== "PUBLISHED" ? "NOT_PUBLISHED" : null },
   };
 }
 
@@ -151,7 +152,7 @@ const replaceStaff = (id: string, staff: ListingBody["staff"]) => [
 
 export async function submitEdit(id: string, code: string | null, body: ListingBody) {
   const row = await ownedListing(id, code);
-  if (!row.tenantId) assertStaffFitsPlan(row.plan.code, limitsOf(row.plan.limits), body.staff.length);
+  if (!row.tenantId) assertStaffFitsPlan(limitsOf(row.plan.limits), body.staff.length);
   if (row.status === "PUBLISHED") {
     // Live version stays public until an admin approves the change.
     await prisma.finderListing.update({ where: { id }, data: { pendingEdit: body as unknown as Prisma.InputJsonValue } });

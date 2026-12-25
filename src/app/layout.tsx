@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "CRM تخصصی سالن زیبایی؛ مشتری را بشناس، نوبت هوشمند بده، درآمد بساز.",
 };
 
-export const viewport: Viewport = { themeColor: "#fbf6f1", viewportFit: "cover", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

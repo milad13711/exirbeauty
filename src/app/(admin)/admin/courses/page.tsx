@@ -40,7 +40,7 @@ function Editor({ d: init, onClose, onSaved }: { d: Draft; onClose: () => void; 
       <div className="space-y-3">
         {d.lessons.map((l, i) => (
           <div key={i} className="space-y-2 rounded-xl border border-line p-3">
-            <div className="flex gap-2"><input className={`${fieldCls} !min-h-9`} placeholder="عنوان درس" value={l.title} onChange={(e) => setLesson(i, { title: e.target.value })} /><input type="number" min={1} className={`${fieldCls} !min-h-9 !w-24`} value={l.minutes} onChange={(e) => setLesson(i, { minutes: Math.max(1, +e.target.value || 1) })} aria-label="دقیقه" />{d.lessons.length > 1 && <button aria-label="حذف درس" onClick={() => set({ lessons: d.lessons.filter((_, j) => j !== i) })} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button>}</div>
+            <div className="flex gap-2"><input className={`${fieldCls} !min-h-control-sm`} placeholder="عنوان درس" value={l.title} onChange={(e) => setLesson(i, { title: e.target.value })} /><input type="number" min={1} className={`${fieldCls} !min-h-control-sm !w-24`} value={l.minutes} onChange={(e) => setLesson(i, { minutes: Math.max(1, +e.target.value || 1) })} aria-label="دقیقه" />{d.lessons.length > 1 && <button aria-label="حذف درس" onClick={() => set({ lessons: d.lessons.filter((_, j) => j !== i) })} className="cursor-pointer text-ink3 hover:text-danger"><Trash2 size={14} /></button>}</div>
             <textarea rows={3} className={fieldCls} placeholder="متن درس" value={l.body} onChange={(e) => setLesson(i, { body: e.target.value })} />
           </div>
         ))}

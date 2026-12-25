@@ -37,7 +37,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   // Ends the real session (HttpOnly cookie) as well as the prototype's local one.
-  const logout = async () => { await crm.logout().catch(() => {}); actions.logout(); router.push("/login"); };
+  const logout = async () => { await crm.logout().catch(() => {}); actions.logout(); router.push("/admin/login"); };
   const db = useDB();
   const [open, setOpen] = useState(false);
   const unread = db.notifications.filter((n) => n.audience === "admin" && !n.read).length;

@@ -256,7 +256,10 @@ describe("public online booking", () => {
     expect((await pub("GET", "")).body.error.code).toBe("ONLINE_DISABLED");
     await call(SAL, "PUT", "/calendar/settings", { onlineEnabled: true });
     const artSlug = (await prisma.tenant.findUniqueOrThrow({ where: { id: T.art } })).slug;
+    const planId = async (code: string) => (await prisma.plan.findUniqueOrThrow({ where: { code } })).id;
+    await prisma.subscription.update({ where: { tenantId: T.art }, data: { planId: await planId("free") } });
     const r = await call(null, "GET", `/public/salons/${artSlug}`);
+    await prisma.subscription.update({ where: { tenantId: T.art }, data: { planId: await planId("artist") } });
     expect(r.status).toBe(403);
     expect(r.body.error).toMatchObject({ code: "PLAN_LIMIT", details: { feature: "directBooking" } });
   });

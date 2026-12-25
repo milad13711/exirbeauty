@@ -2,7 +2,7 @@ import type { Route } from "../../http/types";
 import { badRequest } from "../../http/errors";
 import { parse } from "../../http/validate";
 import { audit } from "../../platform/audit";
-import { customerBody, customerPatch, importBody, listQuery, visitBody } from "./schemas";
+import { customerBody, customerPatch, importBody, listQuery, matchQuery, visitBody } from "./schemas";
 import * as svc from "./service";
 
 // The entitlement guard (module "customers") is attached automatically by the registry.
@@ -22,6 +22,8 @@ export const customerRoutes: Route[] = [
       await audit(c.session, "customers.import", "Tenant", c.tenantId!, { created: r.created, skipped: r.skipped.length });
       return r;
     } },
+  { method: "GET", path: "/customers/match", auth: STAFF_UP, handler: async (c) => svc.match(tid(c.tenantId), parse(matchQuery, Object.fromEntries(c.query))) },
+  { method: "POST", path: "/customers/:id/restore", auth: STAFF_UP, handler: async (c) => svc.restore(tid(c.tenantId), c.params.id) },
   { method: "GET", path: "/customers/:id", auth: STAFF_UP, handler: async (c) => svc.get(tid(c.tenantId), c.params.id) },
   { method: "PATCH", path: "/customers/:id", auth: STAFF_UP, handler: async (c) => svc.update(tid(c.tenantId), c.params.id, parse(customerPatch, await c.body())) },
   { method: "DELETE", path: "/customers/:id", auth: OWNER_UP, handler: async (c) => {

@@ -1,5 +1,7 @@
 // Date/time helpers for the live (API-backed) screens. Dates are salon-local "YYYY-MM-DD"; times are minutes from midnight.
 
+import { fa, shortToman, toman } from "@/design/format";
+
 export const DAY_NAMES = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"] as const;
 
 export function todayLocal(at: Date = new Date()): string {
@@ -17,12 +19,10 @@ export const faDate = {
   full: (d: string) => `${f(d, { weekday: "long" })} ${f(d, { day: "numeric", month: "long", year: "numeric" })}`,
 };
 
-const fa = (n: number | string) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[+d]);
 export const faNum = fa;
 /** 615 → "۱۰:۱۵" */
 export const fmtMin = (m: number) => fa(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
 /** "10:15" → 615, or null when malformed */
 export const parseTime = (s: string): number | null => { const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim()); if (!m) return null; const v = +m[1] * 60 + +m[2]; return +m[1] < 24 && +m[2] < 60 ? v : null; };
 export const timeValue = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-export const toman = (n: number) => `${fa(n.toLocaleString("en-US"))} تومان`;
-export const shortToman = (n: number) => (n >= 1_000_000 ? `${fa((n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0).replace(".", "٫"))} میلیون` : n >= 1000 ? `${fa(Math.round(n / 1000))} هزار` : fa(n));
+export { toman, shortToman };

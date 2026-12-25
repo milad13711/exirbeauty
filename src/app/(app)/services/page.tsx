@@ -22,7 +22,7 @@ function ServiceForm({ initial, staff, onSave, onClose }: { initial: Service | n
   const [materialCost, setMaterialCost] = useState(String(initial?.materialCost ?? 0));
   const [discountNote, setDiscountNote] = useState(initial?.discountNote ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
-  const [ids, setIds] = useState<string[]>(initial?.staffIds ?? []);
+  const [ids, setIds] = useState<string[]>(initial?.staffIds ?? (staff.length === 1 ? [staff[0].id] : [])); // a one-person salon has nothing to choose
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const num = (s: string) => Math.max(0, Math.round(Number(s.replace(/[^\d.]/g, "")) || 0));
 
@@ -36,7 +36,7 @@ function ServiceForm({ initial, staff, onSave, onClose }: { initial: Service | n
   return (
     <Modal title={initial ? "ویرایش خدمت" : "خدمت جدید"} onClose={onClose} wide>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="form-grid">
           <Field label="دسته"><select value={category} onChange={(e) => setCategory(e.target.value)} className={fieldCls}>{[...new Set([category, ...CATS])].map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="نام خدمت"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
           <Field label="قیمت (تومان)"><input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} /></Field>

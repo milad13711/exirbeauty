@@ -49,7 +49,7 @@ function Board() {
                       const on = m.planCodes.includes(p.code);
                       return <td key={p.code} className="px-2 text-center"><input type="checkbox" aria-label={`${m.name} در ${p.title}`} checked={on} disabled={m.core} onChange={() => run(() => crm.adminSetPlanModules(p.code, on ? p.moduleIds.filter((x) => x !== m.id) : [...p.moduleIds, m.id]))} className="size-4 cursor-pointer accent-[#b4536f]" /></td>;
                     })}
-                    <td className="px-2"><input type="number" min={0} step={10000} defaultValue={m.price} aria-label={`قیمت ${m.name}`} onBlur={(e) => { const v = Math.max(0, Math.round(+e.target.value || 0)); if (v !== m.price) void run(() => crm.adminEditModule(m.id, { price: v })); }} className={`${fieldCls} !min-h-9 !w-28 !py-1 text-center`} /></td>
+                    <td className="px-2"><input type="number" min={0} step={10000} defaultValue={m.price} aria-label={`قیمت ${m.name}`} onBlur={(e) => { const v = Math.max(0, Math.round(+e.target.value || 0)); if (v !== m.price) void run(() => crm.adminEditModule(m.id, { price: v })); }} className={`${fieldCls} !min-h-control-sm !w-28 !py-1 text-center`} /></td>
                     <td className="px-2"><Toggle on={m.enabled} label={`فعال بودن ${m.name}`} onChange={(v) => run(() => crm.adminEditModule(m.id, { enabled: v }))} /></td>
                     <td className="px-2 text-center text-xs text-ink2">{faNum(m.tenantCount)}</td>
                   </tr>

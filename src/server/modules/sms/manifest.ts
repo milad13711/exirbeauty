@@ -5,14 +5,14 @@ import { onAppointmentCreated, onAppointmentMoved, onAppointmentStatus } from ".
 /** پیامک و سناریوهای خودکار — prepaid credit (Zarinpal top-up), manual send, editable automatic scenarios (confirm/move/cancel/reminders/thanks/birthday), history & stats. Tenant-scoped. */
 export const smsModule = defineModule({
   id: "sms",
-  version: "1.1.2",
-  changelog: "پیام درخواست نظر (REVIEW) و ارسال سناریو از ماژول‌های دیگر",
+  version: "1.3.0",
+  changelog: "Occasion messages",
   name: "پیامک و سناریوهای خودکار",
   description: "خط اختصاصی، اعتبار لحظه‌ای و ارسال خودکار با کنترل کامل",
   category: "ارتباط با مشتری",
   scope: "TENANT",
   addonPrice: 0,
-  defaultPlans: ["artist", "salon"],
+  defaultPlans: ["artist", "team", "salon"],
   routes: smsRoutes,
   events: { "appointment.created": onAppointmentCreated, "appointment.status": onAppointmentStatus, "appointment.moved": onAppointmentMoved },
 });

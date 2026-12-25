@@ -44,13 +44,13 @@ function Issue({ onIssued }: { onIssued: () => void }) {
           <Field label="یا فقط نام خریدار"><input className={fieldCls} value={fromName} onChange={(e) => setFromName(e.target.value)} /></Field>
         </>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="form-grid">
         <Field label="نام گیرنده"><input className={fieldCls} value={toName} onChange={(e) => setToName(e.target.value)} /></Field>
         <Field label="موبایل گیرنده (کد پیامک می‌شود)"><input dir="ltr" inputMode="tel" className={fieldCls} value={toPhone} onChange={(e) => setToPhone(e.target.value)} placeholder="09…" /></Field>
       </div>
       <div className="flex flex-wrap gap-2">{OCCASIONS.map((o) => <Chip key={o} active={occasion === o} onClick={() => setOccasion(o)}>{o}</Chip>)}</div>
       <Field label="پیام همراه (اختیاری)"><textarea rows={2} maxLength={300} className={fieldCls} value={message} onChange={(e) => setMessage(e.target.value)} /></Field>
-      <div className="flex flex-wrap items-center gap-2">{AMOUNTS.map((a) => <Chip key={a} active={amount === a} onClick={() => setAmount(a)}>{shortToman(a)}</Chip>)}<input dir="ltr" inputMode="numeric" value={amount} onChange={(e) => setAmount(num(e.target.value))} className={`${fieldCls} !w-36 !min-h-9`} aria-label="مبلغ دلخواه" /></div>
+      <div className="flex flex-wrap items-center gap-2">{AMOUNTS.map((a) => <Chip key={a} active={amount === a} onClick={() => setAmount(a)}>{shortToman(a)}</Chip>)}<input dir="ltr" inputMode="numeric" value={amount} onChange={(e) => setAmount(num(e.target.value))} className={`${fieldCls} !w-36 !min-h-control-sm`} aria-label="مبلغ دلخواه" /></div>
       <div className="flex flex-wrap gap-2"><span className="self-center text-xs text-ink3">روش دریافت:</span>{METHODS.map(([k, l]) => <Chip key={k} active={method === k} onClick={() => setMethod(k)}>{l}</Chip>)}</div>
       {err && <ErrorNote message={err} />}
       <Button disabled={busy} onClick={submit}><Gift size={14} />{busy ? "در حال صدور…" : `صدور کارت ${toman(amount)}`}</Button>

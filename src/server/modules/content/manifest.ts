@@ -4,14 +4,14 @@ import { contentRoutes } from "./routes";
 /** تولید محتوا — a posting calendar (draft / scheduled / published) with salon context for the caption generator (services, salon name, this month's birthdays). Captions and story cards are generated in the browser; publishing happens on the salon's own social accounts. Tenant-scoped. */
 export const contentModule = defineModule({
   id: "content",
-  version: "1.2.1",
-  changelog: "نشانی تصاویر زیر مسیر استقرار (basePath)",
+  version: "1.3.0",
+  changelog: "New four-plan distribution and VAT on subscriptions",
   name: "تولید محتوا",
   description: "کپشن و کارت استوری از عکس‌های قبل/بعد",
   category: "رشد",
   scope: "TENANT",
   addonPrice: 290000,
   requires: ["services"],
-  defaultPlans: ["artist", "salon"],
+  defaultPlans: ["artist", "team", "salon"],
   routes: contentRoutes,
 });

@@ -22,7 +22,7 @@ export const listingBody = z.object({
 });
 export type ListingBody = z.infer<typeof listingBody>;
 
-export const createListing = listingBody.extend({ plan: z.enum(["free", "artist", "salon"]) });
+export const createListing = listingBody.extend({ plan: z.enum(["free", "artist", "team", "salon"]) });
 
 export const reviewBody = z.object({ name: z.string().trim().min(2).max(40), rating: z.number().int().min(1).max(5), text: z.string().trim().min(3).max(500) });
 export const leadBody = z.object({ name: z.string().trim().min(2).max(60), phone, note: z.string().trim().max(300).default("") });

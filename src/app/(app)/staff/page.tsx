@@ -40,7 +40,7 @@ function StaffForm({ initial, onSave, onClose }: { initial: Staff | null; onSave
   return (
     <Modal title={initial ? "ویرایش متخصص" : "متخصص جدید"} onClose={onClose} wide>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="form-grid">
           <Field label="نام"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
           <Field label="تخصص / عنوان"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="متخصص رنگ و مش" className={fieldCls} /></Field>
           <Field label="ساعت شروع کار"><input type="time" value={start} onChange={(e) => setStart(e.target.value)} dir="ltr" className={fieldCls} /></Field>
@@ -64,7 +64,7 @@ function StaffForm({ initial, onSave, onClose }: { initial: Staff | null; onSave
                 <button type="button" aria-label="حذف استراحت" onClick={() => setBreaks((l) => l.filter((_, j) => j !== i))} className="grid size-8 cursor-pointer place-items-center rounded-lg text-danger hover:bg-dangersoft"><Trash2 size={14} /></button>
               </div>
             ))}
-            {breaks.length < 6 && <Button variant="ghost" className="!min-h-9" onClick={() => setBreaks((l) => [...l, { s: "12:00", e: "13:00", label: "ناهار" }])}><Plus size={14} />افزودن استراحت</Button>}
+            {breaks.length < 6 && <Button variant="ghost" className="!min-h-control-sm" onClick={() => setBreaks((l) => [...l, { s: "12:00", e: "13:00", label: "ناهار" }])}><Plus size={14} />افزودن استراحت</Button>}
           </div>
         </div>
         <Field label="درباره‌ی متخصص (نمایش در رزرو آنلاین)"><textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} className={fieldCls} /></Field>
@@ -146,11 +146,11 @@ function Page() {
               </div>
               {owner && (
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
-                  <Button variant="ghost" className="!min-h-9" onClick={() => setEdit(s)}><Pencil size={14} />ویرایش</Button>
-                  <Button variant="ghost" className="!min-h-9" onClick={() => setExtra(s.id)}><CalendarOff size={14} />مرخصی و ورود</Button>
+                  <Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit(s)}><Pencil size={14} />ویرایش</Button>
+                  <Button variant="ghost" className="!min-h-control-sm" onClick={() => setExtra(s.id)}><CalendarOff size={14} />مرخصی و ورود</Button>
                   {s.active
-                    ? <Button variant="ghost" className="!min-h-9 !text-danger" onClick={async () => (await ask(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`)) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
-                    : <Button variant="soft" className="!min-h-9" onClick={() => act(() => crm.updateStaff(s.id, { active: true }))}>فعال‌سازی دوباره</Button>}
+                    ? <Button variant="ghost" className="!min-h-control-sm !text-danger" onClick={async () => (await ask(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`)) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
+                    : <Button variant="soft" className="!min-h-control-sm" onClick={() => act(() => crm.updateStaff(s.id, { active: true }))}>فعال‌سازی دوباره</Button>}
                 </div>
               )}
             </Card>

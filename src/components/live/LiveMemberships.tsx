@@ -30,15 +30,15 @@ function PlanForm({ d: init, onClose, onSaved }: { d: Draft; onClose: () => void
   }
   return (
     <Modal title={d.id ? "ویرایش پلن" : "پلن جدید"} onClose={onClose} wide>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="form-grid">
         <Field label="نام پلن"><input className={fieldCls} value={d.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="قیمت (تومان)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.price} onChange={(e) => set({ price: e.target.value })} /></Field>
         <Field label="مدت (ماه ۳۰ روزه)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.months} onChange={(e) => set({ months: e.target.value })} /></Field>
         <Field label="تعداد جلسه‌ی همراه"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.credits} onChange={(e) => set({ credits: e.target.value })} /></Field>
         <Field label="عنوان جلسه (مثلاً فیشال)"><input className={fieldCls} value={d.creditLabel} onChange={(e) => set({ creditLabel: e.target.value })} /></Field>
         <Field label="تخفیف خدمات در مدت عضویت (٪)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.discountPct} onChange={(e) => set({ discountPct: e.target.value })} /></Field>
-        <div className="sm:col-span-2"><Field label="مزایا (هر مورد در یک خط)"><textarea rows={3} className={fieldCls} value={d.perks} onChange={(e) => set({ perks: e.target.value })} /></Field></div>
-        <div className="flex items-center gap-3 sm:col-span-2"><Toggle on={d.active} onChange={(v) => set({ active: v })} label="قابل فروش" /><span className="text-sm">{d.active ? "قابل فروش" : "فروش متوقف"}</span></div>
+        <div className="form-wide"><Field label="مزایا (هر مورد در یک خط)"><textarea rows={3} className={fieldCls} value={d.perks} onChange={(e) => set({ perks: e.target.value })} /></Field></div>
+        <div className="form-wide flex items-center gap-3"><Toggle on={d.active} onChange={(v) => set({ active: v })} label="قابل فروش" /><span className="text-sm">{d.active ? "قابل فروش" : "فروش متوقف"}</span></div>
       </div>
       {err && <div className="mt-3"><ErrorNote message={err} /></div>}
       <div className="mt-4 flex gap-2"><Button disabled={busy} onClick={save}>ذخیره</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>

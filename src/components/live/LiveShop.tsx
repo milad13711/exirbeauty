@@ -27,7 +27,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
   const o = ov.data;
   const link = `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}/store?ref=${o.slug}`;
   const plan = plans.data?.find((p) => p.code === tenant.data?.subscription?.planCode);
-  const price = (plan?.priceMonthly ?? 0) * months;
+  const price = Math.round((plan?.priceMonthly ?? 0) * months * (1 + (plan?.vatPercent ?? 0) / 100));
   async function payPartial() {
     if (!plan) return;
     setMsg(null); setBusy(true);
@@ -65,7 +65,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
           <div className="flex flex-wrap gap-2">{[1, 3, 6].map((m) => <Chip key={m} active={months === m} onClick={() => setMonths(m)}>{faNum(m)} ماه</Chip>)}</div>
           {plan && plan.priceMonthly > 0 ? (
             <>
-              <div className="mb-1 flex justify-between text-sm"><span>کیف پول <b>{faNum(Math.min(100, Math.round((wl.data.balance / price) * 100)))}٪</b> مبلغ را پوشش می‌دهد</span><span className="text-ink3">{toman(price)}</span></div>
+              <div className="mb-1 flex justify-between text-sm"><span>کیف پول <b>{faNum(Math.min(100, Math.round((wl.data.balance / price) * 100)))}٪</b> مبلغ را پوشش می‌دهد</span><span className="text-ink3">{toman(price)} با مالیات</span></div>
               <div className="h-3 rounded-full bg-surface2"><div className="h-3 rounded-full bg-sage" style={{ width: `${Math.min(100, Math.round((wl.data.balance / price) * 100))}%` }} /></div>
               <div className="flex flex-wrap gap-2">
                 {wl.data.balance >= price ? <Button disabled={busy} onClick={pay}>پرداخت کامل از کیف پول</Button> : <Button disabled={busy || wl.data.balance <= 0} onClick={payPartial}>{`کسر ${toman(wl.data.balance)} از کیف پول و پرداخت مابقی (${toman(price - wl.data.balance)}) آنلاین`}</Button>}

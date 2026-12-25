@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Toggle, fieldCls, type Tone } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
+import { useEntitlements } from "@/lib/entitlements";
 import { crm, type CalSettings, type TenantProfile } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { DAY_NAMES, faDate, faNum, parseTime, timeValue, toman } from "@/lib/fmt";
@@ -22,16 +23,22 @@ function Saved({ on }: { on: boolean }) { return on ? <span className="inline-fl
 function Profile({ t, canEdit, onSaved }: { t: TenantProfile; canEdit: boolean; onSaved: () => void }) {
   const [name, setName] = useState(t.name); const [city, setCity] = useState(t.city);
   const [err, setErr] = useState(""); const [ok, setOk] = useState(false); const [busy, setBusy] = useState(false);
+  const plans = useQuery(crm.plans, []);
+  const online = t.subscription?.status !== "EXPIRED" && plans.data?.find((p) => p.code === t.subscription?.planCode)?.limits.directBooking === true;
   async function save() {
     setErr(""); setOk(false); setBusy(true);
     try { await crm.patchTenant({ name: name.trim(), city: city.trim() }); setOk(true); onSaved(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   return (
-    <Card className="max-w-xl space-y-3 p-5">
+    <Card className="space-y-3 p-5">
       <CardHead title="مشخصات سالن" />
+      <div className="form-grid">
       <Field label="نام سالن"><input className={fieldCls} value={name} disabled={!canEdit} onChange={(e) => { setName(e.target.value); setOk(false); }} /></Field>
       <Field label="شهر"><input className={fieldCls} value={city} disabled={!canEdit} onChange={(e) => { setCity(e.target.value); setOk(false); }} /></Field>
-      <Field label="نشانی صفحه‌ی رزرو"><input dir="ltr" readOnly className={fieldCls} value={`/s/${t.slug}`} /></Field>
+      {online
+        ? <Field label="نشانی صفحه‌ی رزرو"><input dir="ltr" readOnly className={fieldCls} value={`/s/${t.slug}`} /></Field>
+        : <p className="form-wide rounded-xl bg-surface2 p-3 text-xs leading-6 text-ink2">لینک رزرو آنلاین از پلن هنرمند فعال می‌شود.</p>}
+      </div>
       {err && <ErrorNote message={err} />}
       {canEdit && <div className="flex items-center gap-3"><Button disabled={busy || name.trim().length < 2} onClick={save}>ذخیره</Button><Saved on={ok} /></div>}
     </Card>
@@ -198,7 +205,8 @@ function Plan({ t, canEdit }: { t: TenantProfile; canEdit: boolean }) {
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const sub = t.subscription;
   const picked = plans.data?.find((p) => p.code === code);
-  const total = (picked?.priceMonthly ?? 0) * months;
+  const net = (picked?.priceMonthly ?? 0) * months;
+  const vat = Math.round((net * (picked?.vatPercent ?? 0)) / 100);
   async function pay() {
     setErr(""); setBusy(true);
     try { window.location.assign((await crm.payPlan(code, months)).paymentUrl); } catch (e) { setErr(errorText(e)); setBusy(false); }
@@ -210,6 +218,7 @@ function Plan({ t, canEdit }: { t: TenantProfile; canEdit: boolean }) {
           <div className="min-w-0 flex-1"><p className="text-xs text-ink3">پلن فعلی</p><h2 className="text-xl font-extrabold">{sub?.planTitle ?? "بدون اشتراک"}</h2>{sub && <p className="mt-1 text-sm text-ink2">{sub.priceMonthly ? `${toman(sub.priceMonthly)} در ماه` : "رایگان"}</p>}</div>
           {sub && <div className="text-left"><Badge tone={STATUS[sub.status]?.tone ?? "neutral"}>{STATUS[sub.status]?.label ?? sub.status}</Badge><p className="mt-1.5 text-xs text-ink2">{sub.expiresAt ? `پایان: ${faDate.full(sub.expiresAt.slice(0, 10))}` : "بدون تاریخ پایان"}</p></div>}
         </div>
+        {sub?.status === "EXPIRED" && <p className="mt-3 rounded-xl bg-ambersoft p-3 text-sm text-amber">اشتراک این پلن تمام شده و فعلاً امکانات پلن رایگان فعال است. اطلاعات شما حفظ شده و با تمدید برمی‌گردد.</p>}
       </Card>
       {canEdit && (
         <Card className="space-y-4 p-5">
@@ -224,7 +233,13 @@ function Plan({ t, canEdit }: { t: TenantProfile; canEdit: boolean }) {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">{[1, 3, 6, 12].map((m) => <Chip key={m} active={months === m} onClick={() => setMonths(m)}>{faNum(m)} ماه</Chip>)}</div>
-              {picked && picked.priceMonthly > 0 && <p className="rounded-xl bg-surface2 p-3 text-sm">مبلغ قابل پرداخت: <b>{toman(total)}</b></p>}
+              {picked && picked.priceMonthly > 0 && (
+                <dl className="space-y-1.5 rounded-xl bg-surface2 p-3 text-sm">
+                  <div className="flex justify-between"><dt className="text-ink2">اشتراک</dt><dd>{toman(net)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-ink2">مالیات ({faNum(picked.vatPercent)}٪)</dt><dd>{toman(vat)}</dd></div>
+                  <div className="flex justify-between border-t border-line pt-1.5 font-extrabold"><dt>مبلغ قابل پرداخت</dt><dd>{toman(net + vat)}</dd></div>
+                </dl>
+              )}
               {err && <ErrorNote message={err} />}
               <Button disabled={busy || !picked || picked.priceMonthly <= 0} onClick={pay}>{busy ? "در حال انتقال…" : "پرداخت و فعال‌سازی"}</Button>
             </>
@@ -249,7 +264,11 @@ function Plan({ t, canEdit }: { t: TenantProfile; canEdit: boolean }) {
   );
 }
 
+// A free salon has one user and no online booking or SMS, so those tabs would only confuse.
+const SIMPLE_TABS: readonly string[] = ["profile", "hours", "plan", "me"];
+
 function Hub() {
+  const { simple } = useEntitlements();
   const me = useMe();
   const t = useQuery(crm.tenant, []);
   const cal = useQuery(() => crm.calSettings().catch(() => null), []);
@@ -260,7 +279,7 @@ function Hub() {
   return (
     <div className="space-y-4">
       <PageTitle title="تنظیمات سالن" sub="مشخصات، ساعت کاری، رزرو آنلاین و اشتراک" />
-      <div className="flex flex-wrap gap-2" role="tablist">{TABS.map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}</div>
+      <div className="flex flex-wrap gap-2" role="tablist">{TABS.filter(([k]) => !simple || SIMPLE_TABS.includes(k)).map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}</div>
       {tab === "profile" && <Profile key={t.data.name + t.data.city} t={t.data} canEdit={canEdit} onSaved={t.reload} />}
       {(tab === "hours" || tab === "online") && (cal.loading && !cal.data ? <Spinner /> : !cal.data
         ? <Card className="p-6 text-sm text-ink2">تقویم و نوبت‌دهی برای این سالن در دسترس نیست.</Card>

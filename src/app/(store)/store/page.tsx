@@ -69,7 +69,7 @@ export default function Store() {
           const inCart = lines[p.id] ?? 0;
           const off = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
           return (
-            <article key={p.id} className="press group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
+            <article key={p.id} className="press group flex min-w-0 flex-col overflow-hidden rounded-card border border-line/80 bg-surface shadow-[var(--shadow-card)]">
               <Link href={`/store/p/${p.id}`} className="block">
                 <ProductArt cat={p.category} tint={tintOf(p.category)} className={clsx("aspect-square", out && "opacity-50")}>
                   {off > 0 && <span className="absolute right-2.5 top-2.5 rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">{fa(off)}٪ تخفیف</span>}
@@ -83,14 +83,14 @@ export default function Store() {
               </Link>
               <div className="mt-auto flex items-center justify-between gap-2 px-3.5 pb-3.5">
                 <p className="font-num text-sm font-extrabold">{short(p.price)}<span className="text-[10px] font-medium text-ink3"> تومان</span>{p.oldPrice && <s className="block text-[11px] font-normal text-ink3">{short(p.oldPrice)}</s>}</p>
-                <button disabled={out || inCart >= p.stock} onClick={() => add(p.id, p.stock)} aria-label={`افزودن ${p.name} به سبد`} className="press min-h-10 cursor-pointer rounded-[14px] bg-[image:var(--grad-rose)] px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-ink3">{out ? "ناموجود" : inCart ? `${fa(inCart)} ＋` : "افزودن"}</button>
+                <button disabled={out || inCart >= p.stock} onClick={() => add(p.id, p.stock)} aria-label={`افزودن ${p.name} به سبد`} className="press min-h-10 cursor-pointer rounded-control bg-[image:var(--grad-rose)] px-3 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-none disabled:bg-line disabled:text-ink3">{out ? "ناموجود" : inCart ? `${fa(inCart)} ＋` : "افزودن"}</button>
               </div>
             </article>
           );
         })}
       </div>
       {cartCount > 0 && (
-        <Link href="/store/checkout" className="press glass fixed inset-x-4 bottom-[calc(var(--safe-b)+1rem)] z-30 mx-auto flex max-w-md items-center justify-between rounded-[22px] border border-line bg-plum/95 px-5 py-3.5 text-white shadow-[var(--shadow-pop)]">
+        <Link href="/store/checkout" className="press glass fixed inset-x-4 bottom-[calc(var(--safe-b)+1rem)] z-30 mx-auto flex max-w-md items-center justify-between rounded-card border border-line bg-plum/95 px-5 py-3.5 text-white shadow-[var(--shadow-pop)]">
           <span className="flex items-center gap-2 text-sm font-bold"><ShoppingBag size={18} className="text-[#e6c88e]" />{fa(cartCount)} کالا در سبد</span>
           <span className="text-sm font-extrabold text-[#e6c88e]">مشاهده و پرداخت ←</span>
         </Link>

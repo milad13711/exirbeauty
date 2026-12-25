@@ -151,7 +151,7 @@ export type FinderProGeo = FinderPro & {
   /** آیا این متخصص روی پنل مدیریت اکسیر فعال است؛ فقط این‌ها امکان رزرو مستقیم دارند. */
   onCrm: boolean; staffId?: string; photos?: string[];
   /** اگر از ثبت‌نام مستقل روی اکسیریاب آمده باشد: شناسه‌ی پروفایل، پلن، و شماره تماس برای هماهنگی/درخواست نوبت. */
-  listingId?: string; plan?: "free" | "artist" | "salon"; phone?: string;
+  listingId?: string; plan?: "free" | "artist" | "team" | "salon"; phone?: string;
   /** Real direct-booking page of the salon (public wizard), when the listing runs a dashboard on a plan with online booking. */
   bookingUrl?: string;
 };

@@ -56,7 +56,7 @@ export function ProductView({ id }: { id: string }) {
           <h2 className="mb-4 text-lg font-extrabold">محصولات مرتبط</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {rel.map((r) => (
-              <Link key={r.id} href={`/store/p/${r.id}`} className="press overflow-hidden rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
+              <Link key={r.id} href={`/store/p/${r.id}`} className="press overflow-hidden rounded-card border border-line/80 bg-surface shadow-[var(--shadow-card)]">
                 <ProductArt cat={r.category} tint={tintOf(r.category)} className="aspect-[4/3]" />
                 <div className="p-3"><p className="line-clamp-1 text-sm font-bold">{r.name}</p><p className="mt-1 text-xs text-ink2">{short(r.price)} تومان</p></div>
               </Link>

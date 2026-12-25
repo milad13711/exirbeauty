@@ -37,7 +37,7 @@ function Row({ m, byId, manage }: { m: ModuleEnt; byId: (id: string) => ModuleEn
           ? <><Button variant="ghost" className="!text-danger" disabled={busy} onClick={() => run(() => crm.uninstallModule(m.id))}>حذف نصب</Button><Button variant="ghost" onClick={() => setConfirm(false)}>انصراف</Button></>
           : <Button variant="ghost" onClick={() => setConfirm(true)}>حذف نصب</Button>)}
         {manage && m.available && !m.installed && <Button disabled={busy} onClick={() => run(() => crm.installModule(m.id))}>نصب</Button>}
-        {manage && !m.available && m.addonPurchasable && m.price > 0 && <Button disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه</Button>}
+        {manage && !m.available && m.addonPurchasable && m.price > 0 && <Button disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه + مالیات</Button>}
         {!m.available && <span className="text-[11px] text-ink3">یا ارتقای پلن</span>}
       </div>
     </Card>

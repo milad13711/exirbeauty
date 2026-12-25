@@ -3,10 +3,11 @@ import type { DB } from "./db";
 export type ModuleDef = { id: string; name: string; desc: string; cat: string; routes: string[]; req?: string[]; defaultPrice: number };
 
 /** هسته‌ی محصول همیشه فعال است: نوبت‌دهی، خدمات، متخصص، پروفایل مشتری (+ داشبورد، تنظیمات، پشتیبانی) */
-export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules"];
+export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules", "/salon"];
 export const CORE_NAMES = ["نوبت‌دهی و تقویم", "تعریف خدمات", "مدیریت متخصص‌ها", "پروفایل و پرونده‌ی زیبایی مشتری"];
 
 export const MODULES: ModuleDef[] = [
+  { id: "people", name: "پرسنل و مناسبت‌ها", desc: "پرونده و قرارداد پرسنل، تولدها و مناسبت‌ها", cat: "عملیات", routes: ["/people"], defaultPrice: 0 },
   { id: "cashier", name: "صندوق و درآمد", desc: "فاکتور، پرداخت ترکیبی، هزینه، بدهی و بستن روز", cat: "عملیات", routes: ["/cashier"], defaultPrice: 390_000 },
   { id: "inventory", name: "انبار و تأمین", desc: "موجودی، نقطه سفارش و ورود کالا", cat: "عملیات", routes: ["/procurement"], defaultPrice: 290_000 },
   { id: "reports", name: "گزارش‌ها و خروجی Excel", desc: "گزارش فروش، خدمات، متخصص و مشتری", cat: "عملیات", routes: ["/reports"], defaultPrice: 250_000 },

@@ -1,11 +1,12 @@
 import { prisma } from "../db";
 import { conflict } from "../http/errors";
+import { effectiveSubscription } from "./modules/subscription";
 
 type Limits = Record<string, number | boolean | undefined>;
 
 /** The numeric/boolean limits of the tenant's current plan (Plan.limits). Empty when there is no active subscription. */
 export async function planLimits(tenantId: string): Promise<Limits> {
-  const sub = await prisma.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
+  const sub = await effectiveSubscription(await prisma.subscription.findUnique({ where: { tenantId }, include: { plan: true } }));
   return sub && (sub.status === "ACTIVE" || sub.status === "TRIAL") ? ((sub.plan.limits ?? {}) as Limits) : {};
 }
 

@@ -40,7 +40,7 @@ export default function Checkout() {
       <h1 className="mb-4 text-[22px] font-extrabold">سبد خرید و پرداخت</h1>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <ul className="divide-y divide-line rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
+          <ul className="divide-y divide-line rounded-card border border-line/80 bg-surface shadow-[var(--shadow-card)]">
             {items.map((p) => (
               <li key={p.id} className="flex items-center gap-3 p-4">
                 <div className="size-16 shrink-0 rounded-2xl" style={{ background: `linear-gradient(150deg, ${tintOf(p.category)[0]}, ${tintOf(p.category)[1]})` }} />
@@ -53,7 +53,7 @@ export default function Checkout() {
               </li>
             ))}
           </ul>
-          <form onSubmit={(e) => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }} id="co" className="space-y-3 rounded-[22px] border border-line/80 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <form onSubmit={(e) => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }} id="co" className="space-y-3 rounded-card border border-line/80 bg-surface p-5 shadow-[var(--shadow-card)]">
             <h2 className="font-bold">اطلاعات گیرنده</h2>
             <input required name="name" aria-label="نام و نام خانوادگی" placeholder="نام و نام خانوادگی" className={field} />
             <input required name="phone" aria-label="شماره موبایل" inputMode="tel" placeholder="شماره موبایل" className={field} dir="ltr" style={{ textAlign: "right" }} />
@@ -62,7 +62,7 @@ export default function Checkout() {
             {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
           </form>
         </div>
-        <aside className="h-fit space-y-3 rounded-[22px] border border-line/80 bg-surface p-5 text-sm shadow-[var(--shadow-card)] lg:sticky lg:top-24">
+        <aside className="h-fit space-y-3 rounded-card border border-line/80 bg-surface p-5 text-sm shadow-[var(--shadow-card)] lg:sticky lg:top-24">
           {refName && <p className="rounded-xl bg-rosesoft p-3 text-xs leading-6 text-rosedeep">🌸 این خرید از طریق <b>{refName}</b> معرفی شده است.</p>}
           <div className="flex justify-between"><span className="text-ink2">جمع کالاها</span><span>{toman(sub)}</span></div>
           <div className="flex justify-between"><span className="text-ink2">هزینه ارسال</span><span>{ship ? toman(ship) : "رایگان"}</span></div>

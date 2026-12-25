@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export function Card({ className, children, ...p }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section {...p} className={clsx("min-w-0 rounded-[22px] border border-line/80 bg-surface shadow-[var(--shadow-card)]", className)}>
+    <section {...p} className={clsx("min-w-0 rounded-card border border-line/80 bg-surface shadow-[var(--shadow-card)]", className)}>
       {children}
     </section>
   );
@@ -42,18 +42,28 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 }
 
 const btn = {
-  base: "press inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[14px] px-4 py-2 text-[13.5px] font-bold disabled:cursor-not-allowed disabled:opacity-50",
+  base: "press inline-flex min-h-control cursor-pointer items-center justify-center gap-1.5 rounded-control px-4 py-2 text-[13.5px] font-bold disabled:cursor-not-allowed disabled:opacity-50",
   primary: "bg-[image:var(--grad-rose)] text-white shadow-[0_8px_18px_-8px_rgba(156,53,88,.6)] hover:brightness-110",
   soft: "bg-rosesoft text-rosedeep hover:brightness-95",
   ghost: "border border-line bg-surface text-ink2 hover:bg-surface2",
 } as const;
 
-export function Button({ variant = "primary", className, children, ...p }: { variant?: "primary" | "ghost" | "soft" } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({ variant = "primary", size, loading, className, children, ...p }: { variant?: "primary" | "ghost" | "soft"; size?: "sm"; loading?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...p} className={clsx(btn.base, btn[variant], className)}>
+    <button {...p} disabled={p.disabled || loading} aria-busy={loading || undefined} className={clsx(btn.base, btn[variant], size === "sm" && "!min-h-control-sm", className)}>
+      {loading && <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-l-transparent" />}
       {children}
     </button>
   );
+}
+
+/** An occasional action (never a big or dashed box): «+ حساب جدید». */
+export function TextButton({ tone = "rose", className, children, ...p }: { tone?: "rose" | "muted" } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...p} className={clsx("min-h-control-sm cursor-pointer text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-50", tone === "rose" ? "text-rose" : "text-ink3 hover:text-danger", className)}>{children}</button>;
+}
+
+export function EmptyState({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
+  return <p className="flex items-center justify-center gap-2 px-5 py-8 text-sm text-ink3">{icon}{children}</p>;
 }
 
 export function LinkButton({ href, variant = "primary", className, children }: { href: string; variant?: "primary" | "ghost" | "soft"; className?: string; children: ReactNode }) {
@@ -89,13 +99,41 @@ export function PageTitle({ title, sub, actions }: { title: string; sub?: string
 
 export const tierTone: Record<string, Tone> = { VIP: "rose", "طلایی": "gold", "نقره‌ای": "neutral", "برنزی": "amber" };
 
-export const fieldCls = "min-h-11 w-full rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink outline-none transition-shadow placeholder:text-ink3 focus:border-rose focus:shadow-[0_0_0_4px_rgba(181,71,107,.12)]";
+export const fieldCls = "min-h-control w-full rounded-control border border-line bg-surface px-3.5 py-2 text-[length:var(--field-font)] text-ink outline-none transition-shadow placeholder:text-ink3 disabled:cursor-not-allowed disabled:bg-surface2 disabled:text-ink3 aria-[invalid=true]:border-danger focus:border-rose focus:shadow-[0_0_0_4px_rgba(181,71,107,.12)]";
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+/** Fields side by side: the number of columns follows the room available. */
+export function FormGrid({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={clsx("form-grid", className)}>{children}</div>;
+}
+
+/** The buttons at the end of a form: full width on phones, their natural size on larger screens. */
+export function FormActions({ children }: { children: ReactNode }) {
+  return <div className="form-wide flex gap-2 pt-1 [&>*]:flex-1 sm:[&>*]:flex-none">{children}</div>;
+}
+
+export function List({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-line">{children}</ul>;
+}
+
+/** One row: picture, title with a line under it, and something at the end. */
+export function ListRow({ href, lead, title, sub, end }: { href?: string; lead?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode }) {
+  const cls = "flex min-h-row items-center gap-3 px-4 py-2.5 lg:px-5";
+  const body = (
+    <>
+      {lead}
+      <span className="min-w-0 flex-1"><b className="block truncate text-sm">{title}</b>{sub && <span className="block truncate text-xs text-ink3">{sub}</span>}</span>
+      {end && <span className="flex shrink-0 items-center gap-2">{end}</span>}
+    </>
+  );
+  return <li>{href ? <Link href={href} className={clsx(cls, "hover:bg-surface2/60")}>{body}</Link> : <div className={cls}>{body}</div>}</li>;
+}
+
+export function Field({ label, hint, error, wide, children }: { label: string; hint?: string; error?: string; /** Takes the whole row of a FormGrid. */ wide?: boolean; children: ReactNode }) {
   return (
-    <label className="block min-w-0">
+    <label className={clsx("block min-w-0", wide && "form-wide")}>
       <span className="mb-1.5 block text-xs font-bold text-ink2">{label}</span>
       {children}
+      {error ? <span role="alert" className="mt-1 block text-xs text-danger">{error}</span> : hint && <span className="mt-1 block text-xs text-ink3">{hint}</span>}
     </label>
   );
 }

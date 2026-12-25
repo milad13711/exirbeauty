@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../db";
 import { badRequest, conflict, notFound } from "../../http/errors";
+import { nameClose, normalizePhone, phoneClose } from "@/lib/similar";
 import type { CustomerBody } from "./schemas";
 
 // Every query below is scoped by tenantId taken from the session (never from the request body/URL),
@@ -24,6 +25,27 @@ export async function list(tenantId: string, f: { q?: string; tag?: string; curs
   const hasMore = rows.length > f.limit;
   const items = hasMore ? rows.slice(0, f.limit) : rows;
   return { items, nextCursor: hasMore ? items[items.length - 1].id : null, ...(f.cursor ? {} : { total: await prisma.customer.count({ where }) }) };
+}
+
+/**
+ * Looks for an existing record before a new one is typed in: `same` is the owner of exactly this phone (a phone is
+ * one customer, archived ones included), `similar` are likely the same person with a typo in the name or number.
+ */
+export async function match(tenantId: string, f: { name: string; phone: string }) {
+  const phone = normalizePhone(f.phone);
+  const found = /^09\d{9}$/.test(phone) ? await prisma.customer.findUnique({ where: { tenantId_phone: { tenantId, phone } }, select: summarySelect }) : null;
+  if (found) return { same: found, similar: [] };
+  if (!f.name && phone.length !== 11) return { same: null, similar: [] };
+  // ponytail: scans the salon's whole list in memory; move to pg_trgm if a salon outgrows a few thousand customers.
+  const all = await prisma.customer.findMany({ where: { tenantId, archivedAt: null }, select: summarySelect, take: 5000, orderBy: { createdAt: "desc" } });
+  return { same: null, similar: all.filter((c) => phoneClose(c.phone, phone) || nameClose(c.name, f.name)).slice(0, 5) };
+}
+
+/** Brings an archived customer back exactly as they were. */
+export async function restore(tenantId: string, id: string) {
+  const r = await prisma.customer.updateMany({ where: { id, tenantId }, data: { archivedAt: null } });
+  if (r.count === 0) throw notFound("مشتری پیدا نشد");
+  return prisma.customer.findUniqueOrThrow({ where: { id }, select: summarySelect });
 }
 
 async function own(tenantId: string, id: string) {

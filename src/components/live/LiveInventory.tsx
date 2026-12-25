@@ -32,7 +32,7 @@ function ProductForm({ d: init, onClose, onSaved }: { d: Draft; onClose: () => v
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   return (
     <Modal title={d.id ? "ویرایش کالا" : "کالای جدید"} onClose={onClose} wide>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="form-grid">
         <Field label="نام"><input className={fieldCls} value={d.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="نوع"><select className={fieldCls} value={d.kind} onChange={(e) => set({ kind: e.target.value as ProductKind })}><option value="RETAIL">محصول فروشی</option><option value="CONSUMABLE">ماده‌ی مصرفی</option></select></Field>
         <Field label="قیمت فروش (تومان)"><input dir="ltr" inputMode="numeric" disabled={d.kind === "CONSUMABLE"} className={fieldCls} value={d.price} onChange={(e) => set({ price: e.target.value })} /></Field>

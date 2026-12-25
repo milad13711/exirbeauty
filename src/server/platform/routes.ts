@@ -1,3 +1,4 @@
+import { vatPercent } from "./payments/vat";
 import { z } from "zod";
 import type { Route } from "../http/types";
 import { badRequest, conflict, forbidden, notFound, unauthorized } from "../http/errors";
@@ -106,7 +107,7 @@ export const platformRoutes: Route[] = [
     method: "GET", path: "/platform/plans",
     handler: async () => {
       const plans = await prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, include: { modules: { select: { moduleId: true } } } });
-      return plans.map((p) => ({ code: p.code, title: p.title, tagline: p.tagline, priceMonthly: p.priceMonthly, limits: p.limits, sortOrder: p.sortOrder, moduleIds: p.modules.map((m) => m.moduleId) }));
+      return plans.map((p) => ({ code: p.code, title: p.title, tagline: p.tagline, priceMonthly: p.priceMonthly, vatPercent: vatPercent(), limits: p.limits, sortOrder: p.sortOrder, moduleIds: p.modules.map((m) => m.moduleId) }));
     },
   },
   {
@@ -177,7 +178,8 @@ export const platformRoutes: Route[] = [
     handler: async (c) => { await uninstallModule(needTenant(c.tenantId), c.params.id); await audit(c.session, "module.uninstall", "Tenant", c.tenantId!, { moduleId: c.params.id }); return { ok: true }; },
   },
   {
-    method: "POST", path: "/tenant/modules/:id/addon", auth: TENANT_MANAGER,
+    // Granting without payment is for admins only; salon owners buy through /payments, which grants after verification.
+    method: "POST", path: "/tenant/modules/:id/addon", auth: ADMIN,
     handler: async (c) => {
       const { months } = parse(z.object({ months: z.number().int().min(1).max(12).default(1) }), await c.body());
       await purchaseAddon(needTenant(c.tenantId), c.params.id, months);

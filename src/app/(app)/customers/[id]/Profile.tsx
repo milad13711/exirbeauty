@@ -109,7 +109,7 @@ function Detail({ id }: { id: string }) {
           </Card>
 
           <Card>
-            <CardHead title="پرونده‌ی زیبایی" action={<Button variant="ghost" className="!min-h-9" onClick={() => setEdit("beauty")}><Pencil size={14} />ویرایش</Button>} />
+            <CardHead title="پرونده‌ی زیبایی" action={<Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit("beauty")}><Pencil size={14} />ویرایش</Button>} />
             <div className="grid gap-4 px-5 pb-5 sm:grid-cols-3">
               {(Object.keys(FIELDS) as Section[]).map((s) => {
                 const data = (beauty[s] ?? {}) as Record<string, unknown>;
@@ -125,7 +125,7 @@ function Detail({ id }: { id: string }) {
           </Card>
 
           <Card>
-            <CardHead title="سابقه‌ی خدمات" hint={`${faNum(c.stats.visitCount)} مراجعه · ${toman(c.stats.totalSpent)}`} action={<Button variant="ghost" className="!min-h-9" onClick={() => setEdit("visit")}><Plus size={14} />ثبت سابقه</Button>} />
+            <CardHead title="سابقه‌ی خدمات" hint={`${faNum(c.stats.visitCount)} مراجعه · ${toman(c.stats.totalSpent)}`} action={<Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit("visit")}><Plus size={14} />ثبت سابقه</Button>} />
             {c.visits.length === 0 ? <p className="px-5 pb-5 text-sm text-ink3">هنوز سابقه‌ای ثبت نشده؛ با «انجام شد» زدن نوبت‌ها خودکار ثبت می‌شود.</p> : (
               <ul className="divide-y divide-line">
                 {c.visits.map((v) => (
@@ -147,7 +147,7 @@ function Detail({ id }: { id: string }) {
             <div className="flex justify-between"><dt className="text-ink3">مجموع پرداخت</dt><dd className="font-semibold">{toman(c.stats.totalSpent)}</dd></div>
             <div className="flex justify-between"><dt className="text-ink3">آخرین مراجعه</dt><dd>{c.stats.lastVisitAt ? faDate.short(c.stats.lastVisitAt.slice(0, 10)) : "—"}</dd></div>
           </dl>
-          <Link href={`/calendar?customer=${c.id}`} className="press mt-4 block rounded-[14px] bg-[image:var(--grad-rose)] py-2.5 text-center text-[13.5px] font-bold text-white">نوبت جدید برای {c.name.split(" ")[0]}</Link>
+          <Link href={`/calendar?customer=${c.id}`} className="press mt-4 block rounded-control bg-[image:var(--grad-rose)] py-2.5 text-center text-[13.5px] font-bold text-white">نوبت جدید برای {c.name.split(" ")[0]}</Link>
         </Card>
       </div>
 

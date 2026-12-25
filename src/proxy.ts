@@ -18,10 +18,10 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*", "/onboarding/:path*",
+    "/dashboard/:path*", "/onboarding/:path*", "/salon/:path*",
     "/academy/:path*", "/ai/:path*", "/automation/:path*", "/calendar/:path*", "/campaigns/:path*", "/cashier/:path*", "/client-app/:path*",
     "/content/:path*", "/customers/:path*", "/gift-cards/:path*", "/loyalty/:path*", "/marketplace/:path*", "/memberships/:path*", "/modules/:path*",
-    "/network/:path*", "/notifications/:path*", "/procurement/:path*", "/recommend/:path*", "/referral/:path*", "/referral-store/:path*",
+    "/network/:path*", "/people/:path*", "/notifications/:path*", "/procurement/:path*", "/recommend/:path*", "/referral/:path*", "/referral-store/:path*",
     "/reports/:path*", "/reviews/:path*", "/services/:path*", "/settings/:path*", "/shop/:path*", "/sms/:path*", "/staff/:path*", "/support/:path*", "/wallet/:path*",
   ],
 };
