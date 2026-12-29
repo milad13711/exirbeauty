@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { FileText, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, FormActions, PageTitle, TextButton, fieldCls } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, FormActions, PageTitle, TextButton, fieldCls, Tabs, EmptyState } from "@/components/ui";
 import { JDate } from "@/components/JDate";
 import { ask } from "@/components/ConfirmHost";
 import { LiveGate, canManage, useMe } from "./LiveGate";
@@ -144,7 +144,7 @@ function Contracts({ file, manager, reload }: { file: StaffFile; manager: boolea
   const { err, busy, run } = useRun(reload);
   return (
     <div className="space-y-3">
-      {!file.contracts.length && !adding && <p className="text-sm text-ink3">قراردادی ثبت نشده است.</p>}
+      {!file.contracts.length && !adding && <EmptyState>قراردادی ثبت نشده است.</EmptyState>}
       {file.contracts.map((c) => (
         <div key={c.id} className="rounded-xl border border-line p-3">
           <div className="flex items-center gap-2">
@@ -172,7 +172,7 @@ function FileBody({ file, manager, reload }: { file: StaffFile; manager: boolean
   const [tab, setTab] = useState<"info" | "docs" | "contracts">(manager ? "info" : "contracts");
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">{([["info", "مشخصات"], ["docs", "مدارک"], ["contracts", "قرارداد"]] as const).map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}</div>
+      <Tabs items={[["info", "مشخصات"], ["docs", "مدارک"], ["contracts", "قرارداد"]] as const} value={tab} onChange={setTab} />
       {tab === "info" && <Info file={file} readOnly={!manager} reload={reload} />}
       {tab === "docs" && <Documents file={file} readOnly={!manager} reload={reload} />}
       {tab === "contracts" && <Contracts file={file} manager={manager} reload={reload} />}
@@ -252,7 +252,7 @@ function Manager() {
   const [open, setOpen] = useState<Staff | null>(null);
   return (
     <>
-      <div className="mb-4 flex gap-2">{([["staff", "پرونده‌ی پرسنل"], ["occasions", "مناسبت‌ها"]] as const).map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}</div>
+      <Tabs items={[["staff", "پرونده‌ی پرسنل"], ["occasions", "مناسبت‌ها"]] as const} value={tab} onChange={setTab} />
       {tab === "occasions" ? <Occasions /> : (
         <Card>
           {staff.error && <div className="p-5"><ErrorNote message={errorText(staff.error)} onRetry={staff.reload} /></div>}

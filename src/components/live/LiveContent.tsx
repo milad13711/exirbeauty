@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- uploaded salon images are small and already resized */
 import { useState } from "react";
 import { Camera, Download, RefreshCw, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type ContentPostRow, type PostKind } from "@/lib/crmApi";
@@ -114,7 +114,7 @@ function Board() {
       </div>
       <Card className="p-5">
         <CardHead title="تقویم محتوا" hint={`${faNum(posts.data.posts.length)} پست`} />
-        {!posts.data.posts.length ? <p className="text-sm text-ink3">هنوز پستی ساخته نشده است.</p> : (
+        {!posts.data.posts.length ? <EmptyState>هنوز پستی ساخته نشده است.</EmptyState> : (
           <ul className="divide-y divide-line">
             {posts.data.posts.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Package, Percent, ShoppingBag, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardHead, PageTitle, Stat, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, PageTitle, Stat, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm } from "@/lib/crmApi";
@@ -79,7 +79,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
           <CardHead title="سفارش‌های شما" hint="آخرین خریدها از لینک اختصاصی" />
-          {!o.recent.length ? <p className="py-6 text-center text-sm text-ink3">هنوز سفارشی از لینک شما ثبت نشده است.</p> : (
+          {!o.recent.length ? <EmptyState>هنوز سفارشی از لینک شما ثبت نشده است.</EmptyState> : (
             <ul className="divide-y divide-line">
               {o.recent.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
@@ -93,7 +93,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
         </Card>
         <Card className="p-5">
           <CardHead title="پرفروش‌ترین محصولات شما" />
-          {!o.top.length ? <p className="py-6 text-center text-sm text-ink3">با اولین سفارش، آمار محصولات اینجا می‌آید.</p> : (
+          {!o.top.length ? <EmptyState>با اولین سفارش، آمار محصولات اینجا می‌آید.</EmptyState> : (
             <ul className="divide-y divide-line">{o.top.map((p) => <li key={p.name} className="flex items-center gap-3 py-3 text-sm"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-goldsoft text-gold"><Package size={17} /></span><span className="min-w-0 flex-1"><b className="block truncate">{p.name}</b><span className="text-xs text-ink3">{faNum(p.qty)} عدد</span></span><b>{shortToman(p.revenue)}</b></li>)}</ul>
           )}
           {withWallet && wl.data && wl.data.log.length > 0 && (

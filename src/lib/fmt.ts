@@ -26,3 +26,9 @@ export const fmtMin = (m: number) => fa(`${String(Math.floor(m / 60)).padStart(2
 export const parseTime = (s: string): number | null => { const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim()); if (!m) return null; const v = +m[1] * 60 + +m[2]; return +m[1] < 24 && +m[2] < 60 ? v : null; };
 export const timeValue = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export { toman, shortToman };
+
+/** A greeting that follows the salon's clock. */
+export function greeting(at: Date = new Date()) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", hourCycle: "h23" }).format(at));
+  return h < 12 ? "صبح‌تان بخیر" : h < 17 ? "روزتان بخیر" : "عصرتان بخیر";
+}

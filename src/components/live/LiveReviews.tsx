@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Globe, Lock, Star } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type ReviewRow } from "@/lib/crmApi";
@@ -65,7 +65,7 @@ function Board() {
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_320px]">
         <Card className="p-5">
           <CardHead title="بازخوردها" action={<div className="flex gap-1.5">{([["all", "همه"], ["PRIVATE", "خصوصی"], ["PUBLIC", "عمومی"]] as const).map(([k, l]) => <Chip key={k} active={filter === k} onClick={() => setFilter(k)}>{l}</Chip>)}</div>} />
-          {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <p className="text-sm text-ink3">هنوز بازخوردی ثبت نشده است. برای دریافت خودکار، از «پیامک ← سناریوها» «درخواست نظر بعد از خدمت» را روشن کنید.</p> : (
+          {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <EmptyState>هنوز بازخوردی ثبت نشده است. برای دریافت خودکار، از «پیامک ← سناریوها» «درخواست نظر بعد از خدمت» را روشن کنید.</EmptyState> : (
             <ul className="divide-y divide-line">{list.data.map((r) => <Item key={r.id + (r.reply ?? "") + r.resolved} r={r} onChanged={refresh} />)}</ul>
           )}
         </Card>

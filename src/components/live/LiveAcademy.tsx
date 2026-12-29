@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Award, BookOpen, CheckCircle2, Circle, Clock, PlayCircle } from "lucide-react";
-import { Badge, Button, Card, CardHead, PageTitle } from "@/components/ui";
+import { Badge, Button, Card, CardHead, PageTitle, EmptyState, Tabs } from "@/components/ui";
 import { LiveGate } from "./LiveGate";
-import { Chip, ErrorNote, Spinner } from "./ui";
+import { ErrorNote, Spinner } from "./ui";
 import { crm, type CourseCard, type Certificate } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
 import { faDate, faNum, toman } from "@/lib/fmt";
@@ -31,7 +31,7 @@ function Courses() {
         <Card className="flex items-center gap-3 p-4"><BookOpen size={20} className="text-rose" /><div><p className="text-xs text-ink3">دوره‌های من</p><p className="text-sm font-extrabold">{faNum(q.data.filter((c) => c.enrolled).length)}</p></div></Card>
         <Card className="flex items-center gap-3 p-4"><Award size={20} className="text-rose" /><div><p className="text-xs text-ink3">تکمیل‌شده</p><p className="text-sm font-extrabold">{faNum(q.data.filter((c) => c.completed).length)}</p></div></Card>
       </div>
-      <div className="flex gap-2"><Chip active={tab === "all"} onClick={() => setTab("all")}>همه‌ی دوره‌ها</Chip><Chip active={tab === "mine"} onClick={() => setTab("mine")}>دوره‌های من</Chip></div>
+      <Tabs items={[["all", "همه‌ی دوره‌ها"], ["mine", "دوره‌های من"]] as const} value={tab} onChange={setTab} />
       {msg && <ErrorNote message={msg} />}
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((c) => (
@@ -51,7 +51,7 @@ function Courses() {
           </Card>
         ))}
       </div>
-      {!list.length && <p className="py-16 text-center text-sm text-ink3">{tab === "mine" ? "هنوز در دوره‌ای ثبت‌نام نکرده‌اید." : "دوره‌ای پیدا نشد."}</p>}
+      {!list.length && <EmptyState>{tab === "mine" ? "هنوز در دوره‌ای ثبت‌نام نکرده‌اید." : "دوره‌ای پیدا نشد."}</EmptyState>}
     </div>
   );
 }

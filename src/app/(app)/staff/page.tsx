@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CalendarOff, KeyRound, Pencil, Plus, Trash2, UserX } from "lucide-react";
-import { Avatar, Badge, Button, Card, Field, PageTitle, fieldCls } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Field, PageTitle, fieldCls, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "@/components/live/LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "@/components/live/ui";
 import { crm, type Break, type Staff, type StaffFull, type StaffInput } from "@/lib/crmApi";
@@ -132,7 +132,7 @@ function Page() {
       <PageTitle title="پرسنل و متخصص‌ها" sub={`${faNum(list.filter((s) => s.active).length)} متخصص فعال`} actions={owner ? <Button onClick={() => setEdit("new")}><Plus size={14} />متخصص جدید</Button> : undefined} />
       {(q.error || err) && <div className="mb-3"><ErrorNote message={err || errorText(q.error)} onRetry={q.reload} /></div>}
       {q.loading && !q.data ? <Spinner /> : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => (
             <Card key={s.id} className={`p-5 ${s.active ? "" : "opacity-70"}`}>
               <div className="flex items-start gap-3">
@@ -155,7 +155,7 @@ function Page() {
               )}
             </Card>
           ))}
-          {!list.length && !q.loading && <p className="col-span-full py-10 text-center text-sm text-ink3">هنوز متخصصی ثبت نشده است.</p>}
+          {!list.length && !q.loading && <EmptyState>هنوز متخصصی ثبت نشده است.</EmptyState>}
         </div>
       )}
       {edit && <StaffForm initial={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSave={async (b) => { if (edit === "new") await crm.createStaff(b); else await crm.updateStaff(edit.id, b); await q.reload(); }} />}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Ban, Plus, Receipt, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, type Tone, Tabs, DataTable } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type Appt, type CustomerRow, type DebtRow, type PayMethod, type Product, type RealMethod, type RefundDue, type SaleLineIn, type SaleView, type Service, type Staff } from "@/lib/crmApi";
@@ -225,16 +225,22 @@ function SalesTab({ owner, services, staff, preAppt, preSale }: { owner: boolean
         </div>
         {sales.error && <div className="px-5 pb-3"><ErrorNote message={errorText(sales.error)} onRetry={sales.reload} /></div>}
         {sales.loading && !sales.data ? <Spinner /> : list.length === 0 ? <p className="px-5 pb-6 text-sm text-ink3">فاکتوری برای این روز ثبت نشده است.</p> : (
-          <ul className="divide-y divide-line">
-            {list.map((s) => (
-              <li key={s.id}><button onClick={() => setModal({ kind: "view", sale: s })} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-right hover:bg-surface2/50">
+          <DataTable rows={list} keyOf={(s) => s.id} onRow={(s) => setModal({ kind: "view", sale: s })}
+            mobile={(s) => (
+              <button onClick={() => setModal({ kind: "view", sale: s })} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-right hover:bg-surface2">
                 <span className="w-16 shrink-0 text-xs font-bold text-ink3">{s.code}</span>
                 <span className="min-w-0 flex-1"><b className="block truncate text-sm">{s.customerName || "مشتری ناشناس"}</b><span className="text-xs text-ink3">{s.lines.map((l) => l.name).join("، ")}</span></span>
                 <b className={`text-sm ${s.status === "VOID" ? "line-through opacity-50" : ""}`}>{toman(s.total)}</b>
                 <Badge tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Badge>
-              </button></li>
-            ))}
-          </ul>
+              </button>
+            )}
+            columns={[
+              { head: "شماره", cell: (s) => <button onClick={(e) => { e.stopPropagation(); setModal({ kind: "view", sale: s }); }} className="cursor-pointer font-bold text-rose">{s.code}</button> },
+              { head: "مشتری", cell: (s) => <b>{s.customerName || "مشتری ناشناس"}</b> },
+              { head: "خدمت‌ها", className: "w-[34%]", cell: (s) => <span className="text-ink2">{s.lines.map((l) => l.name).join("، ")}</span> },
+              { head: "مبلغ", cell: (s) => <b className={s.status === "VOID" ? "line-through opacity-50" : ""}>{toman(s.total)}</b> },
+              { head: "وضعیت", cell: (s) => <Badge tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Badge> },
+            ]} />
         )}
       </Card>
       {modal?.kind === "new" && <NewSale services={services} staff={staff} fromAppt={modal.appt} onClose={() => setModal(null)} onDone={(s) => { setLast(s); void sales.reload(); void ready.reload(); }} />}
@@ -428,7 +434,7 @@ function Page({ preAppt, preSale }: { preAppt: string | null; preSale: string | 
   return (
     <>
       <PageTitle title="صندوق و درآمد" sub="فاکتور، پرداخت ترکیبی، بدهی، هزینه و بستن روز" />
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">{tabs.map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => setTab(k)}>{l}</Chip>)}</div>
+      <Tabs items={tabs} value={tab} onChange={setTab} />
       {tab === "sales" && (services.data && staff.data ? <SalesTab owner={owner} services={services.data} staff={staff.data} preAppt={preAppt} preSale={preSale} /> : <Spinner />)}
       {tab === "debts" && <div className="space-y-4"><RefundsDue owner={owner} /><DebtsTab /></div>}
       {tab === "expenses" && owner && <ExpensesTab />}

@@ -31,14 +31,12 @@ export default function Store() {
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-[28px] bg-[image:var(--grad-plum)] px-6 py-9 text-white shadow-[var(--shadow-pop)] md:py-16">
-        <span className="pointer-events-none absolute -left-16 -top-20 size-64 rounded-full bg-[radial-gradient(circle,rgba(217,181,111,.4),transparent_65%)]" aria-hidden />
-        <span className="pointer-events-none absolute -bottom-24 -right-10 size-72 rounded-full bg-[radial-gradient(circle,rgba(198,90,128,.5),transparent_65%)]" aria-hidden />
+      <section className="holo px-6 py-9 md:py-16">
         <div className="relative">
-          <p className="inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wide text-[#e6c88e]">توصیه‌ی متخصص‌های سالن</p>
+          <p className="inline-block rounded-full bg-surface px-3 py-1 text-[11px] font-bold tracking-wide text-ink">توصیه‌ی متخصص‌های سالن</p>
           <h1 className="mt-3 text-[26px] font-extrabold leading-[1.6] md:text-4xl">مراقبتِ بعد از سالن،<br />در خانه‌ی شما</h1>
-          <p className="mt-2 max-w-md text-[13px] leading-7 text-white/70">همان محصولاتی که آرایشگر شما برای حفظ نتیجه‌ی رنگ، کراتین و پوست پیشنهاد می‌دهد.</p>
-          <a href="#products" className="press mt-5 inline-flex min-h-12 items-center rounded-[16px] bg-[image:var(--grad-gold)] px-7 text-sm font-extrabold text-plum">دیدن محصولات</a>
+          <p className="mt-2 max-w-md text-[13px] leading-7 text-ink2">همان محصولاتی که آرایشگر شما برای حفظ نتیجه‌ی رنگ، کراتین و پوست پیشنهاد می‌دهد.</p>
+          <a href="#products" className="press mt-5 inline-flex min-h-12 items-center rounded-full btn-primary px-7 text-sm font-extrabold">دیدن محصولات</a>
         </div>
       </section>
 

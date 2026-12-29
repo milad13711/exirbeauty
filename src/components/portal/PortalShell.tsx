@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import clsx from "clsx";
-import { CalendarClock, Crown, Home, LogOut, Share2, Wallet } from "lucide-react";
+import { CalendarClock, Crown, LogOut, Share2, Wallet } from "lucide-react";
+import { HomeIcon } from "@/design/icons";
 import { Avatar } from "@/components/Avatar";
 import { BrandMark } from "@/components/BrandMark";
 import { Spinner } from "@/components/live/ui";
@@ -17,7 +18,7 @@ const Ctx = createContext<PortalMe | null>(null);
 export const useMe = () => { const m = useContext(Ctx); if (!m) throw new Error("useMe outside PortalShell"); return m; };
 
 const nav = (f: PortalMe["features"]) => [
-  { href: "/me", label: "خانه", icon: Home, on: true },
+  { href: "/me", label: "خانه", icon: HomeIcon, on: true },
   { href: "/me/appointments", label: "نوبت‌ها", icon: CalendarClock, on: f.booking },
   { href: "/me/rewards", label: "امتیازها", icon: Crown, on: f.loyalty },
   { href: "/me/wallet", label: "کیف پول", icon: Wallet, on: f.loyalty },
@@ -40,7 +41,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={me}>
-      <div className="mx-auto min-h-screen max-w-md bg-bg pb-[calc(6rem+var(--safe-b))]">
+      <div className="mx-auto min-h-screen max-w-md pb-[calc(6rem+var(--safe-b))]">
         <header className="glass sticky top-0 z-20 flex items-center gap-2.5 border-b border-line/70 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)]">
           {me.salon.logoUrl ? <img src={me.salon.logoUrl} alt="" className="size-[38px] rounded-xl object-cover" /> : <BrandMark size={38} />}
           <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-sm font-extrabold">{me.salon.name}</p><p className="truncate text-[11px] text-ink3">{me.name}</p></div>
@@ -48,11 +49,13 @@ export function PortalShell({ children }: { children: ReactNode }) {
           <button aria-label="خروج" onClick={async () => { await portal.logout().catch(() => {}); router.push(`/me/login?salon=${me.salon.slug}`); }} className="cursor-pointer rounded-lg p-2 text-ink3 hover:bg-surface2"><LogOut size={17} /></button>
         </header>
         <main className="space-y-4 px-4 py-5">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-30 glass mx-auto grid max-w-md border-t border-line/70 pb-[var(--safe-b)]" aria-label="منوی اصلی" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-          {items.map(({ href, label, icon: I }) => {
-            const on = href === "/me" ? path === "/me" : path.startsWith(href);
-            return <Link key={href} href={href} className={clsx("press flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold", on ? "text-rosedeep" : "text-ink3")}><span className={clsx("grid h-7 w-12 place-items-center rounded-full", on && "bg-rosesoft")}><I size={20} /></span>{label}</Link>;
-          })}
+        <nav className="tabbar fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md pb-[var(--safe-b)]" aria-label="منوی اصلی">
+          <ul className="grid px-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+            {items.map(({ href, label, icon: I }) => {
+              const on = href === "/me" ? path === "/me" : path.startsWith(href);
+              return <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className={clsx("press flex min-h-[60px] flex-col items-center justify-center text-[11px] font-medium", on ? "text-ink" : "text-ink3")}><I size={22} />{label}</Link></li>;
+            })}
+          </ul>
         </nav>
       </div>
     </Ctx.Provider>

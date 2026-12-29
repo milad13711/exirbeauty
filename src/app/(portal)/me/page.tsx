@@ -20,15 +20,15 @@ export default function MeHome() {
 
   return (
     <>
-      <div className="flex items-start justify-between gap-3"><div><p className="text-xl font-extrabold">سلام {me.name.split(" ")[0]} 👋</p><p className="text-sm text-ink2">به پنل مشتری {me.salon.name} خوش آمدید</p></div><div className="w-28 shrink-0"><ThemeToggle iconOnly compact /></div></div>
+      <div className="flex items-start justify-between gap-3"><div><p className="text-xl font-extrabold">سلام {me.name.split(" ")[0]} 👋</p><p className="text-sm text-ink2">به پنل مشتری {me.salon.name} خوش آمدید</p></div></div>
 
       {me.features.booking && (appts.loading && !appts.data ? <Spinner /> : next ? (
         <Card className="overflow-hidden">
-          <div className="relative overflow-hidden bg-[image:var(--grad-rose)] p-5 text-white"><span className="pointer-events-none absolute -left-10 -top-12 size-40 rounded-full bg-white/15" aria-hidden />
-            <p className="flex items-center gap-1.5 text-xs text-white/75"><CalendarClock size={14} />نوبت بعدی شما</p>
+          <div className="holo !rounded-none !border-0 p-5">
+            <p className="flex items-center gap-1.5 text-xs text-ink2"><CalendarClock size={14} />نوبت بعدی شما</p>
             <p className="mt-1 text-xl font-extrabold">{faDate.weekday(next.date)}، ساعت {fmtMin(next.startMin)}</p>
-            <p className="text-sm text-white/85">{next.serviceName} · {next.staffName}</p>
-            <p className="mt-1 text-xs text-white/70">{faDate.full(next.date)}</p>
+            <p className="text-sm text-ink2">{next.serviceName} · {next.staffName}</p>
+            <p className="mt-1 text-xs text-ink2">{faDate.full(next.date)}</p>
           </div>
           <div className="flex gap-2 p-3"><Link href="/me/appointments" className="press flex-1 rounded-control border border-line py-3 text-center text-[13px] font-bold text-ink2">مدیریت نوبت</Link><Link href={`/s/${me.salon.slug}`} className="press flex-1 rounded-control bg-rosesoft py-3 text-center text-[13px] font-bold text-rosedeep">نوبت جدید</Link></div>
         </Card>
@@ -38,11 +38,11 @@ export default function MeHome() {
 
       {c && (
         <Card className="overflow-hidden">
-          <div className="relative overflow-hidden bg-[image:var(--grad-plum)] p-5 text-white"><span className="pointer-events-none absolute -bottom-16 -right-10 size-44 rounded-full bg-[radial-gradient(circle,rgba(217,181,111,.35),transparent_65%)]" aria-hidden />
-            <div className="flex items-center justify-between"><p className="text-xs text-white/60">مزایای من در این سالن</p><Badge tone={tierTone[c.tier] ?? "neutral"}>{c.tier}</Badge></div>
-            <p className="mt-1 text-3xl font-extrabold">{faNum(c.points)} <span className="text-sm font-medium text-white/60">امتیاز</span></p>
-            <div className="mt-3 h-2 rounded-full bg-white/20"><div className="h-2 rounded-full bg-[image:var(--grad-gold)]" style={{ width: `${pct}%` }} /></div>
-            <p className="mt-1.5 text-xs text-white/65">{c.next.left > 0 ? `${faNum(c.next.left)} امتیاز تا ${c.next.label}` : c.next.label}</p>
+          <div className="holo !rounded-none !border-0 p-5">
+            <div className="flex items-center justify-between"><p className="text-xs text-ink2">مزایای من در این سالن</p><Badge tone={tierTone[c.tier] ?? "neutral"}>{c.tier}</Badge></div>
+            <p className="mt-1 text-3xl font-extrabold">{faNum(c.points)} <span className="text-sm font-medium text-ink2">امتیاز</span></p>
+            <div className="mt-3 h-2 rounded-full bg-ink/10"><div className="h-2 rounded-full bg-ink" style={{ width: `${pct}%` }} /></div>
+            <p className="mt-1.5 text-xs text-ink2">{c.next.left > 0 ? `${faNum(c.next.left)} امتیاز تا ${c.next.label}` : c.next.label}</p>
           </div>
           <Link href="/me/rewards" className="block p-3 text-center text-[13px] font-semibold text-rose">دیدن جایزه‌ها ←</Link>
         </Card>
@@ -52,6 +52,8 @@ export default function MeHome() {
         {me.features.loyalty && c && <Link href="/me/wallet" className="press rounded-[20px] border border-line/80 bg-surface p-3 text-center shadow-[var(--shadow-card)]"><span className="mx-auto grid size-10 place-items-center rounded-2xl bg-rosesoft text-rose"><Gift size={19} /></span><p className="mt-1.5 text-[12px] font-bold leading-tight">{toman(c.wallet).replace(" تومان", "")}</p><p className="text-[10px] text-ink3">اعتبار کیف پول</p></Link>}
         {me.features.referral && <Link href="/me/invite" className="press rounded-[20px] border border-line/80 bg-surface p-3 text-center shadow-[var(--shadow-card)]"><span className="mx-auto grid size-10 place-items-center rounded-2xl bg-rosesoft text-rose"><UserPlus size={19} /></span><p className="mt-1.5 text-[12px] font-bold leading-tight">معرفی دوستان</p></Link>}
       </div>
+
+      <div className="mx-auto w-40"><ThemeToggle iconOnly compact /></div>
 
       <Card className="p-5">
         <p className="mb-2 text-sm font-bold">نصب اپ روی گوشی</p>

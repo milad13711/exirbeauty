@@ -5,7 +5,7 @@ import { StoreHeader } from "@/components/store/StoreHeader";
 export default function StoreLayout({ children }: LayoutProps<"/store">) {
   return (
     <CartProvider>
-      <div className="min-h-screen bg-bg">
+      <div className="min-h-screen">
         <StoreHeader />
         <main className="mx-auto max-w-6xl px-4 pt-4 pb-28 lg:px-8 lg:pt-6"><div className="page-in">{children}</div></main>
         <footer className="mt-4 mb-24 border-t border-line bg-surface px-4 py-8 text-center text-xs text-ink3 lg:mb-0">

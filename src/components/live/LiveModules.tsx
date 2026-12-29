@@ -1,4 +1,5 @@
 "use client";
+import { Sparkle } from "@/design/decor";
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
@@ -64,7 +65,7 @@ export function LiveModules() {
       )}
       {cats.map((cat) => (
         <section key={cat} className="mb-6">
-          <h2 className="mb-3 text-sm font-extrabold text-ink2">{cat}</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-ink"><Sparkle size={9} className="text-gold" />{cat}</h2>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {rest.filter((m) => m.category === cat).map((m) => <Row key={m.id} m={m} byId={ent.get} manage={canManage(me)} />)}
           </div>

@@ -11,7 +11,7 @@ import { fa, num, shortToman, toman } from "@/design/format";
 import { palette, presets } from "@/lib/theme";
 import { JALALI_MONTHS } from "@/lib/jalali";
 
-const COLORS = ["bg", "surface", "surface-2", "line", "ink", "ink-2", "ink-3", "rose", "rose-deep", "rose-soft", "gold", "sage", "amber", "danger", "sky", "plum"];
+const COLORS = ["bg", "surface", "surface-2", "petal", "line", "ink", "ink-2", "ink-3", "rose", "rose-deep", "rose-soft", "gold", "sage", "amber", "danger", "sky", "plum"];
 const TONES: Tone[] = ["rose", "gold", "sage", "amber", "danger", "sky", "neutral"];
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {

@@ -1,16 +1,17 @@
 "use client";
+import { Picker } from "@/components/Picker";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useEntitlements } from "@/lib/entitlements";
-import { Globe, Plus, Settings2 } from "lucide-react";
+import { Globe, Plus, Settings2, Scissors } from "lucide-react";
 import clsx from "clsx";
-import { Badge, Button, Card, Field, PageTitle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, Field, PageTitle, fieldCls, type Tone, EmptyState, Tabs } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "@/components/live/LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "@/components/live/ui";
 import { SlotPicker, type Slot } from "@/components/live/SlotPicker";
 import { crm, type Appt, type ApptStatus, type CalSettings, type CustomerRow, type Service, type WaitEntry } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
-import { DAY_NAMES, addDays, faDate, faNum, fmtMin, parseTime, timeValue, todayLocal } from "@/lib/fmt";
+import { DAY_NAMES, addDays, faDate, faNum, fmtMin, parseTime, timeValue, todayLocal, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 import { JDate } from "@/components/JDate";
 import { DateField, MonthGrid, monthOf, monthRange } from "@/components/JalaliCalendar";
@@ -27,6 +28,8 @@ const STATUS: Record<ApptStatus, { label: string; tone: Tone }> = {
 };
 
 // ───────── new appointment ─────────
+const serviceOptions = (list: Service[]) => list.map((s) => ({ value: s.id, label: s.name, group: s.category, hint: `${faNum(s.durationMin)} دقیقه`, end: toman(s.price) }));
+
 function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: string; preCustomer: CustomerRow | null; services: Service[]; onClose: () => void; onDone: () => void }) {
   const [customer, setCustomer] = useState<CustomerRow | null>(preCustomer);
   const [serviceId, setServiceId] = useState("");
@@ -52,12 +55,7 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
             <QuickCustomer onPick={setCustomer} />
           )}
         </div>
-        <Field label="خدمت">
-          <select value={serviceId} onChange={(e) => { setServiceId(e.target.value); setSlot(null); }} className={fieldCls}>
-            <option value="">انتخاب کنید…</option>
-            {services.filter((s) => s.active && s.staffIds.length).map((s) => <option key={s.id} value={s.id}>{s.name} — {faNum(s.durationMin)} دقیقه</option>)}
-          </select>
-        </Field>
+        <div><p className="mb-1.5 text-xs font-bold text-ink2">خدمت</p><Picker label="خدمت" icon={Scissors} value={serviceId} onChange={(v) => { setServiceId(v); setSlot(null); }} options={serviceOptions(services.filter((s) => s.active && s.staffIds.length))} empty="خدمتی با متخصص تعریف نشده است." /></div>
         <div><p className="mb-1.5 text-xs font-bold text-ink2">تاریخ</p><DateField value={day} onChange={(v) => { setDay(v); setSlot(null); }} min={todayLocal()} /></div>
         {serviceId && day && <div><p className="mb-1.5 text-xs font-bold text-ink2">ساعت</p><SlotPicker manual load={() => crm.availability({ serviceId, date: day })} deps={[serviceId, day]} value={slot} onChange={setSlot} /></div>}
         <Field label="یادداشت (اختیاری)"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
@@ -140,7 +138,7 @@ function WaitModal({ services, onClose, onDone }: { services: Service[]; onClose
       <div className="space-y-3">
         <Field label="نام"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
         <Field label="موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} /></Field>
-        <Field label="خدمت"><select value={serviceId} onChange={(e) => setServiceId(e.target.value)} className={fieldCls}><option value="">انتخاب کنید…</option>{services.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+        <div><p className="mb-1.5 text-xs font-bold text-ink2">خدمت</p><Picker label="خدمت" icon={Scissors} value={serviceId} onChange={setServiceId} options={serviceOptions(services.filter((s) => s.active))} /></div>
         <div className="grid grid-cols-2 gap-3"><Field label="از"><JDate value={from} onChange={setFrom} label="از" /></Field><Field label="تا"><JDate value={to} onChange={setTo} label="تا" /></Field></div>
         <Field label="یادداشت"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
         {err && <ErrorNote message={err} />}
@@ -168,11 +166,13 @@ function CalendarPage() {
   const services = useQuery(() => crm.services(), []);
   const appts = useQuery(() => crm.appointments({ date, staffId: staffId || undefined }), [date, staffId]);
   const wait = useQuery(() => crm.waitlist(), []);
-  const range = tab === "month" ? monthRange(month) : { from: date, to: date };
+  const range = monthRange(month);
   const events = useDayEvents(range.from, range.to);
+  const today = useDayEvents(date, date);
+  const goTo = (d: string) => { setDate(d); setMonth(monthOf(d)); };
   const marks: Record<string, string> = {};
   for (const e of events) marks[e.date] = marks[e.date] ? `${marks[e.date]}، ${eventText(e)}` : eventText(e);
-  const inMonth = useQuery(() => (tab === "month" ? crm.appointments({ ...monthRange(month), staffId: staffId || undefined }) : Promise.resolve([])), [tab, month.jy, month.jm, staffId]);
+  const inMonth = useQuery(() => (tab !== "wait" ? crm.appointments({ ...monthRange(month), staffId: staffId || undefined }) : Promise.resolve([])), [tab === "wait", month.jy, month.jm, staffId, appts.data]);
   const counts: Record<string, number> = {};
   for (const a of inMonth.data ?? []) if (a.status !== "CANCELED") counts[a.date.slice(0, 10)] = (counts[a.date.slice(0, 10)] ?? 0) + 1;
 
@@ -207,9 +207,7 @@ function CalendarPage() {
       <PageTitle title={simple ? "تقویم" : "تقویم و نوبت‌دهی"} sub={pending ? `${faNum(pending)} نوبت منتظر تأیید شماست` : "نوبت‌های روز به تفکیک متخصص"}
         actions={<>{!simple && canManage(me) && <Button variant="ghost" onClick={() => setModal({ kind: "settings" })}><Settings2 size={14} />تنظیمات</Button>}<Button onClick={() => { setPreCustomer(null); setModal({ kind: "new" }); }}><Plus size={14} />نوبت جدید</Button></>} />
 
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
-        {([["day", "روز"], ["month", "ماه"], ...(simple ? [] : [["wait", `انتظار (${faNum(wait.data?.length ?? 0)})`] as const])] as const).map(([k, l]) => <Chip key={k} active={tab === k} onClick={() => { if (k === "month") setMonth(monthOf(date)); setTab(k); }}>{l}</Chip>)}
-      </div>
+      <Tabs items={[["day", "روز"], ["month", "ماه"], ...(simple ? [] : [["wait", `انتظار (${faNum(wait.data?.length ?? 0)})`] as const])] as const} value={tab} onChange={(k) => { if (k === "month") setMonth(monthOf(date)); setTab(k); }} />
 
       {err && <div className="mb-3"><ErrorNote message={err} /></div>}
 
@@ -229,13 +227,17 @@ function CalendarPage() {
       )}
 
       {tab === "day" && (
-        <>
-          <DayBanner events={events.filter((e) => e.date === date)} />
-          <div className="mb-4"><DateField value={date} onChange={setDate} arrows /></div>
+        <div className="lg:grid lg:grid-cols-[18.5rem_minmax(0,1fr)] lg:items-start lg:gap-5">
+          <aside className="sticky top-20 hidden space-y-4 lg:block">
+            <Card className="p-3"><MonthGrid month={month} onMonth={setMonth} value={date} counts={counts} marks={marks} onPick={goTo} /></Card>
+          </aside>
+          <div className="min-w-0">
+          <DayBanner events={today} />
+          <div className="mb-4"><DateField value={date} onChange={goTo} arrows /></div>
 
           {appts.error && <ErrorNote message={errorText(appts.error)} onRetry={appts.reload} />}
           {(appts.loading && !appts.data) || (staff.loading && !staff.data) ? <Spinner /> : (
-            <div className="space-y-4">
+            <div className={clsx("grid gap-4", byStaff.length > 1 && "xl:grid-cols-2 xl:items-start")}>
               {byStaff.map(({ s, items }) => (
                 <Card key={s.id}>
                   <div className="flex items-center gap-2 px-5 pt-4 pb-2"><span className="size-2.5 rounded-full" style={{ background: s.color }} /><b className="text-sm">{s.name}</b><span className="text-xs text-ink3">{s.title}</span><span className="mr-auto text-xs text-ink3">{faNum(items.filter((a) => a.status !== "CANCELED").length)} نوبت</span></div>
@@ -265,10 +267,11 @@ function CalendarPage() {
                   )}
                 </Card>
               ))}
-              {!byStaff.length && <p className="py-10 text-center text-sm text-ink3">هنوز متخصصی تعریف نشده؛ از بخش «پرسنل» شروع کنید.</p>}
+              {!byStaff.length && <EmptyState>هنوز متخصصی تعریف نشده؛ از بخش «پرسنل» شروع کنید.</EmptyState>}
             </div>
           )}
-        </>
+          </div>
+        </div>
       )}
 
       {tab === "wait" && (

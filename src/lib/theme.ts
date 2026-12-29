@@ -1,9 +1,9 @@
 /** رنگ‌بندی و برند هر تننت: از یک رنگ اصلی، کل پالت (نوشته، پس‌زمینه، خط، گرادیان) ساخته می‌شود */
 export type Brand = { logo?: string; appName?: string; appColor: string; portalSame: boolean; portalColor: string };
-export const DEFAULT_COLOR = "#b5476b";
+export const DEFAULT_COLOR = "#6b4f7a";
 export const defaultBrand: Brand = { appColor: DEFAULT_COLOR, portalSame: true, portalColor: DEFAULT_COLOR };
 export const presets = [
-  { n: "رُز", c: "#b5476b" }, { n: "یاقوتی", c: "#b3263e" }, { n: "ارغوانی", c: "#7c4a9e" }, { n: "نیلی", c: "#3f5fa8" },
+  { n: "یاسی و نعنا", c: "#6b4f7a" }, { n: "رُز", c: "#b5476b" }, { n: "یاقوتی", c: "#b3263e" }, { n: "ارغوانی", c: "#7c4a9e" }, { n: "نیلی", c: "#3f5fa8" },
   { n: "فیروزه‌ای", c: "#1f8a8a" }, { n: "زمردی", c: "#2f8a63" }, { n: "کهربایی", c: "#b7791f" }, { n: "مرجانی", c: "#c2603a" }, { n: "زغالی", c: "#3b3b45" },
 ];
 

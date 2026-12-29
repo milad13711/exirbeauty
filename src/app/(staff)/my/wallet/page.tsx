@@ -27,12 +27,11 @@ export default function MyWallet() {
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-[26px] bg-[image:var(--grad-plum)] p-5 text-white shadow-[var(--shadow-pop)]">
-        <span className="pointer-events-none absolute -bottom-16 -right-10 size-48 rounded-full bg-[radial-gradient(circle,rgba(217,181,111,.4),transparent_65%)]" aria-hidden />
-        <p className="relative text-xs text-white/65">قابل برداشت</p>
-        <p className="font-num relative mt-1 text-[34px] font-extrabold leading-tight">{short(w.available)} <span className="text-sm font-semibold text-white/60">تومان</span></p>
+      <div className="holo p-5">
+        <p className="relative text-xs text-ink2">قابل برداشت</p>
+        <p className="font-num relative mt-1 text-[34px] font-extrabold leading-tight">{short(w.available)} <span className="text-sm font-semibold text-ink2">تومان</span></p>
         <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
-          {[["کل کمیسیون", short(w.earned)], ["تسویه‌شده", short(w.paid)], ["در انتظار", short(w.pending)]].map(([l, v]) => <div key={l} className="rounded-2xl bg-white/10 px-2 py-2 backdrop-blur"><p className="font-num text-[13px] font-extrabold">{v}</p><p className="text-[10.5px] text-white/65">{l}</p></div>)}
+          {[["کل کمیسیون", short(w.earned)], ["تسویه‌شده", short(w.paid)], ["در انتظار", short(w.pending)]].map(([l, v]) => <div key={l} className="rounded-2xl bg-surface/70 px-2 py-2"><p className="font-num text-[13px] font-extrabold">{v}</p><p className="text-[10.5px] text-ink2">{l}</p></div>)}
         </div>
       </div>
 

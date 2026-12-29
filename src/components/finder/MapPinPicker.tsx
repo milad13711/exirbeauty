@@ -32,7 +32,7 @@ export function MapPinPicker({ x, y, onPick }: { x?: number; y?: number; onPick:
       </svg>
       {x !== undefined && y !== undefined && (
         <div style={{ left: `${(x / VB_W) * 100}%`, top: `${(y / VB_H) * 100}%` }} className="pointer-events-none absolute -translate-x-1/2 -translate-y-full">
-          <MapPin size={32} fill="#b5476b" className="text-rosedeep drop-shadow-lg" />
+          <MapPin size={32} fill="var(--rose)" className="text-rosedeep drop-shadow-lg" />
         </div>
       )}
       {x === undefined && (

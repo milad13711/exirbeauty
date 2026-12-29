@@ -3,8 +3,8 @@ import { MapPin } from "lucide-react";
 
 export default function FinderLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-bg">
-      <header className="border-b border-line bg-surface">
+    <div className="min-h-screen">
+      <header className="glass border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 lg:px-8">
           <Link href="/finder" className="flex items-center gap-2 font-extrabold">
             <span className="grid size-9 place-items-center rounded-xl bg-[image:var(--grad-rose)] text-white"><MapPin size={18} /></span>

@@ -5,6 +5,7 @@ import { useDB } from "@/lib/db";
 import { useDark } from "@/lib/mode";
 import { useLiveBrand } from "@/lib/liveBrand";
 import { BASE } from "@/lib/basePath";
+import { themeByColor } from "@/lib/themes";
 import { brandOf, colorFor, DEFAULT_COLOR, makeIcon, palette } from "@/lib/theme";
 
 type Scope = "app" | "portal" | "staff" | null;
@@ -48,7 +49,10 @@ export function ThemeApplier() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = dark ? "dark" : "light";
-    const vars = dark ? palette(color, true) : color.toLowerCase() === DEFAULT_COLOR ? {} : palette(color);
+    // A built-in palette is plain CSS; any other colour (e.g. an occasion's) is derived from it.
+    const preset = themeByColor(color);
+    if (preset) root.dataset.palette = preset.id; else delete root.dataset.palette;
+    const vars: Record<string, string> = dark ? palette(color, true) : preset ? {} : palette(color);
     const keys = ["--rose", "--rose-deep", "--rose-soft", "--grad-rose", "--bg", "--surface", "--surface-2", "--line", "--ink", "--ink-2", "--ink-3", "--plum", "--grad-plum"];
     keys.forEach((k) => root.style.removeProperty(k));
     Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Crown, Plus, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type MembershipPlan, type MembershipRow, type PayMethod } from "@/lib/crmApi";
@@ -120,11 +120,11 @@ function Board() {
             {owner && <div className="mt-3 flex gap-2"><Button variant="ghost" onClick={() => setForm({ id: p.id, name: p.name, price: String(p.price), months: String(p.months), credits: String(p.credits), creditLabel: p.creditLabel, discountPct: String(p.discountPct), perks: p.perks.join("\n"), active: p.active })}>ویرایش</Button><Button variant="ghost" className="!text-danger" onClick={async () => (await ask(`پلن «${p.name}» حذف شود؟ عضویت‌های فروخته‌شده می‌مانند.`)) && act(() => crm.archiveMembershipPlan(p.id))}>حذف</Button></div>}
           </Card>
         ))}
-        {!plans.data.length && <p className="text-sm text-ink3">هنوز پلنی تعریف نشده است.</p>}
+        {!plans.data.length && <EmptyState>هنوز پلنی تعریف نشده است.</EmptyState>}
       </div>
       <Card className="p-5">
         <CardHead title="اعضا" action={<div className="flex gap-2"><Chip active={status === "ACTIVE"} onClick={() => setStatus("ACTIVE")}>فعال</Chip><Chip active={status === "all"} onClick={() => setStatus("all")}>همه</Chip></div>} />
-        {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <p className="text-sm text-ink3">عضوی ثبت نشده است.</p> : (
+        {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <EmptyState>عضوی ثبت نشده است.</EmptyState> : (
           <ul className="divide-y divide-line text-sm">
             {list.data.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">

@@ -46,7 +46,7 @@ export function SalonProfile() {
     <div className="grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-5">
         <Card className="overflow-hidden">
-          <div className="relative h-36 bg-[image:var(--grad-plum)]">
+          <div className="relative h-36 holo !rounded-none !border-0">
             {p.cover && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${p.cover})` }} role="img" aria-label="کاور سالن" />}
             <div className="absolute inset-x-3 bottom-3 flex justify-end gap-2">
               <button type="button" onClick={() => cover.current?.click()} className="press glass inline-flex min-h-control-sm cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"><ImagePlus size={14} />{p.cover ? "تغییر کاور" : "افزودن کاور"}</button>

@@ -18,7 +18,7 @@ export function useDayEvents(from: string, to: string) {
 export function DayBanner({ events }: { events: DayEvent[] }) {
   if (!events.length) return null;
   return (
-    <ul className="space-y-1.5 rounded-2xl bg-rosesoft p-3 text-sm font-bold text-rosedeep">
+    <ul className="mb-3 space-y-1.5 rounded-2xl bg-rosesoft p-3 text-sm font-bold text-rosedeep">
       {events.map((e) => <li key={`${e.kind}:${e.id}`} className="flex items-center gap-2">{e.kind === "occasion" || e.kind === "anniversary" ? <PartyPopper size={16} /> : <Cake size={16} />}{eventText(e)}</li>)}
     </ul>
   );

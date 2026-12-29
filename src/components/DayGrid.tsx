@@ -8,7 +8,7 @@ import { addDays, faDate, faNum, todayLocal, weekdayOf } from "@/lib/fmt";
 
 export const WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 const HOLIDAY = 6; // Friday
-export const dayCell = (on: boolean) => clsx("relative flex min-h-control cursor-pointer flex-col items-center justify-center rounded-xl text-[14px] disabled:cursor-default disabled:opacity-30", on ? "bg-rose font-extrabold text-white" : "hover:bg-surface2");
+export const dayCell = (on: boolean) => clsx("relative mx-auto flex aspect-square w-full max-w-12 cursor-pointer flex-col items-center justify-center rounded-full text-[14px] disabled:cursor-default disabled:opacity-30", on ? "bg-ink font-bold text-surface" : "enabled:bg-surface/70 hover:bg-surface");
 
 export function DayGrid({ jy, jm, value, min, onPick, note, mark, label }: {
   jy: number; jm: number; value: string; min?: string; onPick: (ymd: string) => void;
@@ -27,7 +27,7 @@ export function DayGrid({ jy, jm, value, min, onPick, note, mark, label }: {
         return (
           <button key={d} type="button" aria-label={extra ? `${faDate.full(d)} · ${extra}` : faDate.full(d)} title={extra} aria-pressed={on} disabled={!!min && d < min} onClick={() => onPick(d)}
             style={i === 0 ? { gridColumnStart: weekdayOf(first) + 1 } : undefined}
-            className={clsx(dayCell(on), !on && (d === today ? "bg-rosesoft font-bold text-rosedeep" : weekdayOf(d) === HOLIDAY && "text-danger"))}>
+            className={clsx(dayCell(on), !on && (d === today ? "orb font-bold" : weekdayOf(d) === HOLIDAY && "text-danger"))}>
             {mark?.(d, on)}
             {faNum(i + 1)}
             {note?.(d, on)}

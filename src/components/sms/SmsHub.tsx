@@ -59,11 +59,11 @@ export function SmsHub({ initialTab, pkg }: { initialTab?: string; pkg?: string 
         <div className="space-y-5">
           <Card className="overflow-hidden">
             <div className="grid gap-px bg-line md:grid-cols-[1.2fr_1fr]">
-              <div className="bg-plum p-6 text-white">
-                <p className="text-xs text-white/60">اعتبار پیامک شما (لحظه‌ای)</p>
-                <p className="mt-1 text-4xl font-extrabold">{fmt(acc.balance)} <span className="text-base font-medium text-white/60">پیامک</span></p>
-                <p className="mt-2 text-sm text-white/75">{acc.balance <= 0 ? "اعتبار تمام شده است" : `با مصرف فعلی (${fa(Math.round(us.daily))} در روز) حدود ${fa(us.daysLeft)} روز دیگر کافی است`}</p>
-                <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => setTab("charge")}>شارژ اعتبار</Button><Button variant="ghost" className="!border-white/30 !bg-transparent !text-white hover:!bg-white/10" onClick={() => setTab("line")}>خط اختصاصی</Button></div>
+              <div className="holo !rounded-none !border-0 p-6">
+                <p className="text-xs text-ink2">اعتبار پیامک شما (لحظه‌ای)</p>
+                <p className="mt-1 text-4xl font-extrabold">{fmt(acc.balance)} <span className="text-base font-medium text-ink2">پیامک</span></p>
+                <p className="mt-2 text-sm text-ink2">{acc.balance <= 0 ? "اعتبار تمام شده است" : `با مصرف فعلی (${fa(Math.round(us.daily))} در روز) حدود ${fa(us.daysLeft)} روز دیگر کافی است`}</p>
+                <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => setTab("charge")}>شارژ اعتبار</Button><Button variant="ghost" onClick={() => setTab("line")}>خط اختصاصی</Button></div>
               </div>
               <div className="space-y-2 bg-surface p-6 text-sm">
                 <p className="text-xs text-ink3">خط ارسال</p>

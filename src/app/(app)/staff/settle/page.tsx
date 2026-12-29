@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, X } from "lucide-react";
-import { Avatar, Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls } from "@/components/ui";
+import { Avatar, Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, EmptyState } from "@/components/ui";
 import { useDB } from "@/lib/db";
 import { settle, settlementsOf, walletOf } from "@/lib/settle";
 import { dayInfo } from "@/lib/dates";
@@ -70,7 +70,7 @@ export default function SettlePage() {
               )}
             </li>
           ))}
-          {!pending.length && <li className="px-5 py-8 text-center text-sm text-ink3">درخواستی در انتظار نیست.</li>}
+          {!pending.length && <li><EmptyState>درخواستی در انتظار نیست.</EmptyState></li>}
         </ul>
       </Card>
 

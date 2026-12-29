@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Copy, Gift } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type GiftIssued, type PayMethod } from "@/lib/crmApi";
@@ -97,7 +97,7 @@ function Board() {
       {owner && (
         <Card className="p-5">
           <CardHead title="کارت‌های صادرشده" hint="کد کامل برای امنیت ذخیره نمی‌شود؛ فقط ۴ رقم آخر دیده می‌شود" />
-          {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <p className="text-sm text-ink3">هنوز کارتی صادر نشده است.</p> : (
+          {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <EmptyState>هنوز کارتی صادر نشده است.</EmptyState> : (
             <ul className="divide-y divide-line text-sm">
               {list.data.map((g) => (
                 <li key={g.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">

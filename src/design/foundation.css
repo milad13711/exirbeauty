@@ -1,20 +1,23 @@
 /* FOUNDATION — the one place for the look of the whole app: colours, shape, size, shadows, font.
    Change a value here and every screen follows. See docs/DESIGN-SYSTEM.md; preview at /design.
    (A salon that picked its own brand colour gets its colours from lib/theme.ts instead.) */
-/* Exir Beauty — «Rose Atelier»: ivory, rose-gold, champagne and aubergine */
+/* Exir Beauty — four salon palettes. «ارغوان» is the default; a salon picks another in تنظیمات ← برند و ظاهر
+   (the list shown there is lib/themes.ts). «rose» is only the historical name of the main accent colour.
+   --rose: buttons and active items · --petal: avatars and soft fills · --gold: fine details · --surface-2: ivory cards */
 :root {
-  --bg: #ffffff;
+  --bg: #eef0f0;
   --surface: #ffffff;
-  --surface-2: #f6f5f6;
-  --line: #ebe8ea;
-  --ink: #2a1a24;
-  --ink-2: #6a5661;
-  --ink-3: #a1909a;
-  --rose: #b5476b;
-  --rose-deep: #8c2f50;
-  --rose-soft: #f8e6ec;
-  --gold: #b98d3f;
-  --gold-soft: #f7edd8;
+  --surface-2: #f4f5f6;
+  --line: #e4e5e8;
+  --ink: #151515;
+  --ink-2: #4e4e54;
+  --ink-3: #686870;
+  --rose: #151515;
+  --rose-deep: #000000;
+  --rose-soft: #f0ebf6;
+  --petal: #eadcf3;
+  --gold: #57575e;
+  --gold-soft: #efeff1;
   --sage: #4b8a70;
   --sage-soft: #e1f0e8;
   --amber: #c07a1c;
@@ -23,27 +26,27 @@
   --danger-soft: #fbe3e0;
   --sky: #4a7fb0;
   --sky-soft: #e1edf8;
-  --plum: #2e1a27;
-  --grad-rose: linear-gradient(135deg, #c65a80 0%, #9c3558 100%);
-  --grad-plum: linear-gradient(150deg, #43273a 0%, #24131e 100%);
+  --plum: #151515;
+  --grad-rose: linear-gradient(180deg, #232326, #111113);
+  --grad-plum: linear-gradient(160deg, #2a2a2e, #111113);
   --grad-gold: linear-gradient(135deg, #d9b56f 0%, #b98d3f 100%);
-  --shadow-card: 0 1px 2px rgba(60, 30, 40, 0.05), 0 8px 24px -18px rgba(60, 30, 40, 0.18);
-  --shadow-pop: 0 20px 50px -12px rgba(46, 26, 39, 0.35);
+  --shadow-card: 0 24px 48px -34px rgba(21, 21, 30, 0.28);
+  --shadow-pop: 0 30px 60px -18px rgba(21, 21, 30, 0.3);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --glass: rgba(255, 255, 255, 0.86);
   /* ── shape: corner radius ── */
-  --r-sm: 0.5rem;      /* small chips, icon buttons */
-  --r-md: 0.75rem;     /* list rows, inner boxes */
-  --r-lg: 1rem;        /* panels */
-  --r-control: 14px;   /* buttons and fields */
-  --r-card: 22px;      /* cards */
-  --r-sheet: 22px;     /* dialogs and bottom sheets */
+  --r-sm: 0.75rem;      /* small chips, icon buttons */
+  --r-md: 1rem;     /* list rows, inner boxes */
+  --r-lg: 1.25rem;        /* panels */
+  --r-control: 999px;   /* buttons and fields */
+  --r-card: 28px;      /* cards */
+  --r-sheet: 32px;     /* dialogs and bottom sheets */
 
   /* ── size: how tall things you press are ── */
-  --control-h: 2.75rem;     /* buttons, fields (finger-sized on phones) */
-  --control-h-sm: 2.25rem;  /* compact buttons, secondary actions */
+  --control-h: 3.25rem;     /* buttons, fields (finger-sized on phones) */
+  --control-h-sm: 2.5rem;  /* compact buttons, secondary actions */
   --field-font: 1rem;       /* 16px on phones, otherwise iPhone zooms into the field */
-  --row-h: 4rem;            /* one row of a list */
+  --row-h: 4.25rem;            /* one row of a list */
 
   /* ── layout ── */
   --gap-form: 0.75rem;      /* between fields */
@@ -59,7 +62,7 @@
   color-scheme: dark;
   --bg: #16101a; --surface: #201822; --surface-2: #2a2130; --line: #3a2f41;
   --ink: #f6eef2; --ink-2: #c9bcc4; --ink-3: #8f8290;
-  --rose: #d8688c; --rose-deep: #f0a4bd; --rose-soft: #3a2230;
+  --rose: #d8688c; --petal: #4a3540; --rose-deep: #f0a4bd; --rose-soft: #3a2230;
   --gold: #d9b56f; --gold-soft: #3a3020;
   --sage: #6bbf9c; --sage-soft: #1f3329;
   --amber: #e2a24a; --amber-soft: #3b2d19;
@@ -82,6 +85,7 @@
   --color-rose: var(--rose);
   --color-rosedeep: var(--rose-deep);
   --color-rosesoft: var(--rose-soft);
+  --color-petal: var(--petal);
   --color-gold: var(--gold);
   --color-goldsoft: var(--gold-soft);
   --color-sage: var(--sage);
@@ -107,7 +111,7 @@
 
 /* ── desktop: a mouse needs less room than a finger ── */
 @media (min-width: 64rem) {
-  :root { --control-h: 2.5rem; --control-h-sm: 2rem; --field-font: 0.875rem; --row-h: 3.5rem; --gap-form: 1rem; }
+  :root { --control-h: 2.875rem; --control-h-sm: 2.25rem; --field-font: 0.875rem; --row-h: 3.5rem; --gap-form: 1rem; }
 }
 
 /* ── form layout: one column on phones and small dialogs, two or three where there is room ── */
@@ -163,3 +167,69 @@ select { padding-inline-end: 2rem !important; }
   select option:disabled { opacity: 0.4; cursor: default; }
   select option::checkmark { order: 1; margin-inline-start: auto; }
 }
+
+/* ══ «آینه» — the look: calm light ground, frosted white, one holographic wash, black for what you press.
+   Colour is never used for text. Change the wash per theme with --holo-a/b/c and --orb. ══ */
+:root {
+  --holo-a: #e7b4f0; --holo-b: #a9efe3; --holo-c: #eef3d6;
+  --orb: linear-gradient(145deg, #8ff3e4 0%, #c3c6ff 48%, #f79af1 100%);
+  --glass-card: rgba(255, 255, 255, 0.62); --glass-edge: rgba(255, 255, 255, 0.95);
+  --hair: var(--line);
+}
+:root[data-palette="rose"] { --holo-a: #f6bccf; --holo-b: #ffd6b8; --holo-c: #f8efdc; --orb: linear-gradient(145deg, #ffd9a8 0%, #ffb3c4 50%, #e2a6f5 100%); }
+:root[data-palette="sky"] { --holo-a: #cbc3f7; --holo-b: #b3dafc; --holo-c: #e5f4ee; --orb: linear-gradient(145deg, #a6eaff 0%, #a9bcff 50%, #d7b0ff 100%); }
+:root[data-palette="pearl"] { --holo-a: #d9e4df; --holo-b: #bce8ce; --holo-c: #f2eedc; --orb: linear-gradient(145deg, #f4ecc0 0%, #b8ecd0 50%, #a8d8e8 100%); }
+:root[data-theme="dark"] { --glass-card: rgba(255, 255, 255, 0.055); --glass-edge: rgba(255, 255, 255, 0.1); --bg: #121214; }
+
+/* the wash behind every page */
+html { background: var(--bg); }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(75% 55% at 0% 100%, color-mix(in srgb, var(--holo-a) 80%, transparent), transparent 72%),
+    radial-gradient(60% 65% at 100% 82%, color-mix(in srgb, var(--holo-b) 75%, transparent), transparent 72%),
+    radial-gradient(60% 45% at 92% 8%, color-mix(in srgb, var(--holo-c) 95%, transparent), transparent 72%);
+}
+:root[data-theme="dark"] body::before { opacity: 0.16; }
+
+/* frosted cards. No backdrop-filter here: it would trap fixed dialogs inside the card. */
+.rounded-card.bg-surface, .tile { background-color: var(--glass-card); border-color: var(--glass-edge); }
+.tile { border: 1px solid var(--glass-edge); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.glass-panel { background: var(--glass-card); border: 1px solid var(--glass-edge); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.holo { background: radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--holo-a) 85%, transparent), transparent 70%), radial-gradient(80% 90% at 100% 80%, color-mix(in srgb, var(--holo-b) 80%, transparent), transparent 70%), var(--glass-card); border: 1px solid var(--glass-edge); border-radius: var(--r-sheet); box-shadow: var(--shadow-card); }
+.orb { background: var(--orb); color: #151515; }
+
+/* buttons */
+.btn-primary { background: var(--ink); color: var(--surface); box-shadow: 0 16px 28px -18px rgba(10, 10, 16, 0.7); transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; }
+.btn-primary:hover:not(:disabled) { opacity: 0.86; transform: translateY(-1px); }
+.btn-glass { background: var(--glass-card); border: 1px solid var(--glass-edge); color: var(--ink); box-shadow: var(--shadow-card); }
+.icon-btn { background: var(--glass-card); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-card); }
+
+/* menus: the chosen item is solid black */
+.nav-on { background: var(--ink); color: var(--surface); font-weight: 700; }
+.side { background: color-mix(in srgb, var(--glass-card) 70%, transparent); border-color: var(--glass-edge) !important; }
+
+/* floating bar at the bottom of phones; the current page sits on the orb */
+.tabbar { margin: 0 12px 10px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 78%, transparent); border: 1px solid var(--glass-edge); box-shadow: 0 18px 34px -16px rgba(21, 21, 30, 0.35); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); }
+.tabbar ul { padding-bottom: 0; }
+.tabbar li svg { width: 34px; height: 34px; padding: 7px; border-radius: 999px; fill: none; }
+.tabbar [aria-current="page"] { color: var(--ink); }
+.tabbar [aria-current="page"] svg { background: var(--orb); color: #151515; }
+
+/* fields */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select { border-radius: 999px; }
+textarea { border-radius: 22px; }
+input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--holo-a) 65%, transparent); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
+::selection { background: var(--petal); color: #151515; }
+
+/* headings and numbers */
+thead, thead th { background: transparent; color: var(--ink-3); }
+.numeral { font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1; }
+header.glass { background: color-mix(in srgb, var(--bg) 70%, transparent); border-color: transparent !important; }
+
+/* ── icons: one family everywhere — thin, round, open. Change the weight here. ── */
+.lucide { stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* dark: the wash inside cards is only a tint, or light text disappears on it */
+:root[data-theme="dark"] .holo { background: radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--holo-a) 24%, transparent), transparent 70%), radial-gradient(80% 90% at 100% 80%, color-mix(in srgb, var(--holo-b) 18%, transparent), transparent 70%), var(--glass-card); }

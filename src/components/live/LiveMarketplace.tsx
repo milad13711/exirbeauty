@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Eye, EyeOff, Star } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { ErrorNote, Spinner } from "./ui";
 import { crm, type Staff } from "@/lib/crmApi";
@@ -53,7 +53,7 @@ function Board() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
           <CardHead title="درخواست‌های مشتریان" hint="کسانی که از نقشه برای شما پیام گذاشته‌اند" />
-          {leads.loading && !leads.data ? <Spinner /> : !leads.data?.length ? <p className="text-sm text-ink3">هنوز درخواستی نرسیده است.</p> : (
+          {leads.loading && !leads.data ? <Spinner /> : !leads.data?.length ? <EmptyState>هنوز درخواستی نرسیده است.</EmptyState> : (
             <ul className="divide-y divide-line text-sm">
               {leads.data.map((l) => (
                 <li key={l.id} className="space-y-1 py-3">
@@ -67,7 +67,7 @@ function Board() {
         </Card>
         <Card className="p-5">
           <CardHead title="نظرهای عمومی" />
-          {reviews.loading && !reviews.data ? <Spinner /> : !reviews.data?.length ? <p className="text-sm text-ink3">هنوز نظری ثبت نشده است.</p> : (
+          {reviews.loading && !reviews.data ? <Spinner /> : !reviews.data?.length ? <EmptyState>هنوز نظری ثبت نشده است.</EmptyState> : (
             <ul className="divide-y divide-line text-sm">
               {reviews.data.map((r) => <li key={r.id} className="space-y-1 py-3"><div className="flex items-center gap-2"><b className="flex-1">{r.name}</b><span className="inline-flex text-gold">{Array.from({ length: 5 }, (_, k) => <Star key={k} size={13} fill={k < r.rating ? "currentColor" : "none"} />)}</span></div><p className="text-ink2">{r.text}</p></li>)}
             </ul>

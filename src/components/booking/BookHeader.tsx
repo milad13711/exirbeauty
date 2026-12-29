@@ -11,7 +11,7 @@ export function BookHeader({ staffId }: { staffId?: string }) {
   const pr = db.salon.profile;
   if (!s) return (
     <div className="mb-5 overflow-hidden rounded-[24px] border border-line/80 bg-surface shadow-[var(--shadow-card)]">
-      <div className="relative h-24 bg-[image:var(--grad-plum)]">{pr?.cover && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${pr.cover})` }} />}</div>
+      <div className="relative h-24 holo !rounded-none !border-0">{pr?.cover && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${pr.cover})` }} />}</div>
       <div className="-mt-8 px-4 pb-4">
         <div className="w-fit rounded-[24px] border-4 border-surface"><BrandMark size={60} /></div>
         <h1 className="mt-2 text-xl font-extrabold">رزرو نوبت از {db.salon.name}</h1>

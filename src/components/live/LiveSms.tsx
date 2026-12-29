@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { AlertTriangle, Send, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, Tabs, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type SmsKind, type SmsMessage, type SmsScenario } from "@/lib/crmApi";
@@ -32,7 +32,7 @@ function Credit() {
   return (
     <div className="space-y-4">
       {a.low && <p className="flex items-center gap-2 rounded-xl bg-ambersoft p-3 text-sm font-semibold text-amber"><AlertTriangle size={16} />اعتبار پیامک رو به پایان است؛ با اتمام آن، پیام‌های خودکار ارسال نمی‌شوند.</p>}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="اعتبار فعلی" value={toman(a.balance)} icon={<Wallet size={16} />} tone={a.low ? "amber" : "sage"} />
         <Stat label="هزینه هر پیامک" value={toman(a.pricing.sell)} sub="برای هر ۷۰ کاراکتر" />
         <Stat label="ارسال ۳۰ روز اخیر" value={faNum(st.data?.sent ?? 0)} sub={st.data ? `${faNum(st.data.failed)} ناموفق · ${faNum(st.data.blocked)} بدون اعتبار` : undefined} />
@@ -51,7 +51,7 @@ function Credit() {
                 <Button className="mt-3 w-full" disabled={!!busy} onClick={() => buy(p.id)}>{busy === p.id ? "در حال انتقال…" : "خرید"}</Button>
               </div>
             ))}
-            {pk.data && !pk.data.length && <p className="text-sm text-ink3">فعلاً بسته‌ای تعریف نشده است.</p>}
+            {pk.data && !pk.data.length && <EmptyState>فعلاً بسته‌ای تعریف نشده است.</EmptyState>}
           </div>
         </Card>
       )}
@@ -67,7 +67,7 @@ function Credit() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink3">هنوز تراکنشی ثبت نشده است.</p>}
+          ) : <EmptyState>هنوز تراکنشی ثبت نشده است.</EmptyState>}
         </Card>
       )}
     </div>
@@ -151,7 +151,7 @@ function History({ tick }: { tick: number }) {
       <div className="mb-3 flex flex-wrap gap-2">
         {[["", "همه"], ["SENT", "ارسال‌شده"], ["FAILED", "ناموفق"], ["BLOCKED", "نبود اعتبار"]].map(([v, l]) => <Chip key={v} active={status === v} onClick={() => setStatus(v)}>{l}</Chip>)}
       </div>
-      {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <p className="text-sm text-ink3">پیامی وجود ندارد.</p> : (
+      {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <EmptyState>پیامی وجود ندارد.</EmptyState> : (
         <ul className="divide-y divide-line">
           {list.data.map((m) => (
             <li key={m.id} className="py-3 text-sm">
@@ -172,7 +172,7 @@ function Hub({ initialTab }: { initialTab?: string }) {
   return (
     <div className="space-y-4">
       <PageTitle title="پیامک" sub="اعتبار پیش‌پرداخت، پیام‌های خودکار نوبت و ارسال دستی" />
-      <div className="flex flex-wrap gap-2">{tabs.map(([t, l]) => <Chip key={t} active={tab === t} onClick={() => setTab(t)}>{l}</Chip>)}</div>
+      <Tabs items={tabs} value={tab} onChange={setTab} className="!mb-0" />
       {tab === "credit" && <Credit />}
       {tab === "scenarios" && <Scenarios />}
       {tab === "send" && <SendManual onSent={() => setTick((n) => n + 1)} />}

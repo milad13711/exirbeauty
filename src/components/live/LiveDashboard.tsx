@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CalendarCheck, CalendarX, Clock, HandCoins, Percent, Repeat, ShoppingBag, Trophy, UserPlus, Wallet } from "lucide-react";
-import { Avatar, Badge, Card, CardHead, Stat, type Tone } from "@/components/ui";
+import { AlertTriangle, ArrowLeft, BarChart3, CalendarCheck, CalendarDays, CalendarX, Clock, Gift, HandCoins, Percent, Repeat, Scissors, Bolt as Settings, ShoppingBag, TrendingUp, Trophy, UserPlus, Users, Wallet } from "lucide-react";
+import { Avatar, Badge, Card, CardHead, Stat, type Tone, EmptyState } from "@/components/ui";
+import { ClubBanner, HomeHero, QuickTiles, TodayCard, useToday } from "./Home";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { ErrorNote, Spinner } from "./ui";
 import { crm } from "@/lib/crmApi";
@@ -13,19 +14,60 @@ import { Today } from "./Today";
 
 const STAFF_COLORS = ["#b5476b", "#d9b56f", "#6f9c86", "#6a8fb5"];
 
+/** Area chart of the last 7 days; the oldest day sits on the right, as Persian reads. */
+function SalesCard({ week, today, month, delta }: { week: { date: string; revenue: number }[]; today: number; month: number; delta: number | null }) {
+  const max = Math.max(1, ...week.map((w) => w.revenue));
+  const pts = week.map((w, i) => [300 - (i / Math.max(1, week.length - 1)) * 292 - 4, 90 - (w.revenue / max) * 76] as const);
+  const line = pts.map(([x, y], i) => (i ? `L${x} ${y}` : `M${x} ${y}`)).join(" ");
+  const last = pts[pts.length - 1];
+  return (
+    <section className="rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+      <h2 className="flex items-center gap-2 text-[15.5px] font-extrabold"><TrendingUp size={19} className="text-rose" />درآمد ۳۰ روز اخیر</h2>
+      <p className="mt-2 text-[30px] font-black leading-10">{faNum(month.toLocaleString("en-US").replace(/,/g, "٬"))} <span className="text-[13px] font-semibold text-ink3">تومان</span></p>
+      <p className="text-[12.5px] text-ink2">امروز: <b>{shortToman(today)}</b>{delta !== null && <span className={delta >= 0 ? "mr-2 font-bold text-sage" : "mr-2 font-bold text-danger"}>{delta >= 0 ? "▲" : "▼"} {faNum(Math.abs(delta))}٪ نسبت به هفته‌ی قبل</span>}</p>
+      {!week.some((w) => w.revenue > 0) && <p className="mt-3 text-[12.5px] text-ink3">در ۷ روز اخیر فروشی ثبت نشده است.</p>}
+      {last && week.some((w) => w.revenue > 0) && (
+        <>
+          <svg viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="نمودار فروش ۷ روز اخیر" className="mt-3 h-24 w-full text-rose">
+            <path d={`${line} L${last[0]} 96 L${pts[0][0]} 96 Z`} fill="currentColor" opacity=".13" />
+            <path d={line} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          </svg>
+          <div className="mt-1 flex justify-between text-[10.5px] text-ink3">{week.map((w) => <span key={w.date} className={w.date === todayLocal() ? "font-bold text-rosedeep" : ""}>{faDate.weekday(w.date)}</span>)}</div>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Board() {
   const me = useMe();
+  const ent = useEntitlements();
+  const today = useToday();
   const q = useQuery(crm.dashboard, []);
-  if (!canManage(me)) {
-    return <Card className="p-6 text-sm leading-7 text-ink2">داشبورد مالی فقط برای مالک سالن نمایش داده می‌شود. از منوی کناری به <Link href="/calendar" className="font-bold text-rose">تقویم</Link> یا <Link href="/cashier" className="font-bold text-rose">صندوق</Link> بروید.</Card>;
-  }
+  const tiles = [
+    { href: "/calendar", label: "نوبت‌دهی", icon: CalendarDays, on: true },
+    { href: "/customers", label: "مشتریان", icon: Users, on: true },
+    { href: "/reports", label: "گزارش‌ها", icon: BarChart3, on: ent.isActive("reports") },
+    { href: "/loyalty", label: "باشگاه مشتریان", icon: Gift, on: ent.isActive("loyalty") },
+    { href: "/cashier", label: "صندوق", icon: Wallet, on: ent.isActive("cashier") },
+    { href: "/staff", label: "پرسنل", icon: UserPlus, on: true },
+    { href: "/services", label: "خدمات", icon: Scissors, on: true },
+    { href: "/settings", label: "تنظیمات", icon: Settings, on: true },
+  ].filter((t) => t.on).slice(0, 5).concat({ href: "/settings", label: "تنظیمات", icon: Settings, on: true }).filter((t, i, all) => all.findIndex((x) => x.href === t.href) === i);
+
+  const basic = (note?: string) => (
+    <div className="space-y-4">
+      <HomeHero today={today} />
+      <QuickTiles items={tiles} />
+      <TodayCard today={today} />
+      {note && <p className="text-center text-[12.5px] leading-6 text-ink3">{note}</p>}
+    </div>
+  );
+  if (!canManage(me)) return basic();
   if (q.loading && !q.data) return <Spinner />;
-  if (q.error instanceof ApiError && q.error.status === 403) {
-    return <Card className="p-6 text-sm leading-7 text-ink2">داشبورد جزو پلن فعلی شما نیست. برای دیدن آمار فروش و نوبت‌ها پلن را ارتقا دهید.</Card>;
-  }
+  if (q.error instanceof ApiError && q.error.status === 403) return basic("آمار فروش و درآمد در پلن فعلی شما نیست.");
   if (!q.data) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
   const d = q.data;
-  const maxW = Math.max(1, ...d.week.map((w) => w.revenue));
   const opps: { icon: typeof Clock; text: string; cta: string; href: string; tone: Tone }[] = [
     d.opportunities.inactiveCustomers ? { icon: AlertTriangle, text: `${faNum(d.opportunities.inactiveCustomers)} مشتری بیش از ۴۵ روز است مراجعه نکرده‌اند`, cta: "دیدن مشتریان", href: "/customers", tone: "danger" as Tone } : null,
     d.opportunities.pendingAppointments ? { icon: CalendarX, text: `${faNum(d.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, cta: "بررسی نوبت‌ها", href: "/calendar", tone: "amber" as Tone } : null,
@@ -35,24 +77,17 @@ function Board() {
 
   return (
     <>
-      <section className="relative mb-4 overflow-hidden rounded-[28px] bg-[image:var(--grad-plum)] p-5 text-white shadow-[var(--shadow-pop)] md:p-7">
-        <div className="pointer-events-none absolute -left-16 -top-20 size-56 rounded-full bg-[radial-gradient(circle,rgba(217,181,111,.35),transparent_65%)]" />
-        <div className="relative">
-          <p className="text-[13px] text-white/70">{faDate.full(d.date)}</p>
-          <p className="mt-4 text-xs text-white/60">فروش امروز</p>
-          <p className="font-num mt-1 flex items-baseline gap-1.5 text-[34px] font-extrabold leading-none tracking-tight md:text-5xl">{shortToman(d.revenue)}<span className="text-sm font-semibold text-white/60">تومان</span></p>
-          <p className="mt-2 text-xs text-[#e6c88e]">{d.deltaVsLastWeek === null ? `${faNum(d.invoices)} فاکتور` : `${d.deltaVsLastWeek >= 0 ? "▲ +" : "▼ −"}${faNum(Math.abs(d.deltaVsLastWeek))}٪ نسبت به هفته‌ی قبل`}</p>
-          <div className="mt-5 grid grid-cols-3 gap-2">
-            {[[faNum(d.appointments.total), "نوبت امروز"], [faNum(d.customers.new), "مشتری جدید"], [`${faNum(d.load.pct)}٪`, "پُری تقویم"]].map(([v, l]) => (
-              <div key={l} className="rounded-2xl bg-white/10 px-3 py-2.5 backdrop-blur"><p className="font-num text-lg font-extrabold">{v}</p><p className="text-[11px] text-white/65">{l}</p></div>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/calendar" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-control bg-[image:var(--grad-gold)] px-4 text-[13.5px] font-extrabold text-plum sm:flex-none">تقویم</Link>
-            <Link href="/cashier" className="press inline-flex min-h-11 flex-1 items-center justify-center rounded-control bg-white/12 px-4 text-[13.5px] font-bold text-white sm:flex-none">صندوق</Link>
+      <div className="mb-4 space-y-4">
+        <HomeHero today={today} />
+        <QuickTiles items={tiles} />
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <TodayCard today={today} limit={4} />
+          <div className="space-y-4">
+            <SalesCard week={d.week} today={d.revenue} month={d.month.revenue} delta={d.deltaVsLastWeek} />
+            {ent.isActive("loyalty") && <ClubBanner />}
           </div>
         </div>
-      </section>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="نوبت‌های امروز" value={faNum(d.appointments.total)} sub={`${faNum(d.appointments.done)} انجام‌شده`} tone="sky" icon={<CalendarCheck size={16} />} />
@@ -77,7 +112,7 @@ function Board() {
                 </li>
               );
             })}
-            {!opps.length && <li className="px-5 py-8 text-center text-sm text-ink3">همه‌چیز رو به راه است؛ فرصت فوری‌ای وجود ندارد 🎉</li>}
+            {!opps.length && <li><EmptyState>همه‌چیز رو به راه است؛ فرصت فوری‌ای وجود ندارد.</EmptyState></li>}
           </ul>
         </Card>
 
@@ -94,22 +129,6 @@ function Board() {
             ))}
             {!d.topStaff.length && <li className="py-6 text-center text-sm text-ink3">هنوز فروش خدمتی ثبت نشده است.</li>}
           </ul>
-        </Card>
-
-        <Card className="xl:col-span-2">
-          <CardHead title="فروش ۷ روز اخیر" hint="میلیون تومان؛ امروز پررنگ است" />
-          <div className="flex h-44 items-end gap-1.5 px-4 pb-5 sm:gap-3 sm:px-5" role="img" aria-label="نمودار فروش هفتگی">
-            {d.week.map((w) => {
-              const isToday = w.date === todayLocal();
-              return (
-                <div key={w.date} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                  <span className="text-[11px] font-semibold text-ink2">{faNum((w.revenue / 1_000_000).toFixed(1).replace(".0", "").replace(".", "٫"))}</span>
-                  <div className="w-full rounded-t-lg" style={{ height: `${Math.max(3, (w.revenue / maxW) * 100)}%`, background: isToday ? "var(--grad-rose)" : "var(--rose-soft)" }} />
-                  <span className={`text-[11px] ${isToday ? "font-bold text-rosedeep" : "text-ink3"}`}>{faDate.weekday(w.date)}</span>
-                </div>
-              );
-            })}
-          </div>
         </Card>
 
         <Card>

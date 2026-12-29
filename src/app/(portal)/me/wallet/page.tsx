@@ -12,7 +12,7 @@ export default function Wallet() {
   if (!q.data) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
   return (
     <>
-      <Card className="overflow-hidden"><div className="bg-[image:var(--grad-plum)] p-5 text-white"><p className="text-xs text-white/60">اعتبار کیف پول من</p><p className="mt-1 text-3xl font-extrabold">{toman(q.data.balance)}</p><p className="mt-1 text-xs text-white/65">در صندوق سالن به‌عنوان روش پرداخت قابل استفاده است.</p></div></Card>
+      <Card className="overflow-hidden"><div className="holo !rounded-none !border-0 p-5"><p className="text-xs text-ink2">اعتبار کیف پول من</p><p className="mt-1 text-3xl font-extrabold">{toman(q.data.balance)}</p><p className="mt-1 text-xs text-ink2">در صندوق سالن به‌عنوان روش پرداخت قابل استفاده است.</p></div></Card>
       <Card>
         <CardHead title="تاریخچه" />
         <ul className="divide-y divide-line">
