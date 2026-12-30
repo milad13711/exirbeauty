@@ -90,7 +90,7 @@ export function OnboardingWizard() {
         <button onClick={copy} className="press inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-surface px-3 py-2 text-xs font-bold text-rosedeep">{copied ? <><Check size={14} />کپی شد</> : <><Copy size={14} />کپی</>}</button>
       </div>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
-        <Button onClick={share} className="!min-h-12"><Share2 size={16} />اشتراک لینک رزرو</Button>
+        <Button onClick={share} className="!min-h-11"><Share2 size={16} />اشتراک لینک رزرو</Button>
         <Link href="/calendar" className="press inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink"><CalendarDays size={16} />رفتن به تقویم</Link>
       </div>
         </>
@@ -149,7 +149,7 @@ export function OnboardingWizard() {
         {err && <p role="alert" className="mt-4 rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
         <div className="mt-5 flex flex-col-reverse items-stretch gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <Link href="/dashboard" className="py-2 text-center text-sm text-ink3 hover:text-ink">بعداً انجام می‌دهم</Link>
-          <Button onClick={save} disabled={busy} className="!min-h-12 sm:min-w-56">{busy ? "در حال ذخیره…" : `ذخیره${rows.filter((r) => r.name.trim()).length ? ` ${fa(rows.filter((r) => r.name.trim()).length)} خدمت` : ""} و ادامه`}</Button>
+          <Button onClick={save} disabled={busy} className="!min-h-11 sm:min-w-56">{busy ? "در حال ذخیره…" : `ذخیره${rows.filter((r) => r.name.trim()).length ? ` ${fa(rows.filter((r) => r.name.trim()).length)} خدمت` : ""} و ادامه`}</Button>
         </div>
       </Card>
     </div>

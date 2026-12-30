@@ -65,7 +65,10 @@ export function ThemeApplier() {
     let url = "";
     (async () => {
       try {
-        const [i192, i512, iMask, apple] = await Promise.all([makeIcon(192, color, appName, b.logo), makeIcon(512, color, appName, b.logo), makeIcon(512, color, appName, b.logo, true), makeIcon(180, color, appName, b.logo)]);
+        const own = (f: string) => `${location.origin}${BASE}/brand/${f}`;
+        const [i192, i512, iMask, apple] = b.logo
+          ? await Promise.all([makeIcon(192, color, appName, b.logo), makeIcon(512, color, appName, b.logo), makeIcon(512, color, appName, b.logo, true), makeIcon(180, color, appName, b.logo)])
+          : [own("icon-192.png"), own("icon-512.png"), own("icon-maskable-512.png"), own("icon-192.png")];
         if (dead) return;
         const portal = scope === "portal";
         const staff = scope === "staff";

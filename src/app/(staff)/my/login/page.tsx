@@ -36,7 +36,7 @@ export default function StaffLogin() {
           {sent && <Field label="کد تأیید ۵ رقمی"><input autoFocus value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" dir="ltr" maxLength={5} style={{ textAlign: "center", letterSpacing: "0.4em" }} className={fieldCls} /></Field>}
           {sent && <p className="text-xs text-ink3">نسخه‌ی نمایشی: کد <b>{DEMO_OTP}</b></p>}
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs leading-6 text-danger">{err}</p>}
-          <Button type="submit" className="w-full !min-h-12">{sent ? "ورود" : "دریافت کد تأیید"}</Button>
+          <Button type="submit" className="w-full !min-h-11">{sent ? "ورود" : "دریافت کد تأیید"}</Button>
           <p className="text-center text-[11px] text-ink3">نسخه‌ی نمایشی: شماره‌ی مریم حسینی ۰۹۱۲۱۰۰۱۱۱۱</p>
         </form>
       </Card>

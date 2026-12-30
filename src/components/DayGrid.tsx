@@ -8,7 +8,7 @@ import { addDays, faDate, faNum, todayLocal, weekdayOf } from "@/lib/fmt";
 
 export const WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 const HOLIDAY = 6; // Friday
-export const dayCell = (on: boolean) => clsx("relative mx-auto flex aspect-square w-full max-w-12 cursor-pointer flex-col items-center justify-center rounded-full text-[14px] disabled:cursor-default disabled:opacity-30", on ? "bg-ink font-bold text-surface" : "enabled:bg-surface/70 hover:bg-surface");
+export const dayCell = (on: boolean) => clsx("relative mx-auto flex aspect-square w-full max-w-12 cursor-pointer flex-col items-center justify-center rounded-full text-[14px] disabled:cursor-default disabled:opacity-30", on ? "bg-btn font-bold text-surface" : "enabled:bg-surface/70 hover:bg-surface");
 
 export function DayGrid({ jy, jm, value, min, onPick, note, mark, label }: {
   jy: number; jm: number; value: string; min?: string; onPick: (ymd: string) => void;

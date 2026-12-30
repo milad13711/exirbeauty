@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Clock, CreditCard, Flower2, LifeBuoy, LogOut, Palette, Scissors, Store, User, UserCog, type LucideIcon } from "lucide-react";
+import { ChevronLeft, Clock, CreditCard, LifeBuoy, LogOut, Palette, Scissors, Store, User, UserCog, type LucideIcon } from "lucide-react";
 import { navGroups } from "@/components/nav";
 import { moduleForPath } from "@/lib/modules";
 import { useEntitlements } from "@/lib/entitlements";
 import { crm } from "@/lib/crmApi";
 import { actions } from "@/lib/db";
+import { BrandMark } from "@/components/BrandMark";
 
 type Row = { href: string; label: string; hint?: string; icon: LucideIcon };
 const EVERYDAY = ["calendar", "services", "staff", "customers"];
@@ -37,7 +38,7 @@ export default function MySalon() {
   return (
     <>
       <header className="mb-5 text-center">
-        <span className="orb mx-auto grid size-20 place-items-center rounded-full"><Flower2 size={30} /></span>
+        <BrandMark size={80} className="mx-auto" />
         <h1 className="mt-3 text-[22px] font-extrabold">{ent.tenant?.name ?? "سالن من"}</h1>
         <p className="mt-1 text-[12.5px] text-ink3">تنظیمات سالن شما</p>
       </header>

@@ -78,7 +78,7 @@ export function TodayCard({ today: { q, list }, limit }: { today: TodayData; lim
         <ul className="divide-y divide-line">
           {rows.map((a) => (
             <li key={a.id}><Link href="/calendar" className="press flex min-h-row items-center gap-3 py-2.5">
-              <b className="font-num w-16 shrink-0 border-l border-line py-2 pl-3 text-center text-[17px] font-light text-ink">{fmtMin(a.startMin)}</b>
+              <b className="font-num w-16 shrink-0 border-l border-line py-2 pl-3 text-center text-[17px] font-bold text-ink">{fmtMin(a.startMin)}</b>
               <Avatar name={a.customerName ?? "مشتری"} />
               <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">{a.customerName}</b><span className="block truncate text-[12.5px] text-ink3">{a.serviceName}</span></span>
               {a.status !== "CONFIRMED" && <Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge>}

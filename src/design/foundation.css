@@ -10,10 +10,11 @@
   --surface-2: #f4f5f6;
   --line: #e4e5e8;
   --ink: #151515;
+  --btn: #101d43;      /* the logo's navy: buttons, chosen items */
   --ink-2: #4e4e54;
   --ink-3: #686870;
-  --rose: #151515;
-  --rose-deep: #000000;
+  --rose: #101d43;
+  --rose-deep: #0a1539;
   --rose-soft: #f0ebf6;
   --petal: #eadcf3;
   --gold: #57575e;
@@ -26,9 +27,9 @@
   --danger-soft: #fbe3e0;
   --sky: #4a7fb0;
   --sky-soft: #e1edf8;
-  --plum: #151515;
-  --grad-rose: linear-gradient(180deg, #232326, #111113);
-  --grad-plum: linear-gradient(160deg, #2a2a2e, #111113);
+  --plum: #101d43;
+  --grad-rose: linear-gradient(180deg, #1b2a58, #101d43);
+  --grad-plum: linear-gradient(160deg, #1f2e5e, #0a1539);
   --grad-gold: linear-gradient(135deg, #d9b56f 0%, #b98d3f 100%);
   --shadow-card: 0 24px 48px -34px rgba(21, 21, 30, 0.28);
   --shadow-pop: 0 30px 60px -18px rgba(21, 21, 30, 0.3);
@@ -43,8 +44,8 @@
   --r-sheet: 32px;     /* dialogs and bottom sheets */
 
   /* ── size: how tall things you press are ── */
-  --control-h: 3.25rem;     /* buttons, fields (finger-sized on phones) */
-  --control-h-sm: 2.5rem;  /* compact buttons, secondary actions */
+  --control-h: 2.75rem;     /* buttons, fields (finger-sized on phones) */
+  --control-h-sm: 2.25rem; /* compact buttons, secondary actions */
   --field-font: 1rem;       /* 16px on phones, otherwise iPhone zooms into the field */
   --row-h: 4.25rem;            /* one row of a list */
 
@@ -61,7 +62,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #16101a; --surface: #201822; --surface-2: #2a2130; --line: #3a2f41;
-  --ink: #f6eef2; --ink-2: #c9bcc4; --ink-3: #8f8290;
+  --ink: #f6eef2; --btn: #e4e8f7; --ink-2: #c9bcc4; --ink-3: #8f8290;
   --rose: #d8688c; --petal: #4a3540; --rose-deep: #f0a4bd; --rose-soft: #3a2230;
   --gold: #d9b56f; --gold-soft: #3a3020;
   --sage: #6bbf9c; --sage-soft: #1f3329;
@@ -103,15 +104,16 @@
   --radius-control: var(--r-control);
   --radius-card: var(--r-card);
   --radius-sheet: var(--r-sheet);
+  --color-btn: var(--btn);
   --spacing-control: var(--control-h);
   --spacing-control-sm: var(--control-h-sm);
   --spacing-row: var(--row-h);
-  --font-sans: "Vazirmatn Variable", system-ui, sans-serif;
+  --font-sans: "Exir Digits", "Vazirmatn Variable", system-ui, sans-serif;
 }
 
 /* ── desktop: a mouse needs less room than a finger ── */
 @media (min-width: 64rem) {
-  :root { --control-h: 2.875rem; --control-h-sm: 2.25rem; --field-font: 0.875rem; --row-h: 3.5rem; --gap-form: 1rem; }
+  :root { --control-h: 2.5rem; --control-h-sm: 2rem; --field-font: 0.875rem; --row-h: 3.5rem; --gap-form: 1rem; }
 }
 
 /* ── form layout: one column on phones and small dialogs, two or three where there is room ── */
@@ -200,13 +202,13 @@ body::before {
 .orb { background: var(--orb); color: #151515; }
 
 /* buttons */
-.btn-primary { background: var(--ink); color: var(--surface); box-shadow: 0 16px 28px -18px rgba(10, 10, 16, 0.7); transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; }
+.btn-primary { background: var(--btn); color: var(--surface); box-shadow: 0 12px 22px -16px rgba(16, 29, 67, 0.75); transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; }
 .btn-primary:hover:not(:disabled) { opacity: 0.86; transform: translateY(-1px); }
 .btn-glass { background: var(--glass-card); border: 1px solid var(--glass-edge); color: var(--ink); box-shadow: var(--shadow-card); }
 .icon-btn { background: var(--glass-card); border: 1px solid var(--glass-edge); box-shadow: var(--shadow-card); }
 
-/* menus: the chosen item is solid black */
-.nav-on { background: var(--ink); color: var(--surface); font-weight: 700; }
+/* menus: the chosen item is solid navy */
+.nav-on { background: var(--btn); color: var(--surface); font-weight: 700; }
 .side { background: color-mix(in srgb, var(--glass-card) 70%, transparent); border-color: var(--glass-edge) !important; }
 
 /* floating bar at the bottom of phones; the current page sits on the orb */
@@ -220,12 +222,12 @@ body::before {
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select { border-radius: 999px; }
 textarea { border-radius: 22px; }
 input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--holo-a) 65%, transparent); }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--btn); }
 ::selection { background: var(--petal); color: #151515; }
 
 /* headings and numbers */
 thead, thead th { background: transparent; color: var(--ink-3); }
-.numeral { font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1; }
+.numeral { font-weight: 800; color: var(--btn); line-height: 1.15; }
 header.glass { background: color-mix(in srgb, var(--bg) 70%, transparent); border-color: transparent !important; }
 
 /* ── icons: one family everywhere — thin, round, open. Change the weight here. ── */
@@ -233,3 +235,11 @@ header.glass { background: color-mix(in srgb, var(--bg) 70%, transparent); borde
 
 /* dark: the wash inside cards is only a tint, or light text disappears on it */
 :root[data-theme="dark"] .holo { background: radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--holo-a) 24%, transparent), transparent 70%), radial-gradient(80% 90% at 100% 80%, color-mix(in srgb, var(--holo-b) 18%, transparent), transparent 70%), var(--glass-card); }
+
+/* ── platform logo: dark ink on light pages, light ink on dark ones ── */
+.logo-on-dark { display: none; }
+:root[data-theme="dark"] .logo-on-light { display: none; }
+:root[data-theme="dark"] .logo-on-dark { display: block; }
+
+/* ── digits: every 0-9 is drawn in its Persian shape, also inside inputs; the stored value stays as typed ── */
+@font-face { font-family: "Exir Digits"; src: url("./fonts/exir-digits.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; unicode-range: U+0030-0039; }

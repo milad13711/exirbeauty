@@ -67,7 +67,7 @@ export default function Checkout() {
           <div className="flex justify-between"><span className="text-ink2">جمع کالاها</span><span>{toman(sub)}</span></div>
           <div className="flex justify-between"><span className="text-ink2">هزینه ارسال</span><span>{ship ? toman(ship) : "رایگان"}</span></div>
           <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold"><span>قابل پرداخت</span><span className="text-rosedeep">{toman(sub + ship)}</span></div>
-          <button form="co" type="submit" disabled={busy} className="press min-h-12 w-full cursor-pointer rounded-[16px] bg-[image:var(--grad-rose)] text-sm font-extrabold text-white shadow-[0_10px_22px_-10px_rgba(156,53,88,.7)] disabled:opacity-60">{busy ? "در حال انتقال به درگاه…" : "پرداخت آنلاین"}</button>
+          <button form="co" type="submit" disabled={busy} className="press min-h-11 w-full cursor-pointer rounded-[16px] bg-[image:var(--grad-rose)] text-sm font-extrabold text-white shadow-[0_10px_22px_-10px_rgba(156,53,88,.7)] disabled:opacity-60">{busy ? "در حال انتقال به درگاه…" : "پرداخت آنلاین"}</button>
         </aside>
       </div>
     </>

@@ -33,7 +33,7 @@ export default function AdminLogin() {
           <Field label="ایمیل"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoComplete="username" /></Field>
           <Field label="رمز عبور"><input value={pass} onChange={(e) => setPass(e.target.value)} type="password" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoComplete="current-password" /></Field>
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-          <Button type="submit" disabled={busy} className="w-full !min-h-12">{busy ? "لطفاً صبر کنید…" : "ورود"}</Button>
+          <Button type="submit" disabled={busy} className="w-full !min-h-11">{busy ? "لطفاً صبر کنید…" : "ورود"}</Button>
         </form>
       </Card>
     </>

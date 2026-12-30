@@ -49,7 +49,7 @@ function LoginForm() {
             </>
           )}
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-          <Button type="submit" disabled={busy} className="w-full !min-h-12">{busy ? "لطفاً صبر کنید…" : sent ? "ورود" : "دریافت کد تأیید"}</Button>
+          <Button type="submit" disabled={busy} className="w-full !min-h-11">{busy ? "لطفاً صبر کنید…" : sent ? "ورود" : "دریافت کد تأیید"}</Button>
           <p className="text-center text-sm text-ink2">سالن جدید هستید؟ <Link href="/signup" className="font-bold text-rose">ثبت‌نام رایگان</Link></p>
         </form>
     </Card>

@@ -26,7 +26,7 @@ export default function Rewards() {
         <div className="holo !rounded-none !border-0 p-5">
           <div className="flex items-center justify-between"><p className="text-xs text-ink2">امتیاز من</p><Badge tone={tierTone[c.tier] ?? "neutral"}><Crown size={11} />{c.tier}</Badge></div>
           <p className="mt-1 text-4xl font-extrabold">{faNum(c.points)}</p>
-          {nt ? <><div className="mt-3 h-2 rounded-full bg-ink/10"><div className="h-2 rounded-full bg-ink" style={{ width: `${Math.min(100, Math.round((c.lifetime / nt.from) * 100))}%` }} /></div><p className="mt-1.5 text-xs text-ink2">{faNum(nt.from - c.lifetime)} امتیاز تا سطح {nt.name}</p></> : <p className="mt-2 text-xs text-ink2">شما در بالاترین سطح هستید 🎉</p>}
+          {nt ? <><div className="mt-3 h-2 rounded-full bg-ink/10"><div className="h-2 rounded-full bg-btn" style={{ width: `${Math.min(100, Math.round((c.lifetime / nt.from) * 100))}%` }} /></div><p className="mt-1.5 text-xs text-ink2">{faNum(nt.from - c.lifetime)} امتیاز تا سطح {nt.name}</p></> : <p className="mt-2 text-xs text-ink2">شما در بالاترین سطح هستید 🎉</p>}
         </div>
         <div className="space-y-1 p-4 text-sm"><p className="text-xs font-bold text-ink3">مزایای سطح {c.tier}</p><p>{tier?.perks}</p>{tier && tier.off > 0 && <p className="text-sage">{faNum(tier.off)}٪ تخفیف روی خدمات</p>}</div>
       </Card>

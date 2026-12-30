@@ -36,7 +36,7 @@ export default function Store() {
           <p className="inline-block rounded-full bg-surface px-3 py-1 text-[11px] font-bold tracking-wide text-ink">توصیه‌ی متخصص‌های سالن</p>
           <h1 className="mt-3 text-[26px] font-extrabold leading-[1.6] md:text-4xl">مراقبتِ بعد از سالن،<br />در خانه‌ی شما</h1>
           <p className="mt-2 max-w-md text-[13px] leading-7 text-ink2">همان محصولاتی که آرایشگر شما برای حفظ نتیجه‌ی رنگ، کراتین و پوست پیشنهاد می‌دهد.</p>
-          <a href="#products" className="press mt-5 inline-flex min-h-12 items-center rounded-full btn-primary px-7 text-sm font-extrabold">دیدن محصولات</a>
+          <a href="#products" className="press mt-5 inline-flex min-h-11 items-center rounded-full btn-primary px-7 text-sm font-extrabold">دیدن محصولات</a>
         </div>
       </section>
 

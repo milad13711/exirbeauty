@@ -7,7 +7,7 @@ import { prisma } from "@/server/db";
 import { SESSION_COOKIE, panelFor, roleFromToken } from "@/lib/sessionRole";
 import { FAQ } from "@/components/landing/content";
 import { vatPercent } from "@/server/platform/payments/vat";
-import { Lotus } from "@/design/decor";
+import { Logo } from "@/design/Logo";
 import { HomeIcon } from "@/design/icons";
 
 export const dynamic = "force-dynamic";
@@ -54,8 +54,8 @@ async function catalog() {
   }
 }
 
-const cta = "press btn-primary inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-8 text-[15px] font-bold";
-const glassBtn = "press btn-glass inline-flex min-h-13 items-center justify-center rounded-full px-7 text-[14.5px] font-medium";
+const cta = "press btn-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-bold";
+const glassBtn = "press btn-glass inline-flex min-h-11 items-center justify-center rounded-full px-6 text-[14.5px] font-medium";
 const CRAFTS = ["همه", "رنگ و مو", "ناخن", "پوست", "مژه و ابرو", "میکاپ"];
 // Small drawings of the app's screens, filled with made-up data (see components/live/Home.tsx).
 const TODAY = [["۱۰:۰۰", "خانم رضایی", "پاکسازی پوست"], ["۱۲:۳۰", "خانم محمدی", "رنگ مو"], ["۱۵:۰۰", "خانم کریمی", "کاشت ناخن"]];
@@ -66,7 +66,7 @@ function Rows({ rows }: { rows: string[][] }) {
     <ul className="divide-y divide-line">
       {rows.map(([t, n, sv]) => (
         <li key={t} className="flex items-center gap-2 py-1.5">
-          <b className="w-10 border-l border-line pl-1.5 text-center text-[11px] font-light">{t}</b>
+          <b className="w-10 border-l border-line pl-1.5 text-center text-[11px] font-bold">{t}</b>
           <span className="orb grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-bold">{n.split(" ")[1][0]}</span>
           <span className="min-w-0 flex-1 text-[10px] leading-4"><b className="block truncate">{n}</b><span className="block text-[9px] text-ink3">{sv}</span></span>
           <ChevronLeft size={11} className="text-ink3" />
@@ -85,12 +85,12 @@ function Hero() {
         <p className="text-[15px] leading-7"><b className="font-extrabold">تقویـــم</b> <span className="font-light">نوبت</span></p>
         <div className="glass-panel mt-2 grid grid-cols-7 gap-y-1 !rounded-2xl p-1.5 text-center text-[8px]">
           {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((d) => <span key={d} className="text-ink3">{d}</span>)}
-          {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <span key={d} className={clsx("mx-auto grid size-5 place-items-center rounded-full", d === 9 ? "bg-ink text-surface" : d === 12 ? "orb" : FREE_DAYS.includes(d) && "bg-surface")}>{fa(d)}</span>)}
+          {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <span key={d} className={clsx("mx-auto grid size-5 place-items-center rounded-full", d === 9 ? "bg-btn text-surface" : d === 12 ? "orb" : FREE_DAYS.includes(d) && "bg-surface")}>{fa(d)}</span>)}
         </div>
         <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[10px]">
-          <span className="rounded-full bg-ink py-2 text-surface">۱۰:۳۰</span><span className="glass-panel !rounded-full py-2">۱۲:۰۰</span>
+          <span className="rounded-full bg-btn py-2 text-surface">۱۰:۳۰</span><span className="glass-panel !rounded-full py-2">۱۲:۰۰</span>
         </div>
-        <p className="mt-3 rounded-full bg-ink py-2.5 text-center text-[10.5px] font-bold text-surface">ثبت نوبـــت</p>
+        <p className="mt-3 rounded-full bg-btn py-2.5 text-center text-[10.5px] font-bold text-surface">ثبت نوبـــت</p>
       </div>
       <div className={clsx(phone, "absolute right-1 top-0 w-60 px-3 pb-3 pt-4")}>
         <div className="flex items-center justify-between">
@@ -101,7 +101,7 @@ function Hero() {
         <p className="text-[18px] leading-7"><span className="font-light">امروزِ سالن</span><br /><b className="font-extrabold">در یک نگـــاه</b></p>
         <div className="holo mt-2 !rounded-[22px] p-3">
           <span className="flex items-end gap-1.5"><b className="numeral text-[40px]">۳</b><span className="pb-1 text-[10px] text-ink2">نوبت امروز</span></span>
-          <span className="mt-2 block rounded-full bg-ink py-2 text-center text-[10.5px] font-bold text-surface">+ نوبت جدید</span>
+          <span className="mt-2 block rounded-full bg-btn py-2 text-center text-[10.5px] font-bold text-surface">+ نوبت جدید</span>
         </div>
         <div className="glass-panel mt-2 !rounded-[20px] px-2.5 py-1">
           <Rows rows={TODAY} />
@@ -133,14 +133,11 @@ export default async function Landing() {
   return (
     <div className="min-h-dvh overflow-x-clip">
       <header className="mx-auto flex h-20 max-w-5xl items-center gap-2 px-4">
-        <Link href="/" className="flex items-center gap-2.5 text-[17px] font-extrabold">
-          <span className="orb grid size-11 place-items-center rounded-full"><Lotus size={26} /></span>
-          <span className="leading-5">اکسیر بیوتی<span dir="ltr" className="block text-[10px] font-light tracking-[.2em] text-ink3">Exir Beauty</span></span>
-        </Link>
+        <Link href="/" aria-label="اکسیر بیوتی" className="shrink-0"><span className="hidden sm:block"><Logo height={34} /></span><span className="block sm:hidden"><Logo variant="mark" height={40} /></span></Link>
         <nav className="glass-panel mx-auto hidden gap-1 !rounded-full p-1.5 text-[13.5px] md:flex">
           {[["#features", "امکانات"], ["#pricing", "تعرفه‌ها"], ["#faq", "پرسش‌ها"]].map(([h, l]) => <a key={h} href={h} className="rounded-full px-4 py-2 hover:bg-surface">{l}</a>)}
         </nav>
-        <Link href={panel ?? "/login"} className="press btn-primary mr-auto inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[13px] font-bold md:mr-0"><UserRound size={16} />ورود به پنل</Link>
+        <Link href={panel ?? "/login"} className="press btn-primary mr-auto inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[13px] font-bold md:mr-0"><UserRound size={16} />ورود به پنل</Link>
       </header>
 
       <main className="mx-auto max-w-5xl px-4">
@@ -153,7 +150,7 @@ export default async function Landing() {
             </h1>
             <p className="mx-auto mt-3 max-w-md text-[15px] leading-8 text-ink2 lg:mx-0">نوبت‌ها را مدیریت کنید، مشتری‌ها را به خاطر بسپارید و کارتان را حرفه‌ای‌تر پیش ببرید.</p>
             <ul aria-label="مناسب برای" className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {CRAFTS.map((c, i) => <li key={c} className={clsx("rounded-full px-4 py-2 text-[12.5px]", i === 0 ? "bg-ink text-surface" : "btn-glass")}>{c}</li>)}
+              {CRAFTS.map((c, i) => <li key={c} className={clsx("rounded-full px-4 py-2 text-[12.5px]", i === 0 ? "bg-btn text-surface" : "btn-glass")}>{c}</li>)}
             </ul>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link href={start} className={cta}>{startLabel}<ChevronLeft size={17} /></Link>
@@ -196,7 +193,7 @@ export default async function Landing() {
                 <path d="M200 40C175 36 160 30 135 31S100 34 75 16 30 16 0 7" fill="none" stroke="var(--ink)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
-            <div className="relative -mt-1 mr-3 flex w-4/5 items-center gap-3 rounded-full bg-ink p-2.5 pr-5 text-surface shadow-[var(--shadow-pop)]">
+            <div className="relative -mt-1 mr-3 flex w-4/5 items-center gap-3 rounded-full bg-btn p-2.5 pr-5 text-surface shadow-[var(--shadow-pop)]">
               <span className="min-w-0 flex-1 text-[12.5px] font-bold">باشگاه مشتریان<small className="block text-[10px] font-light opacity-70">امتیاز و جایزه</small></span>
               <span className="orb grid size-11 place-items-center rounded-full"><Gift size={20} /></span>
             </div>
@@ -210,7 +207,7 @@ export default async function Landing() {
             <ol className="mt-5 space-y-4">
               {STEPS.map(([t, d], i) => (
                 <li key={t} className="flex items-center gap-3">
-                  <b className={clsx(circle, "size-11 shrink-0 text-[16px] font-light")}>{fa(i + 1)}</b>
+                  <b className={clsx(circle, "size-11 shrink-0 text-[16px] font-extrabold")}>{fa(i + 1)}</b>
                   <span><b className="block text-[14.5px]">{t}</b><span className="text-[13px] text-ink2">{d}</span></span>
                 </li>
               ))}
@@ -240,15 +237,15 @@ export default async function Landing() {
                 const extra = p.modules.filter((m) => !prev || !prev.modules.includes(m)).map((m) => names.get(m)).filter((n): n is string => !!n);
                 const free = p.price === 0;
                 return (
-                  <div key={p.code} className={clsx("flex flex-col p-6", free ? "rounded-[28px] bg-ink text-surface shadow-[var(--shadow-pop)]" : "glass-panel")}>
+                  <div key={p.code} className={clsx("flex flex-col p-6", free ? "rounded-[28px] bg-btn text-surface shadow-[var(--shadow-pop)]" : "glass-panel")}>
                     <b className="text-[17px]">{p.title}</b>
-                    <p className="numeral mt-4 text-[34px]">{free ? "رایگان" : fa(p.price)}</p>
+                    <p className={clsx("numeral mt-4 text-[34px]", free && "!text-surface")}>{free ? "رایگان" : fa(p.price)}</p>
                     <p className="mt-2 text-[12px] opacity-65">{free ? "برای همیشه" : "تومان در ماه"} · {fa(p.staff)} کاربر</p>
                     <ul className="mt-4 flex-1 space-y-2 border-t border-current/10 pt-4 text-[13px]">
                       {prev && <li className="font-bold">همه‌ی امکانات {prev.title}، و:</li>}
                       {extra.map((n) => <li key={n} className="flex items-start gap-2 opacity-80"><Check size={15} className="mt-0.5 shrink-0" />{n}</li>)}
                     </ul>
-                    <Link href={start} className={clsx("press mt-5 inline-flex min-h-12 items-center justify-center rounded-full text-[13.5px] font-bold", free ? "bg-surface text-ink" : "btn-primary")}>{startLabel}</Link>
+                    <Link href={start} className={clsx("press mt-5 inline-flex min-h-11 items-center justify-center rounded-full text-[13.5px] font-bold", free ? "bg-surface text-ink" : "btn-primary")}>{startLabel}</Link>
                   </div>
                 );
               })}
@@ -279,6 +276,7 @@ export default async function Landing() {
       </main>
 
       <footer className="px-4 py-8 text-center text-[12.5px] text-ink3">
+        <Logo height={40} className="mx-auto mb-4" />
         <p>دنبال سالن هستید؟ <Link href="/finder" className="font-bold text-ink">سالن‌یاب</Link> · خرید محصول: <Link href="/store" className="font-bold text-ink">فروشگاه</Link></p>
         <p className="mt-3">© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکسیر بیوتی</p>
       </footer>

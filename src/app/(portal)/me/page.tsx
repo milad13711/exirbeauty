@@ -41,7 +41,7 @@ export default function MeHome() {
           <div className="holo !rounded-none !border-0 p-5">
             <div className="flex items-center justify-between"><p className="text-xs text-ink2">مزایای من در این سالن</p><Badge tone={tierTone[c.tier] ?? "neutral"}>{c.tier}</Badge></div>
             <p className="mt-1 text-3xl font-extrabold">{faNum(c.points)} <span className="text-sm font-medium text-ink2">امتیاز</span></p>
-            <div className="mt-3 h-2 rounded-full bg-ink/10"><div className="h-2 rounded-full bg-ink" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-3 h-2 rounded-full bg-ink/10"><div className="h-2 rounded-full bg-btn" style={{ width: `${pct}%` }} /></div>
             <p className="mt-1.5 text-xs text-ink2">{c.next.left > 0 ? `${faNum(c.next.left)} امتیاز تا ${c.next.label}` : c.next.label}</p>
           </div>
           <Link href="/me/rewards" className="block p-3 text-center text-[13px] font-semibold text-rose">دیدن جایزه‌ها ←</Link>

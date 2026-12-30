@@ -47,7 +47,7 @@ export default function MyWallet() {
           <Field label="توضیح (اختیاری)"><input value={text} onChange={(e) => setText(e.target.value)} placeholder="مثلاً واریز به کارت" className={fieldCls} /></Field>
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs leading-6 text-danger">{err}</p>}
           {ok && <p className="flex items-center gap-1.5 rounded-xl bg-sagesoft p-2.5 text-xs font-bold text-sage"><Check size={14} />درخواست برای مدیر سالن ارسال شد.</p>}
-          <Button type="submit" className="w-full !min-h-12" disabled={w.available <= 0}>ثبت درخواست تسویه</Button>
+          <Button type="submit" className="w-full !min-h-11" disabled={w.available <= 0}>ثبت درخواست تسویه</Button>
         </form>
       </Card>
 

@@ -1,8 +1,8 @@
 "use client";
 import { ThemeApplier } from "./ThemeApplier";
-import { Flower2 } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { AppIcon } from "@/design/Logo";
 
 const subscribe = () => () => {};
 /**
@@ -15,7 +15,7 @@ export function DBGate({ children }: { children: ReactNode }) {
   if (usePathname() === "/") return <>{children}</>;
   return ready ? <><ThemeApplier />{children}</> : <div className="grid min-h-dvh place-items-center" aria-busy="true">
       <div className="flex flex-col items-center gap-3">
-        <span className="grid size-16 animate-[pulse-soft_1.6s_ease-in-out_infinite] place-items-center rounded-card bg-[image:var(--grad-rose)] text-white shadow-[0_16px_34px_-12px_rgba(156,53,88,.65)]"><Flower2 size={30} /></span>
+        <AppIcon size={72} className="animate-[pulse-soft_1.6s_ease-in-out_infinite]" />
         <p className="text-[15px] font-extrabold text-ink">اکسیر بیوتی</p>
       </div>
     </div>;
