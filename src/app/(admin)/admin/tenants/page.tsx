@@ -1,48 +1,51 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
-import clsx from "clsx";
-import { Badge, Button, Card, PageTitle, Stat } from "@/components/ui";
-import { tenantTone } from "@/lib/tones";
-import { DataList } from "@/components/DataList";
-import { useDB, type TStatus } from "@/lib/db";
-import { ops } from "@/lib/ops";
-import { plans } from "@/lib/mock4";
-import { fa, short, toman } from "@/lib/fa";
+import { Card, PageTitle, fieldCls } from "@/components/ui";
+import { Spinner } from "@/components/live/ui";
+import { errorText } from "@/lib/api";
+import { crm } from "@/lib/crmApi";
+import { useQuery } from "@/lib/useQuery";
+import { digits } from "@/lib/validate";
 
-const filters = ["همه", "فعال", "آزمایشی", "منقضی‌شده", "تعلیق"] as const;
-const planName = (id: string) => plans.find((p) => p.id === id)?.name ?? id;
+export default function AdminTenants() {
+  const q = useQuery(() => crm.adminTenants(), []);
+  const plans = useQuery(() => crm.plans(), []);
+  const [find, setFind] = useState("");
+  const [err, setErr] = useState("");
 
-export default function Tenants() {
-  const db = useDB();
-  const [f, setF] = useState<(typeof filters)[number]>("همه");
-  const list = db.tenants.filter((t) => f === "همه" || t.status === f);
-  const mrr = db.tenants.filter((t) => t.status === "فعال").reduce((a, t) => a + (plans.find((p) => p.id === t.plan)?.price ?? 0), 0);
-  const setStatus = (id: string, status: TStatus) => { const t = db.tenants.find((x) => x.id === id); if (t) ops.saveTenant({ ...t, status }); };
+  async function setPlan(id: string, name: string, code: string, title: string) {
+    if (!window.confirm(`پلن «${name}» به «${title}» تغییر کند؟`)) return;
+    setErr("");
+    try { await crm.setTenantPlan(id, code); await q.reload(); } catch (e) { setErr(errorText(e)); }
+  }
 
+  if (q.error) return <p role="alert" className="text-sm text-danger">{errorText(q.error)}</p>;
+  if (!q.data) return <Spinner />;
+  const needle = digits(find).trim();
+  const rows = q.data.filter((t) => !needle || [t.name, t.city, t.owner?.name, t.owner?.phone].some((v) => v?.includes(needle)));
   return (
     <>
-      <PageTitle title="تننت‌ها (سالن‌های مشتری CRM)" sub="سالن‌هایی که اشتراک اکسیر بیوتی را خریده‌اند؛ روی نام هر سالن بزنید تا جزئیات را ببینید" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="کل تننت‌ها" value={fa(db.tenants.length)} tone="rose" />
-        <Stat label="فعال" value={fa(db.tenants.filter((t) => t.status === "فعال").length)} tone="sage" />
-        <Stat label="آزمایشی / منقضی" value={`${fa(db.tenants.filter((t) => t.status === "آزمایشی").length)} / ${fa(db.tenants.filter((t) => t.status === "منقضی‌شده").length)}`} tone="amber" />
-        <Stat label="درآمد ماهانه (MRR)" value={short(mrr)} tone="gold" />
-      </div>
-      <div className="my-5 flex flex-wrap gap-2" role="tablist">
-        {filters.map((x) => <button key={x} role="tab" aria-selected={f === x} onClick={() => setF(x)} className={clsx("cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-semibold", f === x ? "border-transparent bg-[image:var(--grad-rose)] text-white shadow-[0_8px_18px_-10px_rgba(156,53,88,.7)]" : "border-line bg-surface text-ink2")}>{x}</button>)}
-      </div>
+      <PageTitle title="سالن‌ها" sub="سالن‌های ثبت‌نام‌شده و پلن هر کدام" />
+      <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="جستجوی نام، شهر یا موبایل" className={`${fieldCls} mb-3 max-w-md`} />
+      {err && <p role="alert" className="mb-3 rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
       <Card>
-        <DataList rows={list} id={(t) => t.id} cols={[
-          { h: "سالن", title: true, cell: (t) => <Link href={`/admin/tenants/${t.id}`} className="text-rosedeep hover:underline">{t.name} <span className="text-xs font-normal text-ink3">· {t.city} · {t.owner}</span></Link> },
-          { h: "تلفن", cell: (t) => <bdi dir="ltr" className="text-xs">{t.phone}</bdi> },
-          { h: "پلن", cell: (t) => <Badge tone="rose">{planName(t.plan)}</Badge> },
-          { h: "وضعیت", cell: (t) => <Badge tone={tenantTone[t.status]}>{t.status}</Badge> },
-          { h: "پایان اشتراک", cell: (t) => t.expiry },
-          { h: "کاربران / مشتریان", cell: (t) => `${fa(t.users)} / ${fa(t.customers)}` },
-          { h: "کیف پول", cell: (t) => toman(t.wallet) },
-          { h: "اقدام", cell: (t) => <span className="flex flex-wrap gap-1.5">{t.status !== "فعال" && <Button variant="soft" onClick={() => setStatus(t.id, "فعال")}>فعال‌سازی</Button>}{t.status === "فعال" && <Button variant="ghost" onClick={() => setStatus(t.id, "تعلیق")}>تعلیق</Button>}</span> },
-        ]} />
+        {rows.length === 0 ? <p className="p-5 text-sm text-ink3">{q.data.length ? "چیزی پیدا نشد." : "هنوز سالنی ثبت‌نام نکرده است."}</p> : (
+          <ul className="divide-y divide-line">
+            {rows.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                <div className="min-w-0 flex-1 basis-52">
+                  <b className="block truncate text-sm">{t.name}</b>
+                  <p className="text-xs text-ink3">{t.owner?.name ?? "بدون مالک"} · <bdi dir="ltr">{t.owner?.phone ?? "—"}</bdi>{t.city ? ` · ${t.city}` : ""}</p>
+                </div>
+                <span className="text-xs text-ink3">{new Date(t.createdAt).toLocaleDateString("fa-IR")}</span>
+                <select aria-label={`پلن ${t.name}`} value={t.plan?.code ?? ""} onChange={(e) => { const p = plans.data?.find((x) => x.code === e.target.value); if (p) void setPlan(t.id, t.name, p.code, p.title); }} className={`${fieldCls} !w-36`}>
+                  {!t.plan && <option value="">—</option>}
+                  {plans.data?.map((p) => <option key={p.code} value={p.code}>{p.title}</option>)}
+                </select>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
     </>
   );

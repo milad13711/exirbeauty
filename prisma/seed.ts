@@ -19,7 +19,7 @@ async function main() {
     if (password.length < 10) throw new Error("SEED_ADMIN_PASSWORD must be at least 10 characters");
     await prisma.user.upsert({
       where: { email: email.toLowerCase() },
-      create: { email: email.toLowerCase(), name: "ادمین اکسیر", role: "SUPER_ADMIN", passwordHash: await hashPassword(password) },
+      create: { email: email.toLowerCase(), name: "ادمین اکسیر", role: "SUPER_ADMIN", passwordHash: await hashPassword(password), phone: process.env.SEED_ADMIN_PHONE || null }, // admin sign-in needs a phone for its code
       update: {},
     });
     console.log("super admin ready:", email);

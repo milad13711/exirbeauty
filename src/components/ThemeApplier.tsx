@@ -73,9 +73,10 @@ export function ThemeApplier() {
         const portal = scope === "portal";
         const staff = scope === "staff";
         const origin = location.origin + BASE;
-        const nm = portal ? name : appName;
+        // The installed app carries the product name; only the customer portal is branded as the salon.
+        const APP = "EX Beauty";
         const manifest = {
-          name: portal ? `${name} — پنل مشتری` : staff ? `${name} — پرسنل` : `${appName} — مدیریت سالن`, short_name: portal ? name : staff ? `${name} · پرسنل` : appName, lang: "fa", dir: "rtl",
+          name: portal ? `${name} — پنل مشتری` : APP, short_name: portal ? name : APP, lang: "fa", dir: "rtl",
           start_url: `${origin}${portal ? "/me" : staff ? "/my" : "/dashboard"}`, scope: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, id: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`,
           display: "standalone", orientation: "portrait", background_color: "#ffffff", theme_color: color,
           icons: [{ src: i192, sizes: "192x192", type: "image/png" }, { src: i512, sizes: "512x512", type: "image/png" }, { src: iMask, sizes: "512x512", type: "image/png", purpose: "maskable" }],
@@ -86,7 +87,7 @@ export function ThemeApplier() {
         setLink("icon", i192, { sizes: "192x192", type: "image/png" });
         setMeta("apple-mobile-web-app-capable", "yes");
         setMeta("mobile-web-app-capable", "yes");
-        setMeta("apple-mobile-web-app-title", nm);
+        setMeta("apple-mobile-web-app-title", portal ? name : APP);
         setMeta("apple-mobile-web-app-status-bar-style", "default");
       } catch { /* نصب اپ اختیاری است */ }
     })();

@@ -50,7 +50,8 @@ export async function checkCode(key: string, code: string, consume = true): Prom
  */
 export async function requestOtp(phone: string): Promise<{ expiresIn: number }> {
   const user = await prisma.user.findUnique({ where: { phone } });
-  if (user?.active) {
+  // Admins can't sign in by phone alone (they need the password too), so here they look like an unknown number.
+  if (user?.active && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
     const code = await createCode(phone);
     try {
       await smsGateway().send(phone, `کد ورود اکسیر: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
@@ -70,7 +71,7 @@ export async function requestOtp(phone: string): Promise<{ expiresIn: number }> 
 export async function verifyOtp(phone: string, code: string) {
   await checkCode(phone, code);
   const user = await prisma.user.findUnique({ where: { phone } });
-  if (!user || !user.active) throw unauthorized("کد نامعتبر یا منقضی شده است");
+  if (!user || !user.active || user.role === "ADMIN" || user.role === "SUPER_ADMIN") throw unauthorized("کد نامعتبر یا منقضی شده است");
   return user;
 }
 
@@ -85,4 +86,17 @@ export async function requestSignupOtp(phone: string): Promise<{ expiresIn: numb
     throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
   }
   return { expiresIn: TTL_MS / 1000 };
+}
+
+/** Admin codes live under their own key, so a salon-login code can never open the admin panel. */
+export const adminKey = (phone: string) => `admin:${phone}`;
+
+export async function sendAdminCode(phone: string): Promise<void> {
+  const code = await createCode(adminKey(phone));
+  try {
+    await smsGateway().send(phone, `کد ورود مدیر اکسیر: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
+  } catch (e) {
+    console.error("[otp] sms failed", e);
+    throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
+  }
 }

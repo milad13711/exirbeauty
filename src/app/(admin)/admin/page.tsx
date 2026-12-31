@@ -1,45 +1,39 @@
 "use client";
 import Link from "next/link";
-import { ArrowLeft, Coins, Receipt, ShoppingBag, Users } from "lucide-react";
-import { Badge, Card, CardHead, PageTitle, Stat } from "@/components/ui";
-import { CRM_PLAN, salons } from "@/lib/mock3";
-import { useDB } from "@/lib/db";
-import { fa, short } from "@/lib/fa";
+import { useState } from "react";
+import { Building2, CalendarPlus, Crown, Sparkles } from "lucide-react";
+import { Card, CardHead, PageTitle, Stat } from "@/components/ui";
+import { Spinner } from "@/components/live/ui";
+import { errorText } from "@/lib/api";
+import { crm } from "@/lib/crmApi";
+import { useQuery } from "@/lib/useQuery";
+import { fa } from "@/lib/fa";
 
 export default function AdminHome() {
-  const db = useDB();
-  const ready = db.orders.filter((o) => o.cs === "آماده شارژ");
-  const readySum = ready.reduce((a, o) => a + o.comm, 0);
-  const ranked = [...salons].sort((a, b) => b.sales - a.sales);
+  const q = useQuery(() => crm.adminTenants(), []);
+  const [weekAgo] = useState(() => Date.now() - 7 * 86_400_000);
+  if (q.error) return <p role="alert" className="text-sm text-danger">{errorText(q.error)}</p>;
+  if (!q.data) return <Spinner />;
+  const rows = q.data;
+  const paid = rows.filter((t) => t.plan && t.plan.code !== "free").length;
   return (
     <>
-      <PageTitle title="نمای کلی فروشگاه" sub="فروش محصولات از طریق سالن‌های معرف و پورسانت آن‌ها" />
+      <PageTitle title="نمای کلی" sub="سالن‌های ثبت‌نام‌شده در اکسیر بیوتی" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="فروش ماه" value={short(134_600_000)} tone="rose" icon={<ShoppingBag size={16} />} />
-        <Stat label="سفارش‌های ماه" value={fa(118)} tone="sky" icon={<Receipt size={16} />} />
-        <Stat label="سهم فروش از معرف‌ها" value="۸۶٪" tone="gold" />
-        <Stat label="سالن‌های فعال معرف" value={fa(salons.length)} tone="sage" icon={<Users size={16} />} />
+        <Stat label="همه‌ی سالن‌ها" value={fa(rows.length)} tone="rose" icon={<Building2 size={16} />} />
+        <Stat label="ثبت‌نام ۷ روز اخیر" value={fa(rows.filter((t) => Date.parse(t.createdAt) > weekAgo).length)} tone="sky" icon={<CalendarPlus size={16} />} />
+        <Stat label="پلن پولی" value={fa(paid)} tone="gold" icon={<Crown size={16} />} />
+        <Stat label="پلن رایگان" value={fa(rows.length - paid)} tone="sage" icon={<Sparkles size={16} />} />
       </div>
-      <Link href="/admin/commissions" className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-amber/30 bg-ambersoft px-5 py-4">
-        <Coins className="text-amber" />
-        <p className="min-w-0 flex-1 basis-56 text-sm"><b>{fa(ready.length)} سفارش</b> مهلت مرجوعی را گذرانده و پورسانتشان ({short(readySum)} تومان) آماده‌ی شارژ کیف پول سالن‌هاست.</p>
-        <span className="inline-flex items-center gap-1 text-sm font-bold text-amber">بررسی و شارژ <ArrowLeft size={14} /></span>
-      </Link>
       <Card className="mt-5">
-        <CardHead title="برترین سالن‌های معرف" hint={`اشتراک ماهانه‌ی هر سالن ${short(CRM_PLAN.price)} تومان است`} />
-        <ul className="divide-y divide-line">
-          {ranked.map((s, i) => {
-            const cov = Math.min(100, Math.round(((db.wallets[s.id] ?? 0) / CRM_PLAN.price) * 100));
-            return (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                <span className="w-4 text-xs font-bold text-ink3">{fa(i + 1)}</span>
-                <div className="min-w-0 flex-1 basis-40"><p className="text-sm font-bold">{s.name}</p><p className="text-xs text-ink3">{s.city} · {fa(s.orders)} سفارش</p></div>
-                <b className="text-sm">{short(s.sales)}</b>
-                <Badge tone={cov >= 100 ? "sage" : "amber"}>پوشش اشتراک {fa(cov)}٪</Badge>
-              </li>
-            );
-          })}
-        </ul>
+        <CardHead title="تازه‌ترین سالن‌ها" action={<Link href="/admin/tenants" className="text-xs font-bold">همه</Link>} />
+        {rows.length === 0 ? <p className="p-5 text-sm text-ink3">هنوز سالنی ثبت‌نام نکرده است.</p> : (
+          <ul className="divide-y divide-line">
+            {rows.slice(0, 8).map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><b className="min-w-0 truncate">{t.name}</b><span className="shrink-0 text-xs text-ink3">{t.plan?.title ?? "—"} · {new Date(t.createdAt).toLocaleDateString("fa-IR")}</span></li>
+            ))}
+          </ul>
+        )}
       </Card>
     </>
   );

@@ -137,7 +137,11 @@ export const crm = {
   signupRequest: (phone: string) => api<{ expiresIn: number }>("POST", "/auth/signup/request", { phone }),
   signup: (b: { phone: string; code: string; ownerName: string; salonName: string; city: string }) => api<{ id: string; name: string; role: Role; tenantId: string; slug: string }>("POST", "/auth/signup", b),
   otpVerify: (phone: string, code: string) => api<{ id: string; name: string; role: Role; tenantId: string | null }>("POST", "/auth/otp/verify", { phone, code }),
-  login: (email: string, password: string) => api<{ id: string; name: string; role: Role }>("POST", "/auth/login", { email, password }),
+  login: (email: string, password: string, code?: string) => api<{ id?: string; name?: string; role?: Role; step?: "code"; phoneHint?: string }>("POST", "/auth/login", { email, password, code }),
+  adminSetup: (email: string, code?: string, password?: string) => api<{ step?: "code"; ok?: true }>("POST", "/auth/admin/setup", { email, code, password }),
+  changePassword: (current: string, password: string) => api<{ ok: true }>("POST", "/admin/password", { current, password }),
+  adminTenants: () => api<AdminTenant[]>("GET", "/admin/tenants"),
+  setTenantPlan: (id: string, planCode: string) => api<{ ok: true }>("POST", `/admin/tenants/${id}/plan`, { planCode }),
   logout: () => api<{ ok: true }>("POST", "/auth/logout", {}),
 
   // customers
@@ -368,3 +372,5 @@ export const crm = {
   publicBook: (slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note?: string; ref?: string }) => api<Receipt>("POST", `/public/salons/${encodeURIComponent(slug)}/appointments`, b),
   publicWait: (slug: string, w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note?: string }) => api<{ id: string }>("POST", `/public/salons/${encodeURIComponent(slug)}/waitlist`, w),
 };
+
+export type AdminTenant = { id: string; name: string; slug: string; city: string | null; createdAt: string; plan: { code: string; title: string } | null; status: string | null; owner: { name: string; phone: string | null } | null };

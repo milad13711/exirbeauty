@@ -13,7 +13,7 @@ import { HomeIcon } from "@/design/icons";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "اکسیر بیوتی | دفتر نوبت سالن زیبایی",
+  title: "اکسیر بیوتی | مشتری‌هایتان را برگردانید",
   description: "نوبت‌ها، خدمات و مشتریان سالن‌تان را مرتب و آرام مدیریت کنید. رایگان شروع کنید؛ بدون کارت بانکی.",
 };
 
@@ -145,10 +145,11 @@ export default async function Landing() {
           <div className="text-center lg:text-right">
             <p className="text-[14px] text-ink2">نرم‌افزار مدیریت سالن زیبایی 👋</p>
             <h1 className="mt-3 text-[40px] leading-[1.55] sm:text-[60px]">
-              <span className="font-light">دفتر نوبـــتِ</span><br />
-              <b className="font-black">سالن زیبایی شما</b>
+              <span className="font-light">مشتری‌هایتان را</span><br />
+              <b className="font-black">برگردانیـــد</b>
             </h1>
-            <p className="mx-auto mt-3 max-w-md text-[15px] leading-8 text-ink2 lg:mx-0">نوبت‌ها را مدیریت کنید، مشتری‌ها را به خاطر بسپارید و کارتان را حرفه‌ای‌تر پیش ببرید.</p>
+            <p className="mx-auto mt-3 max-w-md text-[15px] leading-8 text-ink2 lg:mx-0">سابقه‌ی هر مشتری، تولدش و خدمتی که گرفته یک‌جا؛ با پیامک به‌موقع دوباره دعوتش کنید.</p>
+            <p className="mt-1 text-[12px] text-ink3">ارسال پیامک از پلن هنرمند فعال است.</p>
             <ul aria-label="مناسب برای" className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
               {CRAFTS.map((c, i) => <li key={c} className={clsx("rounded-full px-4 py-2 text-[12.5px]", i === 0 ? "bg-btn text-surface" : "btn-glass")}>{c}</li>)}
             </ul>
@@ -277,8 +278,7 @@ export default async function Landing() {
 
       <footer className="px-4 py-8 text-center text-[12.5px] text-ink3">
         <Logo height={40} className="mx-auto mb-4" />
-        <p>دنبال سالن هستید؟ <Link href="/finder" className="font-bold text-ink">سالن‌یاب</Link> · خرید محصول: <Link href="/store" className="font-bold text-ink">فروشگاه</Link></p>
-        <p className="mt-3">© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکسیر بیوتی</p>
+        <p>© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکسیر بیوتی</p>
       </footer>
     </div>
   );

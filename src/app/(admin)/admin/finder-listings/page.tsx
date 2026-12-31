@@ -1,35 +1,15 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
 import { Check, X } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls } from "@/components/ui";
+import { Badge, Card, CardHead, PageTitle, Stat, fieldCls } from "@/components/ui";
 import { catStyle } from "@/lib/finder";
 import { isMultiStaff, ApiError, PLAN_INFO, errorText, finderApi, type AdminListing, type ListingStatus } from "@/lib/finderApi";
 
 const filters = [{ k: undefined, l: "همه" }, { k: "PENDING", l: "در انتظار" }, { k: "PUBLISHED", l: "منتشرشده" }, { k: "REJECTED", l: "رد شده" }] as const;
 const statusLabel: Record<ListingStatus, string> = { PENDING: "در انتظار", PUBLISHED: "منتشرشده", REJECTED: "رد شده" };
 const statusTone: Record<ListingStatus, "amber" | "sage" | "danger"> = { PENDING: "amber", PUBLISHED: "sage", REJECTED: "danger" };
-
-/** The API uses a real session cookie, separate from the prototype's mock admin login. */
-function ApiLogin({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  async function go() {
-    setBusy(true); setErr("");
-    try { await finderApi.login(email, password); onDone(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
-  }
-  return (
-    <Card className="mx-auto mt-10 max-w-sm p-6">
-      <h2 className="font-extrabold text-ink">ورود به سرویس مدیریت</h2>
-      <p className="mt-1 text-xs leading-6 text-ink3">برای مدیریت ثبت‌نام‌ها باید با حساب ادمین سرور وارد شوید.</p>
-      <div className="mt-4 space-y-3">
-        <Field label="ایمیل"><input value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoComplete="username" /></Field>
-        <Field label="رمز عبور"><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoComplete="current-password" onKeyDown={(e) => e.key === "Enter" && go()} /></Field>
-        {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-        <Button className="w-full" onClick={go} disabled={busy || !email || !password}>ورود</Button>
-      </div>
-    </Card>
-  );
-}
 
 export default function AdminFinderListings() {
   const [rows, setRows] = useState<AdminListing[] | null>(null);
@@ -50,7 +30,7 @@ export default function AdminFinderListings() {
     try { await fn(); setReason(""); await load(); } catch (e) { setErr(errorText(e)); }
   }
 
-  if (needLogin) return <><PageTitle title="ثبت‌نام‌های اکسیریاب" /><ApiLogin onDone={load} /></>;
+  if (needLogin) return <><PageTitle title="ثبت‌نام‌های اکسیریاب" /><p className="text-sm text-ink2">نشست شما تمام شده است. <Link href="/admin/login" className="font-bold underline">دوباره وارد شوید</Link></p></>;
   const all = rows ?? [];
   const pendingWork = (l: AdminListing) => l.status === "PENDING" || !!l.pendingEdit;
   const list = all.filter((l) => (f === undefined ? true : f === "PENDING" ? pendingWork(l) : l.status === f));
