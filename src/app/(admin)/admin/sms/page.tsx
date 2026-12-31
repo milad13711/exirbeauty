@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Toggle, fieldCls } from "@/components/ui";
 import { AdminGate } from "@/components/live/AdminGate";
 import { ErrorNote, Spinner } from "@/components/live/ui";
+import { SmsProviderCard } from "@/components/live/SmsProviderCard";
 import { errorText } from "@/lib/api";
 import { crm } from "@/lib/crmApi";
 import { faNum, toman } from "@/lib/fmt";
@@ -22,6 +23,7 @@ function Board() {
   return (
     <>
       <PageTitle title="پیامک و درآمد" sub="قیمت هر پیامک، بسته‌های شارژ و اصلاح دستی اعتبار سالن‌ها" />
+      <SmsProviderCard />
       {msg && <p role="status" className={`mb-4 rounded-xl p-3 text-sm ${msg.ok ? "bg-sagesoft text-sage" : "bg-dangersoft text-danger"}`}>{msg.t}</p>}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-3 p-5">

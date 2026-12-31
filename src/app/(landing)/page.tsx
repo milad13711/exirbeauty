@@ -279,6 +279,7 @@ export default async function Landing() {
       <footer className="px-4 py-8 text-center text-[12.5px] text-ink3">
         <Logo height={40} className="mx-auto mb-4" />
         <p>© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکس بیوتی</p>
+        <p className="mt-1">محصولی از <a href="https://eta.co.ir" target="_blank" rel="noopener" className="font-bold text-ink">شرکت اکسیرتجارت امین</a></p>
       </footer>
     </div>
   );

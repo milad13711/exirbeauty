@@ -14,9 +14,12 @@ import { createTenant, tenantProfile, updateTenantProfile } from "./tenants";
 import { paymentRoutes } from "./payments/routes";
 import { adminKey, checkCode, requestOtp, requestSignupOtp, sendAdminCode, verifyOtp } from "./auth/otp";
 import { signup } from "./signup";
+import { sendTest } from "./sms";
+import { saveSmsConfig, smsProviderStatus } from "./sms/config";
 import { digits } from "@/lib/validate";
 
 const ADMIN = { roles: ["ADMIN", "SUPER_ADMIN"] } as const;
+const SUPER = { roles: ["SUPER_ADMIN"] } as const;
 const TENANT_MANAGER = { roles: ["OWNER", "ADMIN", "SUPER_ADMIN"] } as const;
 
 function needTenant(tenantId: string | null): string {
@@ -86,6 +89,29 @@ export const platformRoutes: Route[] = [
       await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
       await audit(c.session, "admin.password.change", "User", user.id);
       return { ok: true };
+    },
+  },
+  // ── the platform's SMS provider account. Super admins only: whoever controls it can read every login code.
+  { method: "GET", path: "/admin/sms-provider", auth: SUPER, handler: async () => smsProviderStatus() },
+  {
+    method: "PUT", path: "/admin/sms-provider", auth: SUPER,
+    handler: async (c) => {
+      rateLimit(`smscfg:${c.session!.userId}`, 5, 10 * 60_000);
+      const cfg = parse(z.object({
+        apiKey: z.string().trim().min(10, "توکن معتبر نیست").max(200).regex(/^[\x21-\x7e]+$/, "توکن معتبر نیست"),
+        sender: z.string().transform((s) => digits(s).trim()).pipe(z.string().regex(/^\d{4,20}$/, "شماره فرستنده فقط رقم است")),
+      }), await c.body());
+      const me = await prisma.user.findUniqueOrThrow({ where: { id: c.session!.userId }, select: { phone: true } });
+      if (!me.phone) throw badRequest("برای حساب شما شماره موبایلی ثبت نشده است");
+      try {
+        await sendTest(cfg, me.phone, "اکس بیوتی: پیامک آزمایشی تنظیم سرویس پیامک");
+      } catch (e) {
+        console.error("[sms] provider test failed", e instanceof Error ? e.message : e);
+        throw badRequest("ارسال پیامک آزمایشی ناموفق بود؛ توکن و شماره را بررسی کنید. تنظیمات قبلی دست نخورد.");
+      }
+      await saveSmsConfig(cfg);
+      await audit(c.session, "sms.provider.change", "PlatformSetting", "sms.provider", { sender: cfg.sender });
+      return { ok: true, phoneHint: me.phone.slice(-4) };
     },
   },
   {
