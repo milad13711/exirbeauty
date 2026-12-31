@@ -15,7 +15,7 @@ function Board() {
   const rec = useQuery(() => (pick ? crm.shopRecommend(pick.id) : Promise.resolve(null)), [pick?.id]);
   return (
     <div className="space-y-5">
-      <PageTitle title="توصیه‌ی هوشمند محصول" sub="بر اساس آخرین خدمت مشتری، محصول مراقبتی مناسب از فروشگاه اکسیر پیشنهاد می‌شود" />
+      <PageTitle title="توصیه‌ی هوشمند محصول" sub="بر اساس آخرین خدمت مشتری، محصول مراقبتی مناسب از فروشگاه اکس بیوتی پیشنهاد می‌شود" />
       <Card className="space-y-3 p-5">
         <CardHead title="مشتری را انتخاب کنید" hint="دسته‌ی آخرین خدمت او تعیین می‌کند چه محصولی پیشنهاد شود (مو ← مراقبت مو، پوست ← مراقبت پوست، …)" />
         {pick ? <p className="flex items-center justify-between rounded-xl bg-surface2 p-3 text-sm"><b>{pick.name}</b><button className="cursor-pointer text-xs font-bold text-rose" onClick={() => setPick(null)}>تغییر</button></p> : (

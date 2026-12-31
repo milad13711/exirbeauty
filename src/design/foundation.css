@@ -1,7 +1,7 @@
 /* FOUNDATION — the one place for the look of the whole app: colours, shape, size, shadows, font.
    Change a value here and every screen follows. See docs/DESIGN-SYSTEM.md; preview at /design.
    (A salon that picked its own brand colour gets its colours from lib/theme.ts instead.) */
-/* Exir Beauty — four salon palettes. «ارغوان» is the default; a salon picks another in تنظیمات ← برند و ظاهر
+/* EX Beauty — four salon palettes. «ارغوان» is the default; a salon picks another in تنظیمات ← برند و ظاهر
    (the list shown there is lib/themes.ts). «rose» is only the historical name of the main accent colour.
    --rose: buttons and active items · --petal: avatars and soft fills · --gold: fine details · --surface-2: ivory cards */
 :root {

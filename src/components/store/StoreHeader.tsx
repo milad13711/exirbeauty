@@ -13,7 +13,7 @@ export function StoreHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 lg:px-8">
         <Link href="/store" className="flex items-center gap-2.5">
           <Logo variant="mark" height={34} />
-          <span className="leading-tight"><span className="block text-[15px] font-extrabold">اکسیر شاپ</span><span className="block text-[10.5px] text-ink3">مراقبت و زیبایی</span></span>
+          <span className="leading-tight"><span className="block text-[15px] font-extrabold">اکس شاپ</span><span className="block text-[10.5px] text-ink3">مراقبت و زیبایی</span></span>
         </Link>
         <Link href="/store/checkout" aria-label={`سبد خرید، ${fa(count)} کالا`} className="press relative grid size-11 place-items-center rounded-full border border-line bg-surface shadow-[var(--shadow-card)]">
           <ShoppingBag size={20} />

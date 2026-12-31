@@ -30,7 +30,7 @@ export default function AdminFinderListings() {
     try { await fn(); setReason(""); await load(); } catch (e) { setErr(errorText(e)); }
   }
 
-  if (needLogin) return <><PageTitle title="ثبت‌نام‌های اکسیریاب" /><p className="text-sm text-ink2">نشست شما تمام شده است. <Link href="/admin/login" className="font-bold underline">دوباره وارد شوید</Link></p></>;
+  if (needLogin) return <><PageTitle title="ثبت‌نام‌های سالن‌یاب" /><p className="text-sm text-ink2">نشست شما تمام شده است. <Link href="/admin/login" className="font-bold underline">دوباره وارد شوید</Link></p></>;
   const all = rows ?? [];
   const pendingWork = (l: AdminListing) => l.status === "PENDING" || !!l.pendingEdit;
   const list = all.filter((l) => (f === undefined ? true : f === "PENDING" ? pendingWork(l) : l.status === f));
@@ -38,7 +38,7 @@ export default function AdminFinderListings() {
 
   return (
     <>
-      <PageTitle title="ثبت‌نام‌های اکسیریاب" sub="متخصص‌ها و سالن‌هایی که خودشان روی نقشه ثبت‌نام کرده‌اند؛ پس از تأیید منتشر می‌شوند" />
+      <PageTitle title="ثبت‌نام‌های سالن‌یاب" sub="متخصص‌ها و سالن‌هایی که خودشان روی نقشه ثبت‌نام کرده‌اند؛ پس از تأیید منتشر می‌شوند" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="در انتظار تأیید" value={String(all.filter(pendingWork).length)} tone="amber" />
         <Stat label="منتشرشده" value={String(all.filter((l) => l.status === "PUBLISHED").length)} tone="sage" />

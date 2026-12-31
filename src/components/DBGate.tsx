@@ -16,7 +16,7 @@ export function DBGate({ children }: { children: ReactNode }) {
   return ready ? <><ThemeApplier />{children}</> : <div className="grid min-h-dvh place-items-center" aria-busy="true">
       <div className="flex flex-col items-center gap-3">
         <AppIcon size={72} className="animate-[pulse-soft_1.6s_ease-in-out_infinite]" />
-        <p className="text-[15px] font-extrabold text-ink">اکسیر بیوتی</p>
+        <p className="text-[15px] font-extrabold text-ink">اکس بیوتی</p>
       </div>
     </div>;
 }

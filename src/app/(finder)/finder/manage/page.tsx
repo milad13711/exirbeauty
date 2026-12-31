@@ -29,7 +29,7 @@ function LookupForm({ onFound }: { onFound: (l: OwnerView, code: string) => void
 
   return (
     <Card className="mx-auto max-w-md p-6">
-      <h1 className="text-lg font-extrabold text-ink">ویرایش پروفایل اکسیریاب</h1>
+      <h1 className="text-lg font-extrabold text-ink">ویرایش پروفایل سالن‌یاب</h1>
       <p className="mt-1.5 text-xs leading-6 text-ink3">شناسه‌ی پروفایل و کد ویرایشی که هنگام ثبت‌نام دریافت کردید را وارد کنید.</p>
       <div className="mt-4 space-y-3">
         <Field label="شناسه‌ی پروفایل"><input value={id} onChange={(e) => setId(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} /></Field>
@@ -61,7 +61,7 @@ function PlanCard({ listing, code }: { listing: OwnerView; code: string }) {
   }
   if (!activation.available) {
     return activation.reason === "NOT_PUBLISHED"
-      ? <Card className="p-5"><p className="text-sm leading-7 text-ink2">پس از تأیید و انتشار پروفایل توسط تیم اکسیر، می‌توانید با پرداخت هزینه‌ی پلن، پنل مدیریت را فعال کنید.</p></Card>
+      ? <Card className="p-5"><p className="text-sm leading-7 text-ink2">پس از تأیید و انتشار پروفایل توسط تیم اکس بیوتی، می‌توانید با پرداخت هزینه‌ی پلن، پنل مدیریت را فعال کنید.</p></Card>
       : null;
   }
   async function pay() {
@@ -116,7 +116,7 @@ function EditForm({ listing, code }: { listing: OwnerView; code: string }) {
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-sagesoft text-sage"><Check size={28} /></span>
         <h2 className="mt-4 text-lg font-extrabold text-ink">تغییرات ثبت شد</h2>
         <p className="mt-2 text-sm leading-7 text-ink2">
-          {result.pendingEdit ? "تغییرات برای بررسی تیم اکسیر ارسال شد؛ تا تأیید، نسخه‌ی فعلی روی نقشه باقی می‌ماند." : "پروفایل شما برای بررسی تیم اکسیر ارسال شد و پس از تأیید منتشر می‌شود."}
+          {result.pendingEdit ? "تغییرات برای بررسی تیم اکس بیوتی ارسال شد؛ تا تأیید، نسخه‌ی فعلی روی نقشه باقی می‌ماند." : "پروفایل شما برای بررسی تیم اکس بیوتی ارسال شد و پس از تأیید منتشر می‌شود."}
         </p>
       </Card>
     );

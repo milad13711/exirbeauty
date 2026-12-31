@@ -38,7 +38,7 @@ function LoginForm() {
   };
   return (
     <>
-    <h1 className="mb-5 text-center text-xl font-extrabold text-ink sm:text-2xl">ورود به اکسیر بیوتی</h1>
+    <h1 className="mb-5 text-center text-xl font-extrabold text-ink sm:text-2xl">ورود به اکس بیوتی</h1>
     <Card className="mx-auto max-w-md p-5 sm:p-6">
         <form onSubmit={(e) => { e.preventDefault(); if (sent) ownerLogin(); else sendCode(); }} className="space-y-4">
           <Field label="شماره موبایل (مدیر یا پرسنل سالن)"><input value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>

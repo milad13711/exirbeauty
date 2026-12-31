@@ -67,7 +67,7 @@ export default function JoinFinderPage() {
         <Card className="p-7 text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-sagesoft text-sage"><Check size={28} /></span>
           <h1 className="mt-4 text-xl font-extrabold text-ink">ثبت‌نام شما ثبت شد</h1>
-          <p className="mt-2 text-sm leading-7 text-ink2">پروفایل شما با پلن «{PLAN_INFO[done.plan].title}» برای بررسی ارسال شد. پس از تأیید تیم اکسیر، روی نقشه‌ی اکسیریاب منتشر می‌شود.</p>
+          <p className="mt-2 text-sm leading-7 text-ink2">پروفایل شما با پلن «{PLAN_INFO[done.plan].title}» برای بررسی ارسال شد. پس از تأیید تیم اکس بیوتی، روی نقشه‌ی سالن‌یاب منتشر می‌شود.</p>
           <div className="mt-5 rounded-xl bg-surface2 p-4 text-right">
             <p className="text-xs font-bold text-ink2">کد ویرایش پروفایل — حتماً یادداشت کنید</p>
             <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-surface p-2.5">
@@ -88,7 +88,7 @@ export default function JoinFinderPage() {
   return (
     <div className="page-in">
       <div className="mb-5 max-w-2xl">
-        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink md:text-2xl">ثبت رایگان روی اکسیریاب</h1>
+        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink md:text-2xl">ثبت رایگان روی سالن‌یاب</h1>
         <p className="mt-1.5 text-[13px] leading-6 text-ink2">پروفایل بساز، لوکیشن دقیقت رو روی نقشه پین کن، و مشتری‌های نزدیک خودت رو پیدا کن.</p>
       </div>
 
@@ -183,7 +183,7 @@ export default function JoinFinderPage() {
               <div className="flex flex-wrap justify-between gap-2 pb-2"><dt className="text-ink3">خدمات</dt><dd className="flex flex-wrap justify-end gap-1">{cats.map((c) => <Badge key={c} className={clsx(catStyle[c].bg, catStyle[c].fg)}>{c}</Badge>)}</dd></div>
               {isSalon && <div className="flex justify-between"><dt className="text-ink3">تعداد متخصص</dt><dd>{staff.filter((s) => s.name.trim()).length} نفر</dd></div>}
             </dl>
-            <Badge tone="amber">پس از تأیید تیم اکسیر روی نقشه منتشر می‌شوید؛ ویرایش‌های بعدی هم دوباره نیاز به تأیید دارند.</Badge>
+            <Badge tone="amber">پس از تأیید تیم اکس بیوتی روی نقشه منتشر می‌شوید؛ ویرایش‌های بعدی هم دوباره نیاز به تأیید دارند.</Badge>
           </div>
         )}
 

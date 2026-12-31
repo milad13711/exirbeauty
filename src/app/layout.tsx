@@ -5,7 +5,7 @@ import { modeBootScript } from "@/lib/mode";
 import { DBGate } from "@/components/DBGate";
 
 export const metadata: Metadata = {
-  title: "اکسیر بیوتی | مدیریت سالن زیبایی",
+  title: "اکس بیوتی | مدیریت سالن زیبایی",
   applicationName: "EX Beauty",
   appleWebApp: { title: "EX Beauty" },
   description: "CRM تخصصی سالن زیبایی؛ مشتری را بشناس، نوبت هوشمند بده، درآمد بساز.",

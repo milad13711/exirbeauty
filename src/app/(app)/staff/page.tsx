@@ -68,7 +68,7 @@ function StaffForm({ initial, onSave, onClose }: { initial: Staff | null; onSave
           </div>
         </div>
         <Field label="درباره‌ی متخصص (نمایش در رزرو آنلاین)"><textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} className={fieldCls} /></Field>
-        <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-4 accent-[#b5476b]" />در رزرو آنلاین و اکسیریاب نمایش داده شود</label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-4 accent-[#b5476b]" />در رزرو آنلاین و سالن‌یاب نمایش داده شود</label>
         {err && <ErrorNote message={err} />}
         <div className="flex gap-2"><Button onClick={save} disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره"}</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
       </div>

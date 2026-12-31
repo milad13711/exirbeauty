@@ -148,9 +148,9 @@ export const FINDER_PROS: FinderPro[] = [
 
 export type FinderProGeo = FinderPro & {
   x: number; y: number; lat: number; lng: number; tint: [string, string]; portfolio: number; reviewList: Review[];
-  /** آیا این متخصص روی پنل مدیریت اکسیر فعال است؛ فقط این‌ها امکان رزرو مستقیم دارند. */
+  /** آیا این متخصص روی پنل مدیریت اکس بیوتی فعال است؛ فقط این‌ها امکان رزرو مستقیم دارند. */
   onCrm: boolean; staffId?: string; photos?: string[];
-  /** اگر از ثبت‌نام مستقل روی اکسیریاب آمده باشد: شناسه‌ی پروفایل، پلن، و شماره تماس برای هماهنگی/درخواست نوبت. */
+  /** اگر از ثبت‌نام مستقل روی سالن‌یاب آمده باشد: شناسه‌ی پروفایل، پلن، و شماره تماس برای هماهنگی/درخواست نوبت. */
   listingId?: string; plan?: "free" | "artist" | "team" | "salon"; phone?: string;
   /** Real direct-booking page of the salon (public wizard), when the listing runs a dashboard on a plan with online booking. */
   bookingUrl?: string;

@@ -1,4 +1,4 @@
-# Exir Beauty
+# EX Beauty
 
 Salon CRM + public beauty-pro finder (Next.js 16, React 19, Tailwind 4, Persian/RTL).
 

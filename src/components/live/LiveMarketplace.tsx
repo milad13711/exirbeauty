@@ -41,7 +41,7 @@ function Board() {
   async function convert(id: string) { setErr(""); try { await crm.convertLead(id); await leads.reload(); } catch (e) { setErr(errorText(e)); } }
   return (
     <div className="space-y-5">
-      <PageTitle title="مارکت‌پلیس متخصص‌ها" sub="حضور سالن شما روی نقشه‌ی اکسیر و مشتریان تازه‌ای که از آنجا می‌آیند" actions={<Link href="/finder" className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><Eye size={14} />دیدن نقشه‌ی عمومی</Link>} />
+      <PageTitle title="مارکت‌پلیس متخصص‌ها" sub="حضور سالن شما روی نقشه‌ی اکس بیوتی و مشتریان تازه‌ای که از آنجا می‌آیند" actions={<Link href="/finder" className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><Eye size={14} />دیدن نقشه‌ی عمومی</Link>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="وضعیت لیست" value={o.listing ? LISTING[o.listing.status]?.l ?? o.listing.status : "ثبت نشده"} tone={o.listing?.status === "PUBLISHED" ? "sage" : "amber"} />
         <Stat label="متخصص‌های نمایش‌داده‌شده" value={`${faNum(o.staff.listed)} از ${faNum(o.staff.active)}`} tone="rose" />

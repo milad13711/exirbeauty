@@ -6,8 +6,8 @@ import { withBase } from "@/lib/basePath";
 export function Logo({ variant = "wordmark", height = 36, className = "" }: { variant?: "mark" | "wordmark"; height?: number; className?: string }) {
   return (
     <span className={`inline-flex shrink-0 ${className}`} style={{ height }}>
-      <img src={withBase(`/brand/${variant}.png`)} alt="Exir Beauty" className="logo-on-light h-full w-auto" />
-      <img src={withBase(`/brand/${variant}-light.png`)} alt="Exir Beauty" className="logo-on-dark h-full w-auto" />
+      <img src={withBase(`/brand/${variant}.png`)} alt="EX Beauty" className="logo-on-light h-full w-auto" />
+      <img src={withBase(`/brand/${variant}-light.png`)} alt="EX Beauty" className="logo-on-dark h-full w-auto" />
     </span>
   );
 }

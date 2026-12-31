@@ -159,7 +159,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="glass sticky top-0 z-30 flex items-center gap-2.5 border-b border-[var(--hair)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:px-8">
           <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
             <BrandMark size={36} />
-            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکسیر بیوتی</span></span>
+            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکس بیوتی</span></span>
           </Link>
           <label className="relative hidden max-w-md flex-1 lg:block">
             <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" />

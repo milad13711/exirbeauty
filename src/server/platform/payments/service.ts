@@ -90,7 +90,7 @@ export async function expireWalletPayments(now = new Date()) {
 /** A shopper pays for a store order (public; the amount is the order's own total). */
 export async function startStoreOrderPayment(order: { id: string; number: number; total: number }) {
   const o = await orderForPayment(order.id);
-  return begin({ tenantId: null, userId: null, kind: "STORE_ORDER", packageId: o.id, months: 1, amount: o.total, description: `سفارش فروشگاه اکسیر شماره ${o.number}` });
+  return begin({ tenantId: null, userId: null, kind: "STORE_ORDER", packageId: o.id, months: 1, amount: o.total, description: `سفارش فروشگاه اکس بیوتی شماره ${o.number}` });
 }
 
 /** Buying an academy course for one person (the price comes from the course row). */

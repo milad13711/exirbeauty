@@ -45,7 +45,7 @@ function Board() {
   const [edit, setEdit] = useState<Draft | null>(null);
   return (
     <>
-      <PageTitle title="محصولات فروشگاه" sub="کاتالوگ فروشگاه اکسیر؛ موجودی با هر سفارش کم و با لغو یا مرجوعی برمی‌گردد" actions={<Button onClick={() => setEdit(blank())}><Plus size={14} />محصول جدید</Button>} />
+      <PageTitle title="محصولات فروشگاه" sub="کاتالوگ فروشگاه اکس بیوتی؛ موجودی با هر سفارش کم و با لغو یا مرجوعی برمی‌گردد" actions={<Button onClick={() => setEdit(blank())}><Plus size={14} />محصول جدید</Button>} />
       <Card className="p-5">
         <CardHead title="محصولات" />
         {q.loading && !q.data ? <Spinner /> : !q.data?.length ? <p className="text-sm text-ink3">محصولی ثبت نشده است.</p> : (

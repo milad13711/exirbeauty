@@ -3,7 +3,7 @@ import { useDB } from "@/lib/db";
 import { brandOf } from "@/lib/theme";
 import { AppIcon } from "@/design/Logo";
 
-/** لوگوی تننت؛ اگر لوگو آپلود نشده باشد، آیکون اکسیر بیوتی */
+/** لوگوی تننت؛ اگر لوگو آپلود نشده باشد، آیکون اکس بیوتی */
 export function BrandMark({ size = 36, className = "" }: { size?: number; className?: string }) {
   const db = useDB();
   const { logo } = brandOf(db.salon);

@@ -44,7 +44,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
   }
   return (
     <div className="space-y-5">
-      <PageTitle title={withWallet ? "فروشگاه اکسیر و درآمد معرفی" : "فروشگاه آنلاین"} sub="به مشتریان محصول معرفی کنید؛ پورسانت هر خرید پس از مهلت مرجوعی به کیف پول سالن می‌رود" actions={<Link href={`/store?ref=${o.slug}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><ExternalLink size={14} />دیدن فروشگاه</Link>} />
+      <PageTitle title={withWallet ? "فروشگاه اکس بیوتی و درآمد معرفی" : "فروشگاه آنلاین"} sub="به مشتریان محصول معرفی کنید؛ پورسانت هر خرید پس از مهلت مرجوعی به کیف پول سالن می‌رود" actions={<Link href={`/store?ref=${o.slug}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><ExternalLink size={14} />دیدن فروشگاه</Link>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="سفارش از لینک شما" value={faNum(o.orders)} tone="sky" icon={<ShoppingBag size={16} />} />
         <Stat label="پورسانت واریزشده" value={shortToman(o.credited)} tone="sage" icon={<Percent size={16} />} />

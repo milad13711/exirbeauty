@@ -77,7 +77,7 @@ function LeadForm({ listingId, name }: { listingId: string; name: string }) {
   );
 }
 
-/** ثبت نظر واقعی مشتری برای پروفایل‌های ثبت‌نامی روی اکسیریاب. */
+/** ثبت نظر واقعی مشتری برای پروفایل‌های ثبت‌نامی روی سالن‌یاب. */
 function ReviewForm({ listingId, onAdded }: { listingId: string; onAdded: () => void }) {
   const [n, setN] = useState(""); const [rating, setRating] = useState(5); const [text, setText] = useState("");
   const [sent, setSent] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
@@ -159,7 +159,7 @@ export default function FinderPage() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
-  /** پروفایل‌های ثبت‌نام‌شده‌ی خودِ متخصص‌ها روی اکسیریاب (فقط منتشرشده‌ها، از API). پلن سالن هر متخصص را جدا پین می‌کند. */
+  /** پروفایل‌های ثبت‌نام‌شده‌ی خودِ متخصص‌ها روی سالن‌یاب (فقط منتشرشده‌ها، از API). پلن سالن هر متخصص را جدا پین می‌کند. */
   const [apiListings, setApiListings] = useState<PublicListing[]>([]);
   const [details, setDetails] = useState<Record<string, PublicDetail>>({});
   const [loadErr, setLoadErr] = useState(false);
@@ -331,7 +331,7 @@ export default function FinderPage() {
                 {"dist" in p && p.dist !== undefined && <Badge tone="sky">{p.dist < 1 ? "کمتر از ۱ کیلومتر" : `${Math.round(p.dist)} کیلومتر`}</Badge>}
                 {p.onCrm && <Badge tone="sage"><CalendarCheck size={11} />رزرو مستقیم</Badge>}
                 {!p.onCrm && p.listingId && p.plan !== "free" && <Badge tone="sky">پلن {PLAN_INFO[p.plan!].title}</Badge>}
-                {p.listingId && p.plan === "free" && <Badge tone="neutral">عضو اکسیریاب</Badge>}
+                {p.listingId && p.plan === "free" && <Badge tone="neutral">عضو سالن‌یاب</Badge>}
               </div>
               <div className="mt-2.5 grid grid-cols-4 gap-1.5">
                 <PortfolioTiles pro={p} count={Math.min(4, p.portfolio)} />
@@ -374,7 +374,7 @@ export default function FinderPage() {
             <div className="mt-3 flex flex-wrap gap-1.5">
               {selectedPro.cats.map((c) => <CatChip key={c} c={c} />)}
               {selectedPro.verified && <Badge tone="sage">تأیید شده</Badge>}
-              {selectedPro.onCrm && <Badge tone="sage"><CalendarCheck size={11} />دارای پنل مدیریت اکسیر</Badge>}
+              {selectedPro.onCrm && <Badge tone="sage"><CalendarCheck size={11} />دارای پنل مدیریت اکس بیوتی</Badge>}
               {selectedPro.listingId && selectedPro.plan && selectedPro.plan !== "free" && <Badge tone="sky">پلن {PLAN_INFO[selectedPro.plan].title}</Badge>}
             </div>
             <p className="mt-3 text-[13px] leading-6 text-ink2">{selectedPro.bio}</p>
@@ -407,7 +407,7 @@ export default function FinderPage() {
 
             {selectedPro.bookingUrl ? (
               <>
-                <Badge tone="sage" className="mt-4">این متخصص روی پنل مدیریت اکسیر است؛ نوبت شما مستقیم برای تأیید ارسال می‌شود</Badge>
+                <Badge tone="sage" className="mt-4">این متخصص روی پنل مدیریت اکس بیوتی است؛ نوبت شما مستقیم برای تأیید ارسال می‌شود</Badge>
                 <Link href={selectedPro.bookingUrl} className="press mt-3 block rounded-control bg-[image:var(--grad-rose)] py-3 text-center text-[13.5px] font-bold text-white">رزرو نوبت از {selectedPro.name.split(" ")[0]}</Link>
               </>
             ) : selectedPro.listingId && selectedPro.plan !== "free" ? (
@@ -419,7 +419,7 @@ export default function FinderPage() {
               </>
             ) : (
               <>
-                <Badge tone="amber" className="mt-4">این متخصص هنوز به پنل مدیریت اکسیر متصل نیست؛ رزرو مستقیم به‌زودی فعال می‌شود</Badge>
+                <Badge tone="amber" className="mt-4">این متخصص هنوز به پنل مدیریت اکس بیوتی متصل نیست؛ رزرو مستقیم به‌زودی فعال می‌شود</Badge>
                 <Button className="mt-3 w-full" disabled>رزرو نوبت (به‌زودی)</Button>
               </>
             )}

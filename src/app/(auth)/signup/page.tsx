@@ -1,6 +1,6 @@
 import { SignupWizard } from "@/components/SignupWizard";
 
-export const metadata = { title: "ثبت‌نام رایگان | اکسیر بیوتی" };
+export const metadata = { title: "ثبت‌نام رایگان | اکس بیوتی" };
 
 export default function Signup() {
   return (

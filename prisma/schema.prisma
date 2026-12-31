@@ -1,4 +1,4 @@
-// Exir Beauty — single shared database; tenant-scoped rows carry tenantId.
+// EX Beauty — single shared database; tenant-scoped rows carry tenantId.
 // Platform-level data (plans, module catalog, finder directory) has no tenantId.
 
 generator client {

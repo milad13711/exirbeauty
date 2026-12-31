@@ -18,7 +18,7 @@ export default function AdminHome() {
   const paid = rows.filter((t) => t.plan && t.plan.code !== "free").length;
   return (
     <>
-      <PageTitle title="نمای کلی" sub="سالن‌های ثبت‌نام‌شده در اکسیر بیوتی" />
+      <PageTitle title="نمای کلی" sub="سالن‌های ثبت‌نام‌شده در اکس بیوتی" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="همه‌ی سالن‌ها" value={fa(rows.length)} tone="rose" icon={<Building2 size={16} />} />
         <Stat label="ثبت‌نام ۷ روز اخیر" value={fa(rows.filter((t) => Date.parse(t.createdAt) > weekAgo).length)} tone="sky" icon={<CalendarPlus size={16} />} />

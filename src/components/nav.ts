@@ -29,7 +29,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     { href: "/memberships", label: "پکیج و عضویت", icon: Package },
     { href: "/gift-cards", label: "کارت هدیه", icon: Gift },
     { href: "/wallet", label: "کیف پول و کش‌بک", icon: WalletCards },
-    { href: "/referral-store", label: "فروشگاه اکسیر (پورسانت)", icon: Coins },
+    { href: "/referral-store", label: "فروشگاه اکس بیوتی (پورسانت)", icon: Coins },
     { href: "/shop", label: "فروشگاه آنلاین", icon: ShoppingBag },
     { href: "/recommend", label: "توصیه هوشمند محصول", icon: Wand2 },
   ]},

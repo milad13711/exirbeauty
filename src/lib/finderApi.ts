@@ -13,7 +13,7 @@ export const isMultiStaff = (plan: string) => plan === "team" || plan === "salon
 export const PLAN_INFO: Record<FinderPlan, { title: string; price: string; tagline: string; features: string[]; maxStaff: number }> = {
   free: {
     title: "رایگان", price: "۰ تومان", tagline: "فقط دیده شو",
-    features: ["پین روی نقشه‌ی اکسیریاب", "قابل جست‌وجو بر اساس شهر و خدمت", "دریافت نظر و امتیاز از مشتری‌ها", "بدون داشبورد مدیریتی و بدون رزرو مستقیم"],
+    features: ["پین روی نقشه‌ی سالن‌یاب", "قابل جست‌وجو بر اساس شهر و خدمت", "دریافت نظر و امتیاز از مشتری‌ها", "بدون داشبورد مدیریتی و بدون رزرو مستقیم"],
     maxStaff: 1,
   },
   artist: {

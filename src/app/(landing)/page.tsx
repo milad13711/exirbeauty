@@ -13,7 +13,7 @@ import { HomeIcon } from "@/design/icons";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "اکسیر بیوتی | مشتری‌هایتان را برگردانید",
+  title: "اکس بیوتی | مشتری‌هایتان را برگردانید",
   description: "نوبت‌ها، خدمات و مشتریان سالن‌تان را مرتب و آرام مدیریت کنید. رایگان شروع کنید؛ بدون کارت بانکی.",
 };
 
@@ -133,7 +133,7 @@ export default async function Landing() {
   return (
     <div className="min-h-dvh overflow-x-clip">
       <header className="mx-auto flex h-20 max-w-5xl items-center gap-2 px-4">
-        <Link href="/" aria-label="اکسیر بیوتی" className="shrink-0"><span className="hidden sm:block"><Logo height={34} /></span><span className="block sm:hidden"><Logo variant="mark" height={40} /></span></Link>
+        <Link href="/" aria-label="اکس بیوتی" className="shrink-0"><span className="hidden sm:block"><Logo height={34} /></span><span className="block sm:hidden"><Logo variant="mark" height={40} /></span></Link>
         <nav className="glass-panel mx-auto hidden gap-1 !rounded-full p-1.5 text-[13.5px] md:flex">
           {[["#features", "امکانات"], ["#pricing", "تعرفه‌ها"], ["#faq", "پرسش‌ها"]].map(([h, l]) => <a key={h} href={h} className="rounded-full px-4 py-2 hover:bg-surface">{l}</a>)}
         </nav>
@@ -215,7 +215,7 @@ export default async function Landing() {
             </ol>
           </div>
           <div className="holo p-6 text-center">
-            <h2 className="text-[22px]"><span className="font-light">چرا</span> <b className="font-extrabold">اکسیر بیوتی؟</b></h2>
+            <h2 className="text-[22px]"><span className="font-light">چرا</span> <b className="font-extrabold">اکس بیوتی؟</b></h2>
             <p className="mt-1 text-[13px] text-ink2">ساده برای شما، دلنشین برای مشتری</p>
             <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {WHY.map(([Icon, t, d]) => (
@@ -235,7 +235,7 @@ export default async function Landing() {
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {plans.map((p, i) => {
                 const prev = plans[i - 1];
-                const extra = p.modules.filter((m) => !prev || !prev.modules.includes(m)).map((m) => names.get(m)).filter((n): n is string => !!n);
+                const extra = p.modules.filter((m) => !prev || !prev.modules.includes(m)).filter((m) => m !== "finder" && m !== "shop").map((m) => names.get(m)).filter((n): n is string => !!n);
                 const free = p.price === 0;
                 return (
                   <div key={p.code} className={clsx("flex flex-col p-6", free ? "rounded-[28px] bg-btn text-surface shadow-[var(--shadow-pop)]" : "glass-panel")}>
@@ -278,7 +278,7 @@ export default async function Landing() {
 
       <footer className="px-4 py-8 text-center text-[12.5px] text-ink3">
         <Logo height={40} className="mx-auto mb-4" />
-        <p>© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکسیر بیوتی</p>
+        <p>© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکس بیوتی</p>
       </footer>
     </div>
   );

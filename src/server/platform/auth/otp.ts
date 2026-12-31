@@ -54,7 +54,7 @@ export async function requestOtp(phone: string): Promise<{ expiresIn: number }> 
   if (user?.active && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
     const code = await createCode(phone);
     try {
-      await smsGateway().send(phone, `کد ورود اکسیر: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
+      await smsGateway().send(phone, `کد ورود اکس بیوتی: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
     } catch (e) {
       console.error("[otp] sms failed", e);
       throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
@@ -80,7 +80,7 @@ export async function requestSignupOtp(phone: string): Promise<{ expiresIn: numb
   if (await prisma.user.count({ where: { phone } })) throw conflict("این شماره قبلاً ثبت‌نام کرده است؛ از صفحه‌ی ورود وارد شوید", "PHONE_TAKEN");
   const code = await createCode(phone);
   try {
-    await smsGateway().send(phone, `کد ثبت‌نام اکسیر بیوتی: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
+    await smsGateway().send(phone, `کد ثبت‌نام اکس بیوتی: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
   } catch (e) {
     console.error("[otp] sms failed", e);
     throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
@@ -94,7 +94,7 @@ export const adminKey = (phone: string) => `admin:${phone}`;
 export async function sendAdminCode(phone: string): Promise<void> {
   const code = await createCode(adminKey(phone));
   try {
-    await smsGateway().send(phone, `کد ورود مدیر اکسیر: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
+    await smsGateway().send(phone, `کد ورود مدیر اکس بیوتی: ${code}\nاین کد را در اختیار کسی قرار ندهید.`);
   } catch (e) {
     console.error("[otp] sms failed", e);
     throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید");
