@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronDown, MessageSquare, Send } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type CampaignRow, type CampaignSegment, type Service } from "@/lib/crmApi";
@@ -113,7 +113,7 @@ function History({ tick }: { tick: number }) {
     <Card className="p-5">
       <CardHead title="کمپین‌های قبلی" />
       {err && <div className="mb-3"><ErrorNote message={err} /></div>}
-      {q.loading && !q.data ? <Spinner /> : !q.data?.length ? <p className="text-sm text-ink3">هنوز کمپینی ساخته نشده است.</p> : (
+      {q.loading && !q.data ? <Spinner /> : !q.data?.length ? <EmptyState>هنوز کمپینی ساخته نشده است.</EmptyState> : (
         <ul className="divide-y divide-line">
           {q.data.map((c) => (
             <li key={c.id}>

@@ -1,9 +1,9 @@
 /** رنگ‌بندی و برند هر تننت: از یک رنگ اصلی، کل پالت (نوشته، پس‌زمینه، خط، گرادیان) ساخته می‌شود */
 export type Brand = { logo?: string; appName?: string; appColor: string; portalSame: boolean; portalColor: string };
-export const DEFAULT_COLOR = "#b5476b";
+export const DEFAULT_COLOR = "#6b4f7a";
 export const defaultBrand: Brand = { appColor: DEFAULT_COLOR, portalSame: true, portalColor: DEFAULT_COLOR };
 export const presets = [
-  { n: "رُز", c: "#b5476b" }, { n: "یاقوتی", c: "#b3263e" }, { n: "ارغوانی", c: "#7c4a9e" }, { n: "نیلی", c: "#3f5fa8" },
+  { n: "یاسی و نعنا", c: "#6b4f7a" }, { n: "رُز", c: "#b5476b" }, { n: "یاقوتی", c: "#b3263e" }, { n: "ارغوانی", c: "#7c4a9e" }, { n: "نیلی", c: "#3f5fa8" },
   { n: "فیروزه‌ای", c: "#1f8a8a" }, { n: "زمردی", c: "#2f8a63" }, { n: "کهربایی", c: "#b7791f" }, { n: "مرجانی", c: "#c2603a" }, { n: "زغالی", c: "#3b3b45" },
 ];
 
@@ -51,10 +51,10 @@ export function palette(hex: string, dark = false): Record<string, string> {
     "--rose-deep": hsl(h, s, Math.max(12, l - 11)),
     "--rose-soft": hsl(h, soft, 94),
     "--grad-rose": `linear-gradient(135deg, ${hsl(h, s, Math.min(l + 8, 60))} 0%, ${hsl(h, s, Math.max(12, l - 7))} 100%)`,
-    "--bg": hsl(h, 32, 97),
-    "--surface": hsl(h, 30, 99.5),
-    "--surface-2": hsl(h, 26, 94),
-    "--line": hsl(h, 22, 88),
+    "--bg": "#ffffff",
+    "--surface": "#ffffff",
+    "--surface-2": hsl(h, 10, 96),
+    "--line": hsl(h, 10, 91),
     "--ink": hsl(h, 28, 12),
     "--ink-2": hsl(h, 10, 38),
     "--ink-3": hsl(h, 8, 62),

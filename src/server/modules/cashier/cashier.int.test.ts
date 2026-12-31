@@ -131,12 +131,30 @@ describe("debt", () => {
     expect((await call(A, "GET", "/cashier/debts")).body.data.find((x: { customerId: string }) => x.customerId === T.debtor)).toBeUndefined();
   });
 
-  it("an invoice that already received debt payments can't be voided silently", async () => {
-    expect((await call(A, "POST", `/cashier/sales/${d1}/void`, { reason: "اشتباه" })).body.error.code).toBe("HAS_DEBT_PAYMENTS");
+  it("voiding after a debt was collected lists that money as owed back too", async () => {
+    const before = (await call(A, "GET", `/cashier/sales/${d1}`)).body.data;
+    expect((await call(A, "POST", `/cashier/sales/${d1}/void`, { reason: "اشتباه" })).status).toBe(200);
+    const due = (await call(A, "GET", "/cashier/refunds")).body.data.filter((r: { code: string }) => r.code === before.code);
+    expect(due.reduce((a: number, r: { amount: number }) => a + r.amount, 0)).toBe(before.total);
   });
 });
 
 describe("void", () => {
+  it("keeps the money in the books until it is handed back", async () => {
+    const cash = async () => (await call(A, "GET", "/cashier/days/today")).body.data.expectedCash as number;
+    const before = await cash();
+    const s = (await sale(A, { customerId: c2 })).body.data; // 1,000,000 in cash
+    await call(A, "POST", `/cashier/sales/${s.id}/void`, { reason: "اشتباه ثبت شد" });
+    expect(await cash()).toBe(before + 1_000_000); // still in the box
+    const due = (await call(A, "GET", "/cashier/refunds")).body.data.find((r: { code: string }) => r.code === s.code);
+    expect(due).toMatchObject({ amount: 1_000_000, holder: "سالن" });
+    expect((await call(AS, "POST", `/cashier/refunds/${due.id}/pay`, { method: "CASH" })).status).toBe(403);
+    expect((await call(B, "POST", `/cashier/refunds/${due.id}/pay`, { method: "CASH" })).status).toBe(409);
+    expect((await call(A, "POST", `/cashier/refunds/${due.id}/pay`, { method: "CASH" })).status).toBe(200);
+    expect(await cash()).toBe(before);
+    expect((await call(A, "POST", `/cashier/refunds/${due.id}/pay`, { method: "CASH" })).body.error.code).toBe("ALREADY_REFUNDED");
+  });
+
   it("voids with a reason (owners only), is final, and drops out of totals and debts", async () => {
     const s = (await sale(A, { customerId: c2, payments: [{ method: "CASH", amount: 100_000 }] })).body.data;
     expect((await call(AS, "POST", `/cashier/sales/${s.id}/void`, { reason: "اشتباه ثبت" })).status).toBe(403);
@@ -162,6 +180,8 @@ describe("appointments", () => {
     expect((await call(A, "GET", `/calendar/appointments/${id}`)).body.data.status).toBe("DONE");
     expect((await call(A, "GET", `/customers/${c1}`)).body.data.visits.length).toBe(before + 1);
     expect((await call(A, "POST", "/cashier/sales", { apptId: id, payments: [{ method: "CARD", amount: 1_000_000 }] })).body.error.code).toBe("APPOINTMENT_ALREADY_INVOICED");
+    // the calendar asks which appointments are already invoiced, so it can offer to view instead
+    expect((await call(A, "GET", `/cashier/sales?apptIds=${id},nope`)).body.data.map((x: { apptId: string }) => x.apptId)).toEqual([id]);
     appt = r.body.data.id;
     // voiding frees the appointment for a corrected invoice
     await call(A, "POST", `/cashier/sales/${appt}/void`, { reason: "قیمت اشتباه" });
@@ -208,6 +228,9 @@ describe("expenses, report and day closing", () => {
     await call(R, "POST", "/cashier/expenses", { title: "قبض", amount: 30_000, method: "CARD" });
     const voided = (await call(R, "POST", "/cashier/sales", { customerId: cu, lines: [line(999_000)], payments: [{ method: "CASH", amount: 999_000 }] })).body.data.id;
     await call(R, "POST", `/cashier/sales/${voided}/void`, { reason: "اشتباه" });
+    // the voided cash is handed back, so the box is as if the invoice never happened
+    const back = (await call(R, "GET", "/cashier/refunds")).body.data[0];
+    await call(R, "POST", `/cashier/refunds/${back.id}/pay`, { method: "CASH" });
 
     const s = (await call(R, "GET", `/cashier/summary?from=${TODAY}`)).body.data;
     expect(s).toMatchObject({ count: 2, revenue: 1_580_000, services: 1_500_000, products: 200_000, discounts: 120_000, cash: 600_000, card: 680_000, online: 0, newDebt: 300_000, debtCollected: 100_000, expenses: 80_000, net: 1_500_000, cashExpected: 600_000 + 100_000 - 50_000 });
@@ -242,5 +265,24 @@ describe("expenses, report and day closing", () => {
     expect((await call(A, "GET", "/cashier/days/2026-13-45")).status).toBe(422);
     expect((await call(A, "POST", `/cashier/days/${addDays(TODAY, 2)}/close`, { countedCash: 0 })).status).toBe(400); // can't close the future
     expect((await call(A, "GET", `/cashier/summary?from=${addDays(TODAY, -400)}&to=${TODAY}`)).status).toBe(400);
+  });
+
+  it("records where money landed and nets a specialist's own account against their commission", async () => {
+    const mk = async (body: object) => (await call(A, "POST", "/cashier/accounts", body)).body.data.id as string;
+    expect((await call(AS, "POST", "/cashier/accounts", { kind: "BANK", name: "حساب سالن" })).status).toBe(403);
+    const staffId = (await prisma.staff.create({ data: { tenantId: A.tenantId!, name: "نگار", commissionPct: 40 } })).id;
+    const personal = await mk({ kind: "PERSONAL", name: "کارت نگار", staffId });
+    const box = await mk({ kind: "CASHBOX", name: "صندوق دوم" });
+    const sell = (payments: object[]) => call(A, "POST", "/cashier/sales", { lines: [{ kind: "SERVICE", name: "رنگ", qty: 1, price: 1_000_000, staffId, commissionPct: 40 }], payments });
+    expect((await sell([{ method: "CARD", amount: 1_000_000 }])).body.error.code).toBe("ACCOUNT_REQUIRED");
+    expect((await sell([{ method: "CARD", amount: 1_000_000, accountId: box }])).status).toBe(400);
+    expect((await call(B, "POST", "/cashier/sales", { lines: [{ kind: "OTHER", name: "x", qty: 1, price: 10 }], payments: [{ method: "CARD", amount: 10, accountId: personal }] })).status).toBe(400);
+    expect((await sell([{ method: "CARD", amount: 1_000_000, accountId: personal }])).status).toBe(200);
+    const today = tehranNow().date;
+    const r = (await call(A, "GET", `/cashier/accounts/report?from=${today}&to=${today}`)).body.data;
+    expect(r.accounts.find((a: { id: string }) => a.id === personal).received).toBe(1_000_000);
+    expect(r.settlements.find((x: { staffId: string }) => x.staffId === staffId)).toMatchObject({ commission: 400_000, received: 1_000_000, payable: -600_000 });
+    // leave the salon as the other tests expect it
+    await prisma.finAccount.deleteMany({ where: { tenantId: A.tenantId! } });
   });
 });

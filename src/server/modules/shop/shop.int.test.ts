@@ -1,4 +1,5 @@
 // Integration (seeded DB): storefront, atomic stock, payment, referral commission & wallet, fulfilment, returns, isolation.
+import { withVat } from "../../platform/payments/vat";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../db";
 import { dispatch } from "../../http/router";
@@ -250,7 +251,7 @@ describe("the salon's side", () => {
     await fund(300_000);
     const r = await call(A, "POST", "/shop/wallet/pay-plan", { planCode: "salon", months: 1, partial: true });
     expect(r.status).toBe(200);
-    expect(r.body.data).toMatchObject({ paid: false, walletUsed: 300_000, amount: plan.priceMonthly - 300_000 });
+    expect(r.body.data).toMatchObject({ paid: false, walletUsed: 300_000, amount: withVat(plan.priceMonthly).total - 300_000 });
     expect(await wallet(A)).toBe(0);
     const pay = await prisma.payment.findUniqueOrThrow({ where: { id: r.body.data.paymentId } });
     expect(pay.walletUsed).toBe(300_000);
@@ -265,9 +266,9 @@ describe("the salon's side", () => {
     expect(await wallet(A)).toBe(0);
     expect((await prisma.payment.findUniqueOrThrow({ where: { id: ok.body.data.paymentId } })).status).toBe("PAID");
     // a wallet that covers everything pays at once, with no online step
-    await fund(plan.priceMonthly + 10);
+    await fund(withVat(plan.priceMonthly).total + 10);
     const full = await call(A, "POST", "/shop/wallet/pay-plan", { planCode: "salon", months: 1, partial: true });
-    expect(full.body.data).toMatchObject({ paid: true, walletUsed: plan.priceMonthly });
+    expect(full.body.data).toMatchObject({ paid: true, walletUsed: withVat(plan.priceMonthly).total });
     expect(await wallet(A)).toBe(10);
     await fund(0);
   });
@@ -291,7 +292,7 @@ describe("the salon's side", () => {
     expect((await call(A, "POST", "/shop/wallet/pay-plan", { planCode: "free", months: 1 })).status).toBe(400);
     const plan = await prisma.plan.findUniqueOrThrow({ where: { code: "artist" } });
     expect((await call(A, "POST", "/shop/wallet/pay-plan", { planCode: "artist", months: 1 })).body.error.code).toBe("WALLET_INSUFFICIENT");
-    await prisma.tenantWallet.upsert({ where: { tenantId: T.a }, create: { tenantId: T.a, balance: plan.priceMonthly + 5000 }, update: { balance: plan.priceMonthly + 5000 } });
+    await prisma.tenantWallet.upsert({ where: { tenantId: T.a }, create: { tenantId: T.a, balance: withVat(plan.priceMonthly).total + 5000 }, update: { balance: withVat(plan.priceMonthly).total + 5000 } });
     const r = await call(A, "POST", "/shop/wallet/pay-plan", { planCode: "artist", months: 1 });
     expect(r.status).toBe(200);
     expect(r.body.data.balance).toBe(5000);

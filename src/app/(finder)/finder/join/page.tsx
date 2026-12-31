@@ -6,7 +6,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from "lucide-rea
 import { Badge, Button, Card, Field, fieldCls } from "@/components/ui";
 import { MapPinPicker } from "@/components/finder/MapPinPicker";
 import { FINDER_CATS, catStyle, type FinderCat } from "@/lib/finder";
-import { PLAN_INFO, errorText, finderApi, type FinderPlan, type ListingStaff } from "@/lib/finderApi";
+import { PLAN_INFO, errorText, finderApi, isMultiStaff, type FinderPlan, type ListingStaff } from "@/lib/finderApi";
 
 const steps = ["پلن", "اطلاعات", "موقعیت روی نقشه", "بازبینی"] as const;
 
@@ -24,8 +24,9 @@ export default function JoinFinderPage() {
   const [done, setDone] = useState<{ id: string; editCode: string; plan: FinderPlan } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const needsSteps: readonly string[] = plan === "salon" ? ["پلن", "اطلاعات", "موقعیت روی نقشه", "متخصص‌ها", "بازبینی"] : steps;
-  const isSalon = plan === "salon";
+  const needsSteps: readonly string[] = plan && isMultiStaff(plan) ? ["پلن", "اطلاعات", "موقعیت روی نقشه", "متخصص‌ها", "بازبینی"] : steps;
+  const isSalon = !!plan && isMultiStaff(plan);
+  const maxStaff = plan ? PLAN_INFO[plan].maxStaff : 1;
 
   function toggleCat(c: FinderCat) { setCats((cs) => (cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c])); }
 
@@ -66,7 +67,7 @@ export default function JoinFinderPage() {
         <Card className="p-7 text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-sagesoft text-sage"><Check size={28} /></span>
           <h1 className="mt-4 text-xl font-extrabold text-ink">ثبت‌نام شما ثبت شد</h1>
-          <p className="mt-2 text-sm leading-7 text-ink2">پروفایل شما با پلن «{PLAN_INFO[done.plan].title}» برای بررسی ارسال شد. پس از تأیید تیم اکسیر، روی نقشه‌ی اکسیریاب منتشر می‌شود.</p>
+          <p className="mt-2 text-sm leading-7 text-ink2">پروفایل شما با پلن «{PLAN_INFO[done.plan].title}» برای بررسی ارسال شد. پس از تأیید تیم اکس بیوتی، روی نقشه‌ی سالن‌یاب منتشر می‌شود.</p>
           <div className="mt-5 rounded-xl bg-surface2 p-4 text-right">
             <p className="text-xs font-bold text-ink2">کد ویرایش پروفایل — حتماً یادداشت کنید</p>
             <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-surface p-2.5">
@@ -87,7 +88,7 @@ export default function JoinFinderPage() {
   return (
     <div className="page-in">
       <div className="mb-5 max-w-2xl">
-        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink md:text-2xl">ثبت رایگان روی اکسیریاب</h1>
+        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink md:text-2xl">ثبت رایگان روی سالن‌یاب</h1>
         <p className="mt-1.5 text-[13px] leading-6 text-ink2">پروفایل بساز، لوکیشن دقیقت رو روی نقشه پین کن، و مشتری‌های نزدیک خودت رو پیدا کن.</p>
       </div>
 
@@ -101,12 +102,12 @@ export default function JoinFinderPage() {
         {step === 0 && (
           <div>
             <h2 className="mb-4 font-bold">کدام پلن مناسب شماست؟</h2>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {(Object.keys(PLAN_INFO) as FinderPlan[]).map((k) => {
                 const p = PLAN_INFO[k];
                 const active = plan === k;
                 return (
-                  <button key={k} onClick={() => setPlan(k)} className={clsx("flex h-full flex-col rounded-2xl border p-4 text-right transition-shadow", active ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
+                  <button key={k} onClick={() => { setPlan(k); setStaff((list) => list.slice(0, PLAN_INFO[k].maxStaff)); }} className={clsx("flex h-full flex-col rounded-2xl border p-4 text-right transition-shadow", active ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
                     <b className="text-[15px] text-ink">{p.title}</b>
                     <span className="mt-0.5 text-xs text-ink3">{p.tagline}</span>
                     <span className="mt-2 text-sm font-extrabold text-rosedeep">{p.price}</span>
@@ -151,7 +152,7 @@ export default function JoinFinderPage() {
 
         {isSalon && step === 3 && (
           <div className="space-y-3">
-            <h2 className="font-bold">متخصص‌های سالن (تا ۱۰ نفر)</h2>
+            <h2 className="font-bold">متخصص‌های سالن (تا {maxStaff.toLocaleString("fa-IR")} نفر)</h2>
             <p className="text-xs text-ink3">هرکدام روی نقشه پین جداگانه می‌گیرند و امکان رزرو مستقیم دارند.</p>
             <div className="space-y-2.5">
               {staff.map((s, i) => (
@@ -167,7 +168,7 @@ export default function JoinFinderPage() {
                 </div>
               ))}
             </div>
-            {staff.length < 10 && <Button variant="ghost" onClick={() => setStaff((list) => [...list, { name: "", cats: [] }])}><Plus size={14} />افزودن متخصص</Button>}
+            {staff.length < maxStaff && <Button variant="ghost" onClick={() => setStaff((list) => [...list, { name: "", cats: [] }])}><Plus size={14} />افزودن متخصص</Button>}
           </div>
         )}
 
@@ -182,7 +183,7 @@ export default function JoinFinderPage() {
               <div className="flex flex-wrap justify-between gap-2 pb-2"><dt className="text-ink3">خدمات</dt><dd className="flex flex-wrap justify-end gap-1">{cats.map((c) => <Badge key={c} className={clsx(catStyle[c].bg, catStyle[c].fg)}>{c}</Badge>)}</dd></div>
               {isSalon && <div className="flex justify-between"><dt className="text-ink3">تعداد متخصص</dt><dd>{staff.filter((s) => s.name.trim()).length} نفر</dd></div>}
             </dl>
-            <Badge tone="amber">پس از تأیید تیم اکسیر روی نقشه منتشر می‌شوید؛ ویرایش‌های بعدی هم دوباره نیاز به تأیید دارند.</Badge>
+            <Badge tone="amber">پس از تأیید تیم اکس بیوتی روی نقشه منتشر می‌شوید؛ ویرایش‌های بعدی هم دوباره نیاز به تأیید دارند.</Badge>
           </div>
         )}
 

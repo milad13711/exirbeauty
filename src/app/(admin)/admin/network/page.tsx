@@ -32,7 +32,7 @@ function Queue() {
                 {r.status !== "ANSWERED" && (
                   <div className="flex flex-wrap items-center gap-2">
                     {r.status === "SUBMITTED" && <Button variant="soft" onClick={() => act(r.id, "REVIEWING")}>شروع بررسی</Button>}
-                    <input value={resp[r.id] ?? ""} onChange={(e) => setResp({ ...resp, [r.id]: e.target.value })} placeholder="پاسخ برای سالن…" className={`${fieldCls} !min-h-9 flex-1`} />
+                    <input value={resp[r.id] ?? ""} onChange={(e) => setResp({ ...resp, [r.id]: e.target.value })} placeholder="پاسخ برای سالن…" className={`${fieldCls} !min-h-control-sm flex-1`} />
                     <Button onClick={() => act(r.id, "ANSWERED")}>ثبت پاسخ</Button>
                   </div>
                 )}

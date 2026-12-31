@@ -1,5 +1,6 @@
 // Integration (seeded DB): a finder listing pays for its plan and becomes a real, bookable salon.
 // Gateways are fakes: no SMS is sent and no money moves.
+import { withVat } from "../../platform/payments/vat";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../../db";
 import { dispatch } from "../../http/router";
@@ -83,7 +84,7 @@ describe("starting an activation", () => {
     const l = await listing("artist", PHONES[1]);
     const artist = await prisma.plan.findUniqueOrThrow({ where: { code: "artist" } });
     const r = await activate(l, 3);
-    expect(r.body.data.amount).toBe(artist.priceMonthly * 3);
+    expect(r.body.data.amount).toBe(withVat(artist.priceMonthly * 3).total);
     expect((await call(null, "POST", `/finder/listings/${l.id}/activate`, { months: 99 }, { "x-edit-code": l.code })).status).toBe(422);
   });
 });
@@ -95,7 +96,7 @@ describe("a salon-plan listing becomes a working salon", () => {
     l = await listing("salon", PHONES[0], { staff: [{ name: "متخصص اول", cats: ["مو"] }, { name: "متخصص دوم", cats: ["پوست"] }] });
     const salon = await prisma.plan.findUniqueOrThrow({ where: { code: "salon" } });
     const start = await activate(l, 2);
-    expect(start.body.data.amount).toBe(salon.priceMonthly * 2);
+    expect(start.body.data.amount).toBe(withVat(salon.priceMonthly * 2).total);
     const cb = await payCallback(start.body.data.paymentId);
     expect(cb.status).toBe(303);
 
@@ -173,7 +174,7 @@ describe("a salon-plan listing becomes a working salon", () => {
 });
 
 describe("other outcomes", () => {
-  it("an artist-plan listing gets a dashboard and one staff member but not direct online booking", async () => {
+  it("an artist-plan listing gets a dashboard, one staff member and online booking", async () => {
     const l = await listing("artist", PHONES[1].replace("2", "9"));
     PHONES.push(PHONES[1].replace("2", "9"));
     const start = await activate(l);
@@ -181,10 +182,9 @@ describe("other outcomes", () => {
     const row = await prisma.finderListing.findUniqueOrThrow({ where: { id: l.id } });
     const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: row.tenantId! } });
     expect(await prisma.staff.count({ where: { tenantId: tenant.id } })).toBe(1);
-    expect((await call(null, "GET", `/finder/listings/${l.id}`)).body.data.booking).toEqual({ slug: tenant.slug, direct: false });
+    expect((await call(null, "GET", `/finder/listings/${l.id}`)).body.data.booking).toEqual({ slug: tenant.slug, direct: true });
     const pub = await call(null, "GET", `/public/salons/${tenant.slug}`);
-    expect(pub.status).toBe(403);
-    expect(pub.body.error).toMatchObject({ code: "PLAN_LIMIT", details: { feature: "directBooking" } });
+    expect(pub.status).toBe(200);
     expect((await call(null, "POST", `/finder/listings/${l.id}/leads`, { name: "مشتری", phone: "09161110002" })).status).toBe(200); // requests still arrive
   });
 

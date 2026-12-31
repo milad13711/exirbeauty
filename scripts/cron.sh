@@ -3,7 +3,7 @@
 #   APP_URL=https://your-domain CRON_SECRET=... ./scripts/cron.sh
 set -euo pipefail
 : "${APP_URL:?set APP_URL}" "${CRON_SECRET:?set CRON_SECRET}"
-for path in sms/cron/run campaigns/cron/run shop/cron/run; do
+for path in sms/cron/run campaigns/cron/run shop/cron/run people/cron/run; do
   printf '%s ' "$path"
   curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" "$APP_URL/api/v1/$path" && echo
 done

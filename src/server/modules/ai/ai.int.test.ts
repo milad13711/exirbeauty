@@ -5,7 +5,6 @@ import { dispatch } from "../../http/router";
 import { resetRateLimits } from "../../http/ratelimit";
 import { routeTable } from "../../routes";
 import { signSession } from "../../platform/auth/session";
-import { purchaseAddon } from "../../platform/modules/service";
 
 type Who = { role: "OWNER" | "STAFF"; tenantId: string | null };
 const call = async (who: Who | null, method: string, path: string, body?: unknown) => {
@@ -21,7 +20,6 @@ beforeAll(async () => {
   const stamp = Date.now(), salon = await prisma.plan.findUniqueOrThrow({ where: { code: "salon" } }), free = await prisma.plan.findUniqueOrThrow({ where: { code: "free" } });
   for (const [k, plan] of [["a", salon], ["b", salon], ["free", free]] as const) T[k] = (await prisma.tenant.create({ data: { name: `ai-${k}`, slug: `ai-${k}-${stamp}`, subscription: { create: { planId: plan.id, status: "ACTIVE" } } } })).id;
   A = { role: "OWNER", tenantId: T.a }; AS = { role: "STAFF", tenantId: T.a }; B = { role: "OWNER", tenantId: T.b }; FREE = { role: "OWNER", tenantId: T.free };
-  for (const t of [T.a, T.b]) await purchaseAddon(t, "ai", 1); // an add-on, in no plan
   for (const w of [A, B]) for (const m of ["customers", "cashier", "calendar", "services", "staff", "inventory", "ai"]) expect((await call(w, "POST", `/tenant/modules/${m}/install`, {})).status).toBe(200);
   const st = (await call(A, "POST", "/staff", { name: "مریم" })).body.data.id;
   const svc = (await call(A, "POST", "/services", { category: "مو", name: "رنگ ریشه", price: 1_000_000, materialCost: 200_000, durationMin: 60, commissionPct: 30, staffIds: [st] })).body.data.id;
@@ -44,7 +42,7 @@ afterAll(async () => {
 });
 
 describe("assistant", () => {
-  it("is an owner-only add-on and validates the question", async () => {
+  it("is owner-only, part of the salon plan, and validates the question", async () => {
     resetRateLimits();
     expect((await ask("فروش", FREE)).status).toBe(403);
     expect((await ask("فروش", AS)).status).toBe(403);

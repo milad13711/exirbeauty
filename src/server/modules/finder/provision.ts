@@ -32,8 +32,8 @@ export async function provisionFromListing(listingId: string, months: number): P
 
     await tx.user.create({ data: { phone: listing.phone, name: listing.name, role: "OWNER", tenantId: tenant.id } });
 
-    // Salon plan: each listed person becomes bookable staff; otherwise (artist) the owner is the one staff member.
-    const people = listing.plan.code === "salon" && listing.staff.length ? listing.staff.map((s) => ({ finderStaffId: s.id, name: s.name })) : [{ finderStaffId: null as string | null, name: listing.name }];
+    // Team/salon plans: each listed person becomes bookable staff; otherwise (artist) the owner is the one staff member.
+    const people = listing.staff.length ? listing.staff.map((s) => ({ finderStaffId: s.id, name: s.name })) : [{ finderStaffId: null as string | null, name: listing.name }];
     for (const [i, p] of people.entries()) {
       const staff = await tx.staff.create({ data: { tenantId: tenant.id, name: p.name, color: COLORS[i % COLORS.length], listed: true } });
       if (p.finderStaffId) await tx.finderStaff.update({ where: { id: p.finderStaffId }, data: { staffId: staff.id } });

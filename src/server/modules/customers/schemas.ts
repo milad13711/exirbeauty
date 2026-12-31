@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { digits } from "@/lib/validate";
+import { normalizePhone } from "@/lib/similar";
 
-const phone = z.string().transform((s) => digits(s).replace(/[\s-]/g, "")).pipe(z.string().regex(/^09\d{9}$/, "شماره موبایل معتبر نیست"));
+const phone = z.string().transform(normalizePhone).pipe(z.string().regex(/^09\d{9}$/, "شماره موبایل معتبر نیست"));
 const text = (max: number) => z.string().trim().max(max);
 const list = (max = 20, item = 80) => z.array(text(item).min(1)).max(max);
 
@@ -39,6 +39,8 @@ export const listQuery = z.object({
   cursor: z.string().max(40).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
+
+export const matchQuery = z.object({ name: z.string().trim().max(80).default(""), phone: z.string().trim().max(20).default("") });
 
 export const visitBody = z.object({
   at: z.string().datetime({ offset: true }),

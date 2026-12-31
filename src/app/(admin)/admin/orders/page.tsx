@@ -34,7 +34,7 @@ function Board() {
                 {o.trackingCode && <p className="text-xs text-ink3">کد رهگیری: <bdi dir="ltr">{o.trackingCode}</bdi></p>}
                 {o.salon && <p className="text-xs text-ink3">سالن معرف: {o.salon} · پورسانت {toman(o.commission)} ({CS[o.commissionStatus]})</p>}
                 <div className="flex gap-2">
-                  {o.status === "PAID" && <><input dir="ltr" value={track[o.id] ?? ""} onChange={(e) => setTrack({ ...track, [o.id]: e.target.value })} placeholder="کد رهگیری پست" className="min-h-9 w-44 rounded-xl border border-line bg-surface px-3 text-xs" /><Button variant="soft" onClick={() => move(o.id, "SHIPPED")}>ارسال شد</Button></>}
+                  {o.status === "PAID" && <><input dir="ltr" value={track[o.id] ?? ""} onChange={(e) => setTrack({ ...track, [o.id]: e.target.value })} placeholder="کد رهگیری پست" className="min-h-control-sm w-44 rounded-xl border border-line bg-surface px-3 text-xs" /><Button variant="soft" onClick={() => move(o.id, "SHIPPED")}>ارسال شد</Button></>}
                   {o.status === "SHIPPED" && <Button variant="soft" onClick={() => move(o.id, "DELIVERED")}>تحویل شد</Button>}
                   {o.status === "DELIVERED" && <Button variant="ghost" className="!text-danger" onClick={async () => (await ask("این سفارش مرجوع شود؟ موجودی برمی‌گردد و پورسانت لغو می‌شود.")) && move(o.id, "RETURNED")}>مرجوعی</Button>}
                   {(o.status === "PAID" || o.status === "SHIPPED") && <Button variant="ghost" className="!text-danger" onClick={async () => (await ask("سفارش لغو شود؟")) && move(o.id, "CANCELED")}>لغو</Button>}

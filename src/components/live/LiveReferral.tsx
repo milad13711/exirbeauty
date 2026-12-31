@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { BASE } from "@/lib/basePath";
 import { Check, Copy, Share2, UserPlus } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { ErrorNote, Spinner } from "./ui";
 import { crm, type ReferralConfig } from "@/lib/crmApi";
@@ -78,7 +78,7 @@ function Board() {
       </div>
       <Card className="p-5">
         <CardHead title="دوستان معرفی‌شده" />
-        {!o.rows.length ? <p className="text-sm text-ink3">هنوز دوستی از طریق لینک ثبت نشده است.</p> : (
+        {!o.rows.length ? <EmptyState>هنوز دوستی از طریق لینک ثبت نشده است.</EmptyState> : (
           <ul className="divide-y divide-line text-sm">
             {o.rows.map((r) => (
               <li key={r.friendId} className="flex flex-wrap items-center gap-2 py-2.5">

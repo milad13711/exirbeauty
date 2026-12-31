@@ -27,7 +27,7 @@ export function InstallPrompt({ link }: { link?: string }) {
       {link && (
         <div className="flex items-center gap-2 rounded-2xl bg-surface2 p-2 pr-3">
           <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-xs text-ink2">{link}</span>
-          <button onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }} className="press inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-surface px-3 text-xs font-bold text-rose"><Copy size={13} />{copied ? "کپی شد" : "کپی لینک"}</button>
+          <button onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }} className="press inline-flex min-h-control-sm shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-surface px-3 text-xs font-bold text-rose"><Copy size={13} />{copied ? "کپی شد" : "کپی لینک"}</button>
         </div>
       )}
     </div>

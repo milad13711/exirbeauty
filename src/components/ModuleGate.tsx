@@ -77,7 +77,7 @@ function LiveLocked({ m, byId }: { m: ModuleEnt; byId: (id: string) => ModuleEnt
           <p className="rounded-xl bg-surface2 p-3 text-ink2">در پلن فعلی شما ({ent.data?.plan?.title ?? "—"}) نیست{m.minPlan ? <> · از پلن <b>{m.minPlan}</b> به بالا در دسترس است</> : ""}.</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link href="/settings" className="rounded-xl bg-rose px-4 py-2.5 text-[13px] font-bold text-white">ارتقای پلن</Link>
-            {m.addonPurchasable && m.price > 0 && <Button variant="ghost" disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه</Button>}
+            {m.addonPurchasable && m.price > 0 && <Button variant="ghost" disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه + مالیات</Button>}
           </div>
         </div>
       )}

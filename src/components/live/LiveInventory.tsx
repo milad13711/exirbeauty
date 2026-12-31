@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { AlertTriangle, History, PackagePlus, Plus, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type Product, type ProductKind } from "@/lib/crmApi";
@@ -32,7 +32,7 @@ function ProductForm({ d: init, onClose, onSaved }: { d: Draft; onClose: () => v
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   return (
     <Modal title={d.id ? "ویرایش کالا" : "کالای جدید"} onClose={onClose} wide>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="form-grid">
         <Field label="نام"><input className={fieldCls} value={d.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="نوع"><select className={fieldCls} value={d.kind} onChange={(e) => set({ kind: e.target.value as ProductKind })}><option value="RETAIL">محصول فروشی</option><option value="CONSUMABLE">ماده‌ی مصرفی</option></select></Field>
         <Field label="قیمت فروش (تومان)"><input dir="ltr" inputMode="numeric" disabled={d.kind === "CONSUMABLE"} className={fieldCls} value={d.price} onChange={(e) => set({ price: e.target.value })} /></Field>
@@ -77,7 +77,7 @@ function MovesModal({ p, onClose }: { p: Product; onClose: () => void }) {
   const q = useQuery(() => crm.stockMoves(p.id), [p.id]);
   return (
     <Modal title={`تاریخچه‌ی ${p.name}`} onClose={onClose}>
-      {q.loading && !q.data ? <Spinner /> : !q.data?.length ? <p className="text-sm text-ink3">حرکتی ثبت نشده است.</p> : (
+      {q.loading && !q.data ? <Spinner /> : !q.data?.length ? <EmptyState>حرکتی ثبت نشده است.</EmptyState> : (
         <ul className="divide-y divide-line text-sm">
           {q.data.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 py-2">
@@ -125,7 +125,7 @@ function Board() {
       {err && <ErrorNote message={err} />}
       <Card className="p-5">
         <CardHead title="موجودی" action={<div className="flex gap-2"><Chip active={filter === "all"} onClick={() => setFilter("all")}>همه</Chip><Chip active={filter === "low"} onClick={() => setFilter("low")}>نیازمند سفارش</Chip></div>} />
-        {!rows.length ? <p className="text-sm text-ink3">{list.data.length ? "کالایی با این فیلتر نیست." : "هنوز کالایی ثبت نشده است."}</p> : (
+        {!rows.length ? <EmptyState>{list.data.length ? "کالایی با این فیلتر نیست." : "هنوز کالایی ثبت نشده است."}</EmptyState> : (
           <ul className="divide-y divide-line">
             {rows.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">

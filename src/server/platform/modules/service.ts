@@ -2,6 +2,7 @@ import { prisma } from "../../db";
 import { conflict, forbidden, notFound } from "../../http/errors";
 import { MODULES } from "../../modules";
 import { afterPlanChange, minPlanFor, resolveEntitlements, type CatalogEntry, type ModuleState } from "./entitlements";
+import { effectiveSubscription } from "./subscription";
 
 type PlanRow = { id: string; code: string; title: string; sortOrder: number; modules: { moduleId: string }[] };
 
@@ -34,18 +35,19 @@ export type TenantEntitlements = {
 
 export async function getTenantEntitlements(tenantId: string): Promise<TenantEntitlements> {
   const [tenant, cat, plans] = await Promise.all([loadTenant(tenantId), catalog(), allPlans()]);
-  const active = subscriptionActive(tenant.subscription);
+  const subscription = await effectiveSubscription(tenant.subscription);
+  const active = subscriptionActive(subscription);
   const now = Date.now();
   const states = resolveEntitlements({
     catalog: cat,
-    planModuleIds: active ? (tenant.subscription?.plan.modules.map((m) => m.moduleId) ?? []) : [],
+    planModuleIds: active ? (subscription?.plan.modules.map((m) => m.moduleId) ?? []) : [],
     addonIds: active ? tenant.modules.filter((m) => m.addon && (!m.addonUntil || m.addonUntil.getTime() > now)).map((m) => m.moduleId) : [],
     installedIds: tenant.modules.filter((m) => m.installed).map((m) => m.moduleId),
   });
   const planMods = plans.map((p) => ({ code: p.code, sortOrder: p.sortOrder, moduleIds: p.modules.map((m) => m.moduleId) }));
   return {
     tenantId,
-    plan: tenant.subscription ? { code: tenant.subscription.plan.code, title: tenant.subscription.plan.title, limits: tenant.subscription.plan.limits } : null,
+    plan: subscription ? { code: subscription.plan.code, title: subscription.plan.title, limits: subscription.plan.limits } : null,
     subscriptionActive: active,
     modules: cat.map((c) => ({ ...states.get(c.id)!, name: c.name, category: c.category, scope: c.scope, price: c.price, addonPurchasable: c.addonPurchasable, version: c.version, enabled: c.enabled !== false, installedVersion: tenant.modules.find((t) => t.moduleId === c.id)?.installedVersion ?? null, minPlan: minPlanFor(c.id, planMods) })),
   };
@@ -89,7 +91,7 @@ export async function uninstallModule(tenantId: string, moduleId: string): Promi
   await manifest(moduleId)?.onUninstall?.(tenantId);
 }
 
-/** Records an add-on purchase. Payment capture is the integration point for the payment gateway (not built yet). */
+/** Grants an add-on. It takes no money itself: call it only after a verified payment, or as an admin grant. */
 export async function purchaseAddon(tenantId: string, moduleId: string, months = 1): Promise<void> {
   const e = await getTenantEntitlements(tenantId);
   const m = e.modules.find((x) => x.id === moduleId);

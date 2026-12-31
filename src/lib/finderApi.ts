@@ -5,22 +5,30 @@ import { api, ApiError, errorText } from "./api";
 
 export { ApiError, errorText };
 
-export type FinderPlan = "free" | "artist" | "salon";
+export type FinderPlan = "free" | "artist" | "team" | "salon";
+
+/** Plans that list several specialists. */
+export const isMultiStaff = (plan: string) => plan === "team" || plan === "salon";
 
 export const PLAN_INFO: Record<FinderPlan, { title: string; price: string; tagline: string; features: string[]; maxStaff: number }> = {
   free: {
     title: "رایگان", price: "۰ تومان", tagline: "فقط دیده شو",
-    features: ["پین روی نقشه‌ی اکسیریاب", "قابل جست‌وجو بر اساس شهر و خدمت", "دریافت نظر و امتیاز از مشتری‌ها", "بدون داشبورد مدیریتی و بدون رزرو مستقیم"],
+    features: ["پین روی نقشه‌ی سالن‌یاب", "قابل جست‌وجو بر اساس شهر و خدمت", "دریافت نظر و امتیاز از مشتری‌ها", "بدون داشبورد مدیریتی و بدون رزرو مستقیم"],
     maxStaff: 1,
   },
   artist: {
-    title: "هنرمند", price: "ماهانه ۴۹۰ هزار تومان", tagline: "برای فعالیت تک‌نفره",
-    features: ["همه‌ی امکانات پلن رایگان", "داشبورد اختصاصی مدیریت نوبت و مشتری", "پین ویژه و اولویت نمایش روی نقشه", "دریافت درخواست نوبت از مشتری‌های اکسیریاب"],
+    title: "هنرمند", price: "ماهانه ۱٬۴۷۰٬۰۰۰ تومان + مالیات", tagline: "برای فعالیت تک‌نفره",
+    features: ["همه‌ی امکانات پلن رایگان", "داشبورد اختصاصی مدیریت نوبت و مشتری", "پین ویژه و اولویت نمایش روی نقشه", "رزرو آنلاین، صندوق و پیامک یادآوری"],
     maxStaff: 1,
   },
+  team: {
+    title: "تیم", price: "ماهانه ۲٬۹۷۰٬۰۰۰ تومان + مالیات", tagline: "برای تیم‌های کوچک",
+    features: ["همه‌ی امکانات پلن هنرمند", "تا ۳ متخصص، هرکدام پین جدا روی نقشه", "باشگاه مشتریان، پکیج و کمپین", "رزرو آنلاین برای هر متخصص"],
+    maxStaff: 3,
+  },
   salon: {
-    title: "سالن", price: "ماهانه ۱٬۴۹۰ هزار تومان", tagline: "برای سالن با چند متخصص",
-    features: ["همه‌ی امکانات پلن هنرمند", "تا ۱۰ متخصص، هرکدام پین جدا روی نقشه", "داشبورد مدیریتی برای مدیر سالن", "رزرو مستقیم آنلاین برای هر متخصص"],
+    title: "سالن", price: "ماهانه ۴٬۹۷۰٬۰۰۰ تومان + مالیات", tagline: "برای سالن با چند همکار",
+    features: ["همه‌ی امکانات پلن تیم", "تا ۱۰ متخصص، هرکدام پین جدا روی نقشه", "انبار، کارت هدیه و فروشگاه", "آکادمی و مدیر هوشمند"],
     maxStaff: 10,
   },
 };
@@ -45,7 +53,7 @@ export type OwnerView = ListingInput & {
   id: string; status: ListingStatus; rejectReason: string | null; plan: FinderPlan; planLimits: { staff?: number; leads?: boolean; directBooking?: boolean };
   pendingEdit: ListingInput | null; leads: { id: string; name: string; phone: string; note: string; createdAt: string }[];
   salon: { slug: string; active: boolean; expiresAt: string | null } | null;
-  activation: { priceMonthly: number; available: boolean; reason: "FREE_PLAN" | "ALREADY_ACTIVE" | "NOT_PUBLISHED" | null };
+  activation: { priceMonthly: number; vatPercent: number; available: boolean; reason: "FREE_PLAN" | "ALREADY_ACTIVE" | "NOT_PUBLISHED" | null };
 };
 
 export type AdminListing = PublicListing & {

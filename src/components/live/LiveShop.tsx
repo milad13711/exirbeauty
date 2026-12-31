@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, Copy, ExternalLink, Package, Percent, ShoppingBag, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardHead, PageTitle, Stat, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, PageTitle, Stat, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm } from "@/lib/crmApi";
@@ -27,7 +27,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
   const o = ov.data;
   const link = `${typeof window !== "undefined" ? window.location.origin : ""}${BASE}/store?ref=${o.slug}`;
   const plan = plans.data?.find((p) => p.code === tenant.data?.subscription?.planCode);
-  const price = (plan?.priceMonthly ?? 0) * months;
+  const price = Math.round((plan?.priceMonthly ?? 0) * months * (1 + (plan?.vatPercent ?? 0) / 100));
   async function payPartial() {
     if (!plan) return;
     setMsg(null); setBusy(true);
@@ -44,7 +44,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
   }
   return (
     <div className="space-y-5">
-      <PageTitle title={withWallet ? "فروشگاه اکسیر و درآمد معرفی" : "فروشگاه آنلاین"} sub="به مشتریان محصول معرفی کنید؛ پورسانت هر خرید پس از مهلت مرجوعی به کیف پول سالن می‌رود" actions={<Link href={`/store?ref=${o.slug}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><ExternalLink size={14} />دیدن فروشگاه</Link>} />
+      <PageTitle title={withWallet ? "فروشگاه اکس بیوتی و درآمد معرفی" : "فروشگاه آنلاین"} sub="به مشتریان محصول معرفی کنید؛ پورسانت هر خرید پس از مهلت مرجوعی به کیف پول سالن می‌رود" actions={<Link href={`/store?ref=${o.slug}`} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink2 hover:bg-surface2"><ExternalLink size={14} />دیدن فروشگاه</Link>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="سفارش از لینک شما" value={faNum(o.orders)} tone="sky" icon={<ShoppingBag size={16} />} />
         <Stat label="پورسانت واریزشده" value={shortToman(o.credited)} tone="sage" icon={<Percent size={16} />} />
@@ -65,7 +65,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
           <div className="flex flex-wrap gap-2">{[1, 3, 6].map((m) => <Chip key={m} active={months === m} onClick={() => setMonths(m)}>{faNum(m)} ماه</Chip>)}</div>
           {plan && plan.priceMonthly > 0 ? (
             <>
-              <div className="mb-1 flex justify-between text-sm"><span>کیف پول <b>{faNum(Math.min(100, Math.round((wl.data.balance / price) * 100)))}٪</b> مبلغ را پوشش می‌دهد</span><span className="text-ink3">{toman(price)}</span></div>
+              <div className="mb-1 flex justify-between text-sm"><span>کیف پول <b>{faNum(Math.min(100, Math.round((wl.data.balance / price) * 100)))}٪</b> مبلغ را پوشش می‌دهد</span><span className="text-ink3">{toman(price)} با مالیات</span></div>
               <div className="h-3 rounded-full bg-surface2"><div className="h-3 rounded-full bg-sage" style={{ width: `${Math.min(100, Math.round((wl.data.balance / price) * 100))}%` }} /></div>
               <div className="flex flex-wrap gap-2">
                 {wl.data.balance >= price ? <Button disabled={busy} onClick={pay}>پرداخت کامل از کیف پول</Button> : <Button disabled={busy || wl.data.balance <= 0} onClick={payPartial}>{`کسر ${toman(wl.data.balance)} از کیف پول و پرداخت مابقی (${toman(price - wl.data.balance)}) آنلاین`}</Button>}
@@ -79,7 +79,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
           <CardHead title="سفارش‌های شما" hint="آخرین خریدها از لینک اختصاصی" />
-          {!o.recent.length ? <p className="py-6 text-center text-sm text-ink3">هنوز سفارشی از لینک شما ثبت نشده است.</p> : (
+          {!o.recent.length ? <EmptyState>هنوز سفارشی از لینک شما ثبت نشده است.</EmptyState> : (
             <ul className="divide-y divide-line">
               {o.recent.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm">
@@ -93,7 +93,7 @@ function Board({ withWallet }: { withWallet: boolean }) {
         </Card>
         <Card className="p-5">
           <CardHead title="پرفروش‌ترین محصولات شما" />
-          {!o.top.length ? <p className="py-6 text-center text-sm text-ink3">با اولین سفارش، آمار محصولات اینجا می‌آید.</p> : (
+          {!o.top.length ? <EmptyState>با اولین سفارش، آمار محصولات اینجا می‌آید.</EmptyState> : (
             <ul className="divide-y divide-line">{o.top.map((p) => <li key={p.name} className="flex items-center gap-3 py-3 text-sm"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-goldsoft text-gold"><Package size={17} /></span><span className="min-w-0 flex-1"><b className="block truncate">{p.name}</b><span className="text-xs text-ink3">{faNum(p.qty)} عدد</span></span><b>{shortToman(p.revenue)}</b></li>)}</ul>
           )}
           {withWallet && wl.data && wl.data.log.length > 0 && (

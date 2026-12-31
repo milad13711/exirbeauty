@@ -1,4 +1,5 @@
 "use client";
+import { Sparkle } from "@/design/decor";
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
@@ -37,7 +38,7 @@ function Row({ m, byId, manage }: { m: ModuleEnt; byId: (id: string) => ModuleEn
           ? <><Button variant="ghost" className="!text-danger" disabled={busy} onClick={() => run(() => crm.uninstallModule(m.id))}>حذف نصب</Button><Button variant="ghost" onClick={() => setConfirm(false)}>انصراف</Button></>
           : <Button variant="ghost" onClick={() => setConfirm(true)}>حذف نصب</Button>)}
         {manage && m.available && !m.installed && <Button disabled={busy} onClick={() => run(() => crm.installModule(m.id))}>نصب</Button>}
-        {manage && !m.available && m.addonPurchasable && m.price > 0 && <Button disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه</Button>}
+        {manage && !m.available && m.addonPurchasable && m.price > 0 && <Button disabled={busy} onClick={() => run(async () => { window.location.assign((await crm.payAddon(m.id)).paymentUrl); })}>خرید تکی · {toman(m.price)}/ماه + مالیات</Button>}
         {!m.available && <span className="text-[11px] text-ink3">یا ارتقای پلن</span>}
       </div>
     </Card>
@@ -64,7 +65,7 @@ export function LiveModules() {
       )}
       {cats.map((cat) => (
         <section key={cat} className="mb-6">
-          <h2 className="mb-3 text-sm font-extrabold text-ink2">{cat}</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-ink"><Sparkle size={9} className="text-gold" />{cat}</h2>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {rest.filter((m) => m.category === cat).map((m) => <Row key={m.id} m={m} byId={ent.get} manage={canManage(me)} />)}
           </div>

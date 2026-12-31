@@ -1,4 +1,5 @@
 // Integration (seeded DB). Gateways are replaced with fakes: no SMS is sent, no money moves.
+import { withVat } from "./payments/vat";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "../db";
 import { compile, dispatch } from "../http/router";
@@ -103,7 +104,7 @@ describe("Zarinpal payments", () => {
     const salon = await prisma.plan.findUniqueOrThrow({ where: { code: "salon" } });
     const r = await start({ kind: "plan", planCode: "salon", months: 3, amount: 1 });
     expect(r.status).toBe(200);
-    expect(r.body.data.amount).toBe(salon.priceMonthly * 3);
+    expect(r.body.data.amount).toBe(withVat(salon.priceMonthly * 3).total);
     expect(r.body.data.paymentUrl).toMatch(/^https:\/\/pay\.test\//);
   });
 
@@ -126,26 +127,26 @@ describe("Zarinpal payments", () => {
 
   it("cancelling at the gateway changes nothing", async () => {
     const before = await prisma.subscription.findUniqueOrThrow({ where: { tenantId } });
-    const { paymentId } = (await start({ kind: "addon", moduleId: "ai", months: 1 })).body.data;
+    const { paymentId } = (await start({ kind: "addon", moduleId: "network", months: 1 })).body.data;
     await call("GET", `/payments/zarinpal/callback?Authority=${await authorityOf(paymentId)}&Status=NOK`);
     expect((await call("GET", `/payments/${paymentId}/status`)).body.data.status).toBe("CANCELED");
     expect(verifyCalls).toBe(0);
-    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "ai", addon: true } })).toBe(0);
+    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "network", addon: true } })).toBe(0);
     expect(await prisma.subscription.findUniqueOrThrow({ where: { tenantId } })).toEqual(before);
   });
 
   it("a failed verification marks the payment failed and grants nothing", async () => {
     verifyCode = -50;
-    const { paymentId } = (await start({ kind: "addon", moduleId: "ai", months: 1 })).body.data;
+    const { paymentId } = (await start({ kind: "addon", moduleId: "network", months: 1 })).body.data;
     await call("GET", `/payments/zarinpal/callback?Authority=${await authorityOf(paymentId)}&Status=OK`);
     expect((await call("GET", `/payments/${paymentId}/status`)).body.data).toMatchObject({ status: "FAILED", failReason: "VERIFY_-50" });
-    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "ai", addon: true } })).toBe(0);
+    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "network", addon: true } })).toBe(0);
   });
 
   it("a paid add-on grants the module", async () => {
-    const { paymentId } = (await start({ kind: "addon", moduleId: "ai", months: 1 })).body.data;
+    const { paymentId } = (await start({ kind: "addon", moduleId: "network", months: 1 })).body.data;
     await call("GET", `/payments/zarinpal/callback?Authority=${await authorityOf(paymentId)}&Status=OK`);
-    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "ai", addon: true, installed: true } })).toBe(1);
+    expect(await prisma.tenantModule.count({ where: { tenantId, moduleId: "network", addon: true, installed: true } })).toBe(1);
   });
 
   it("rejects free plans, modules already in the plan, unknown ids, and anonymous callers", async () => {

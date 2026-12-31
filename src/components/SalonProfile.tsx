@@ -46,10 +46,10 @@ export function SalonProfile() {
     <div className="grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-5">
         <Card className="overflow-hidden">
-          <div className="relative h-36 bg-[image:var(--grad-plum)]">
+          <div className="relative h-36 holo !rounded-none !border-0">
             {p.cover && <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${p.cover})` }} role="img" aria-label="کاور سالن" />}
             <div className="absolute inset-x-3 bottom-3 flex justify-end gap-2">
-              <button type="button" onClick={() => cover.current?.click()} className="press glass inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"><ImagePlus size={14} />{p.cover ? "تغییر کاور" : "افزودن کاور"}</button>
+              <button type="button" onClick={() => cover.current?.click()} className="press glass inline-flex min-h-control-sm cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"><ImagePlus size={14} />{p.cover ? "تغییر کاور" : "افزودن کاور"}</button>
               {p.cover && <button type="button" aria-label="حذف کاور" onClick={() => setP({ ...p, cover: undefined })} className="press glass grid size-9 cursor-pointer place-items-center rounded-full text-danger"><Trash2 size={14} /></button>}
             </div>
             <input ref={cover} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { setP({ ...p, cover: await readPhoto(f, 900, 360, 0.82) }); setErr(""); } catch (x) { setErr((x as Error).message); } }} />
@@ -73,7 +73,7 @@ export function SalonProfile() {
             <div className="sm:col-span-2"><Field label={`درباره‌ی سالن (${fa(p.about.length)}/۳۰۰)`}><textarea value={p.about} maxLength={300} rows={3} onChange={(e) => setP({ ...p, about: e.target.value })} placeholder="مثلاً: تخصص ما رنگ و کراتین با مواد اصل است…" className={fieldCls} /></Field></div>
             <div className="sm:col-span-2">
               <span className="mb-1.5 block text-xs font-bold text-ink2">زمینه‌های تخصصی</span>
-              <div className="flex flex-wrap gap-2">{tagOpts.map((t) => { const on = p.tags.includes(t); return <button key={t} type="button" aria-pressed={on} onClick={() => setP({ ...p, tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={clsx("press min-h-9 cursor-pointer rounded-full border px-3.5 text-xs font-bold", on ? "border-transparent bg-[image:var(--grad-rose)] text-white" : "border-line bg-surface text-ink2")}>{t}</button>; })}</div>
+              <div className="flex flex-wrap gap-2">{tagOpts.map((t) => { const on = p.tags.includes(t); return <button key={t} type="button" aria-pressed={on} onClick={() => setP({ ...p, tags: on ? p.tags.filter((x) => x !== t) : [...p.tags, t] })} className={clsx("press min-h-control-sm cursor-pointer rounded-full border px-3.5 text-xs font-bold", on ? "border-transparent bg-[image:var(--grad-rose)] text-white" : "border-line bg-surface text-ink2")}>{t}</button>; })}</div>
             </div>
             <Field label="اینستاگرام (نام کاربری)"><input dir="ltr" value={p.instagram} onChange={(e) => setP({ ...p, instagram: e.target.value })} placeholder="salon_rose" style={{ textAlign: "right" }} className={fieldCls} /></Field>
             <Field label="تلگرام (نام کاربری)"><input dir="ltr" value={p.telegram} onChange={(e) => setP({ ...p, telegram: e.target.value })} placeholder="salon_rose" style={{ textAlign: "right" }} className={fieldCls} /></Field>

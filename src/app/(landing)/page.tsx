@@ -1,22 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BellRing, CalendarCheck, Check, ChevronDown, Flower2, Menu, MapPin, Minus, Sparkles, Star, X } from "lucide-react";
+import { BarChart3, BellRing, Bolt, CalendarCheck, CalendarDays, Check, ChevronDown, ChevronLeft, Gift, Search, Smartphone, Star, TrendingUp, UserRound, UsersRound, Wallet, Zap, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import { cookies } from "next/headers";
 import { prisma } from "@/server/db";
 import { SESSION_COOKIE, panelFor, roleFromToken } from "@/lib/sessionRole";
-import { COMPARE, FAQ, FUNNEL, PERKS } from "@/components/landing/content";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { FAQ } from "@/components/landing/content";
+import { vatPercent } from "@/server/platform/payments/vat";
+import { Logo } from "@/design/Logo";
+import { HomeIcon } from "@/design/icons";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "اکسیر بیوتی | نرم‌افزار مدیریت و نوبت‌دهی آنلاین سالن زیبایی",
-  description: "نوبت‌دهی آنلاین، پرونده‌ی زیبایی مشتری، یادآوری پیامکی، باشگاه مشتریان و صندوق سالن در یک پنل. رایگان شروع کنید؛ بدون کارت بانکی.",
+  title: "اکس بیوتی | مشتری‌هایتان را برگردانید",
+  description: "نوبت‌ها، خدمات و مشتریان سالن‌تان را مرتب و آرام مدیریت کنید. رایگان شروع کنید؛ بدون کارت بانکی.",
 };
 
+// One page, one action. Finder, store and the platform admin are separate products and stay out of the way here.
+// Every claim here is a real module; the small label says which plan it starts in.
+const FEATURES: [LucideIcon, string, string, string][] = [
+  [CalendarCheck, "رزرو آنلاین", "و تقویم شمسی", "از پلن هنرمند"],
+  [UsersRound, "پرونده‌ی مشتری", "و سابقه‌ی خدمات", "رایگان"],
+  [BellRing, "یادآوری نوبت", "با پیامک خودکار", "از پلن هنرمند"],
+  [BarChart3, "صندوق و گزارش", "درآمد و عملکرد", "از پلن هنرمند"],
+  [Gift, "باشگاه مشتریان", "امتیاز و وفاداری", "از پلن تیم"],
+  [UserRound, "تیم و پرسنل", "تا ۱۰ همکار", "تیم و سالن"],
+];
+const POINTS = ["تقویم شمسی و محیط کاملاً فارسی", "روی گوشی و کامپیوتر، بدون نیاز به نصب", "شروع رایگان، بدون کارت بانکی"];
+const WHY: [LucideIcon, string, string][] = [
+  [Zap, "راه‌اندازی سریع", "با شماره موبایل"],
+  [Smartphone, "همیشه همراه", "گوشی و کامپیوتر"],
+  [Wallet, "حساب روشن", "صندوق و پورسانت"],
+  [Star, "مشتری راضی‌تر", "یادآوری و نظرسنجی"],
+];
+const STEPS = [
+  ["ثبت‌نام کنید", "با شماره موبایل و کد پیامکی."],
+  ["خدمات‌تان را بنویسید", "نام، قیمت و مدت هر خدمت."],
+  ["نوبت بدهید", "روی تقویم، در چند ثانیه."],
+] as const;
+
 const fa = (n: number) => n.toLocaleString("fa-IR");
-const nav = [["#funnel", "امکانات"], ["#compare", "مقایسه"], ["#pricing", "تعرفه‌ها"], ["#faq", "سؤالات"]] as const;
 
 async function catalog() {
   try {
@@ -30,269 +54,231 @@ async function catalog() {
   }
 }
 
-function CTA({ className, children = "شروع رایگان" }: { className?: string; children?: React.ReactNode }) {
-  return <Link href="/signup" className={clsx("press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[image:var(--grad-gold)] px-6 text-[15px] font-extrabold text-[#2a1a24] shadow-[0_14px_30px_-12px_rgba(217,181,111,.8)] hover:brightness-105", className)}>{children}<ArrowLeft size={17} /></Link>;
-}
+const cta = "press btn-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-bold";
+const glassBtn = "press btn-glass inline-flex min-h-11 items-center justify-center rounded-full px-6 text-[14.5px] font-medium";
+const CRAFTS = ["همه", "رنگ و مو", "ناخن", "پوست", "مژه و ابرو", "میکاپ"];
+// Small drawings of the app's screens, filled with made-up data (see components/live/Home.tsx).
+const TODAY = [["۱۰:۰۰", "خانم رضایی", "پاکسازی پوست"], ["۱۲:۳۰", "خانم محمدی", "رنگ مو"], ["۱۵:۰۰", "خانم کریمی", "کاشت ناخن"]];
+const FREE_DAYS = [2, 3, 5, 9, 10, 15, 16, 17, 22, 23, 26];
 
-function SectionHead({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+function Rows({ rows }: { rows: string[][] }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="text-[12.5px] font-bold text-rose">{kicker}</p>
-      <h2 className="mt-2 text-[24px] font-extrabold leading-[1.6] text-ink sm:text-[30px]">{title}</h2>
-      {sub && <p className="mt-3 text-[14.5px] leading-8 text-ink2">{sub}</p>}
-    </div>
+    <ul className="divide-y divide-line">
+      {rows.map(([t, n, sv]) => (
+        <li key={t} className="flex items-center gap-2 py-1.5">
+          <b className="w-10 border-l border-line pl-1.5 text-center text-[11px] font-bold">{t}</b>
+          <span className="orb grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-bold">{n.split(" ")[1][0]}</span>
+          <span className="min-w-0 flex-1 text-[10px] leading-4"><b className="block truncate">{n}</b><span className="block text-[9px] text-ink3">{sv}</span></span>
+          <ChevronLeft size={11} className="text-ink3" />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-const Mark = ({ v }: { v: 0 | 1 | 2 }) => v === 2
-  ? <span className="mx-auto grid size-7 place-items-center rounded-full bg-sagesoft text-sage" aria-label="کامل"><Check size={16} strokeWidth={3} /></span>
-  : v === 1 ? <span className="mx-auto grid size-7 place-items-center rounded-full bg-ambersoft text-amber" aria-label="محدود"><Minus size={16} strokeWidth={3} /></span>
-  : <span className="mx-auto grid size-7 place-items-center rounded-full bg-surface2 text-ink3" aria-label="ندارد"><X size={15} strokeWidth={3} /></span>;
+const phone = "overflow-hidden rounded-[36px] border-[5px] border-white bg-bg shadow-[0_40px_60px_-30px_rgba(30,20,50,.35)]";
+
+function Hero() {
+  return (
+    <figure className="relative mx-auto h-[34rem] w-full max-w-[25rem]">
+      <div aria-hidden className={clsx(phone, "holo absolute left-0 top-16 w-48 -rotate-6 !rounded-[36px] !border-[5px] !border-white px-3 pb-5 pt-5")}>
+        <p className="text-[15px] leading-7"><b className="font-extrabold">تقویـــم</b> <span className="font-light">نوبت</span></p>
+        <div className="glass-panel mt-2 grid grid-cols-7 gap-y-1 !rounded-2xl p-1.5 text-center text-[8px]">
+          {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((d) => <span key={d} className="text-ink3">{d}</span>)}
+          {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <span key={d} className={clsx("mx-auto grid size-5 place-items-center rounded-full", d === 9 ? "bg-btn text-surface" : d === 12 ? "orb" : FREE_DAYS.includes(d) && "bg-surface")}>{fa(d)}</span>)}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5 text-center text-[10px]">
+          <span className="rounded-full bg-btn py-2 text-surface">۱۰:۳۰</span><span className="glass-panel !rounded-full py-2">۱۲:۰۰</span>
+        </div>
+        <p className="mt-3 rounded-full bg-btn py-2.5 text-center text-[10.5px] font-bold text-surface">ثبت نوبـــت</p>
+      </div>
+      <div className={clsx(phone, "absolute right-1 top-0 w-60 px-3 pb-3 pt-4")}>
+        <div className="flex items-center justify-between">
+          <span className="orb grid size-9 place-items-center rounded-full text-[12px] font-bold">ا</span>
+          <span className="glass-panel grid size-9 place-items-center !rounded-full"><Search size={15} /></span>
+        </div>
+        <p className="mt-2 text-[10px] text-ink2">سلام خانم احمدی 👋</p>
+        <p className="text-[18px] leading-7"><span className="font-light">امروزِ سالن</span><br /><b className="font-extrabold">در یک نگـــاه</b></p>
+        <div className="holo mt-2 !rounded-[22px] p-3">
+          <span className="flex items-end gap-1.5"><b className="numeral text-[40px]">۳</b><span className="pb-1 text-[10px] text-ink2">نوبت امروز</span></span>
+          <span className="mt-2 block rounded-full bg-btn py-2 text-center text-[10.5px] font-bold text-surface">+ نوبت جدید</span>
+        </div>
+        <div className="glass-panel mt-2 !rounded-[20px] px-2.5 py-1">
+          <Rows rows={TODAY} />
+        </div>
+        <div className="glass-panel mt-2 grid grid-cols-4 !rounded-full py-1">
+          {([[HomeIcon, "خانه"], [CalendarDays, "نوبت‌ها"], [UsersRound, "مشتریان"], [Bolt, "تنظیمات"]] as [LucideIcon, string][]).map(([Icon, l], i) => (
+            <span key={l} className="flex flex-col items-center text-[8px]"><span className={clsx("grid size-6 place-items-center rounded-full", i === 0 && "orb")}><Icon size={13} /></span>{l}</span>
+          ))}
+        </div>
+      </div>
+      <figcaption className="absolute -bottom-2 inset-x-0 text-center text-[11px] text-ink3">نمای نمونه</figcaption>
+    </figure>
+  );
+}
+
+function Heading({ light, bold }: { light: string; bold: string }) {
+  return <h2 className="text-center text-[26px] leading-[1.7] sm:text-[34px]"><span className="font-light">{light}</span> <b className="font-extrabold">{bold}</b></h2>;
+}
+const circle = "grid place-items-center rounded-full bg-surface shadow-[var(--shadow-card)]";
 
 export default async function Landing() {
   const { plans, names } = await catalog();
   // Signed-in visitors can still read the landing; the header offers their panel instead of sign-up.
   const role = await roleFromToken((await cookies()).get(SESSION_COOKIE)?.value);
   const panel = role ? panelFor(role) : null;
-  const firstPlanWith = (moduleId: string) => plans.find((p) => p.modules.includes(moduleId));
+  const start = panel ?? "/signup";
+  const startLabel = panel ? "ورود به پنل" : "شروع رایگان";
 
   return (
-    <div className="min-h-dvh bg-bg text-ink">
-      {/* ── header */}
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#24131e]/85 text-white backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-          <Link href="/" className="flex items-center gap-2.5 font-extrabold"><span className="grid size-10 place-items-center rounded-2xl bg-[image:var(--grad-rose)]"><Flower2 size={20} /></span><span className="text-[17px]">اکسیر بیوتی</span></Link>
-          <nav className="mr-6 hidden items-center gap-1 md:flex" aria-label="بخش‌های صفحه">
-            {nav.map(([h, l]) => <a key={h} href={h} className="rounded-full px-3 py-2 text-[13.5px] font-semibold text-white/75 hover:bg-white/10 hover:text-white">{l}</a>)}
-            <Link href="/finder" className="rounded-full px-3 py-2 text-[13.5px] font-semibold text-white/75 hover:bg-white/10 hover:text-white">سالن‌یاب</Link>
-            <Link href="/store" className="rounded-full px-3 py-2 text-[13.5px] font-semibold text-white/75 hover:bg-white/10 hover:text-white">فروشگاه</Link>
-          </nav>
-          <div className="mr-auto flex items-center gap-1.5">
-            <span className="hidden sm:block"><ThemeToggle iconOnly /></span>
-            {panel ? (
-              <Link href={panel} className="press inline-flex rounded-xl bg-[image:var(--grad-gold)] px-4 py-2 text-[13.5px] font-extrabold text-[#2a1a24]">ورود به پنل</Link>
-            ) : (
-              <>
-                <Link href="/login" className="rounded-xl px-3 py-2 text-[13.5px] font-bold text-white/90 hover:bg-white/10">ورود</Link>
-                <Link href="/signup" className="press hidden rounded-xl bg-[image:var(--grad-gold)] px-4 py-2 text-[13.5px] font-extrabold text-[#2a1a24] min-[380px]:inline-flex">شروع رایگان</Link>
-              </>
-            )}
-            <details className="group relative md:hidden">
-              <summary className="grid size-10 cursor-pointer list-none place-items-center rounded-xl hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="منو"><Menu size={20} /></summary>
-              <div className="absolute left-0 top-12 w-56 rounded-2xl border border-line bg-surface p-2 text-ink shadow-[var(--shadow-pop)]">
-                {nav.map(([h, l]) => <a key={h} href={h} className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-surface2">{l}</a>)}
-                <Link href="/finder" className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-surface2">سالن‌یاب (برای مشتری‌ها)</Link>
-                <Link href="/store" className="block rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-surface2">فروشگاه</Link>
-                <Link href="/signup" className="mt-1 block rounded-xl bg-[image:var(--grad-rose)] px-3 py-2.5 text-center text-sm font-bold text-white">شروع رایگان</Link>
-              </div>
-            </details>
-          </div>
-        </div>
+    <div className="min-h-dvh overflow-x-clip">
+      <header className="mx-auto flex h-20 max-w-5xl items-center gap-2 px-4">
+        <Link href="/" aria-label="اکس بیوتی" className="shrink-0"><span className="hidden sm:block"><Logo height={34} /></span><span className="block sm:hidden"><Logo variant="mark" height={40} /></span></Link>
+        <nav className="glass-panel mx-auto hidden gap-1 !rounded-full p-1.5 text-[13.5px] md:flex">
+          {[["#features", "امکانات"], ["#pricing", "تعرفه‌ها"], ["#faq", "پرسش‌ها"]].map(([h, l]) => <a key={h} href={h} className="rounded-full px-4 py-2 hover:bg-surface">{l}</a>)}
+        </nav>
+        <Link href={panel ?? "/login"} className="press btn-primary mr-auto inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[13px] font-bold md:mr-0"><UserRound size={16} />ورود به پنل</Link>
       </header>
 
-      {/* ── hero */}
-      <section className="relative overflow-hidden bg-[image:var(--grad-plum)] text-white">
-        <span className="pointer-events-none absolute -left-24 -top-32 size-[28rem] rounded-full bg-[radial-gradient(circle,rgba(217,181,111,.28),transparent_65%)]" aria-hidden />
-        <span className="pointer-events-none absolute -bottom-40 right-0 size-[34rem] rounded-full bg-[radial-gradient(circle,rgba(198,90,128,.42),transparent_65%)]" aria-hidden />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-12 md:grid-cols-[1.1fr_1fr] md:pb-28 md:pt-20">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white/85"><Sparkles size={13} className="text-[#e6c88e]" />نرم‌افزار تخصصی سالن‌های زیبایی</p>
-            <h1 className="mt-5 text-[32px] font-extrabold leading-[1.5] sm:text-[44px]">سالن زیبایی خود را<br /><span className="bg-[image:var(--grad-gold)] bg-clip-text text-transparent">هوشمند</span> مدیریت کنید</h1>
-            <p className="mt-4 max-w-xl text-[15px] leading-8 text-white/75 sm:text-base">نوبت‌دهی آنلاین، پرونده‌ی زیبایی مشتری، یادآوری پیامکی، باشگاه مشتریان و صندوق؛ همه در یک پنل ساده روی گوشی.</p>
-            <div className="mt-7 flex flex-col gap-3 min-[420px]:flex-row">
-              <CTA>ساخت سالن رایگان</CTA>
-              <Link href="/finder" className="press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-5 text-[14px] font-bold text-white hover:bg-white/10"><MapPin size={16} />دنبال سالن هستم</Link>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] text-white/70">
-              {["بدون کارت بانکی", "رایگان برای همیشه", "راه‌اندازی در ۲ دقیقه"].map((t) => <li key={t} className="flex items-center gap-1.5"><Check size={14} className="text-[#e6c88e]" />{t}</li>)}
+      <main className="mx-auto max-w-5xl px-4">
+        <section className="grid items-center gap-12 pb-16 pt-6 lg:grid-cols-2 lg:pt-12">
+          <div className="text-center lg:text-right">
+            <p className="text-[14px] text-ink2">نرم‌افزار مدیریت سالن زیبایی 👋</p>
+            <h1 className="mt-3 text-[40px] leading-[1.55] sm:text-[60px]">
+              <span className="font-light">مشتری‌هایتان را</span><br />
+              <b className="font-black">برگردانیـــد</b>
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-[15px] leading-8 text-ink2 lg:mx-0">سابقه‌ی هر مشتری، تولدش و خدمتی که گرفته یک‌جا؛ با پیامک به‌موقع دوباره دعوتش کنید.</p>
+            <p className="mt-1 text-[12px] text-ink3">ارسال پیامک از پلن هنرمند فعال است.</p>
+            <ul aria-label="مناسب برای" className="mt-6 flex flex-wrap justify-center gap-2 lg:justify-start">
+              {CRAFTS.map((c, i) => <li key={c} className={clsx("rounded-full px-4 py-2 text-[12.5px]", i === 0 ? "bg-btn text-surface" : "btn-glass")}>{c}</li>)}
             </ul>
-          </div>
-
-          {/* product preview */}
-          <div className="relative mx-auto w-full max-w-sm py-6 sm:py-0" aria-hidden>
-            <div className="rounded-[28px] border border-white/15 bg-white/[.07] p-3 shadow-[0_40px_80px_-30px_rgba(0,0,0,.7)] backdrop-blur">
-              <div className="rounded-[20px] bg-surface p-4 text-ink">
-                <div className="flex items-center justify-between"><b className="text-sm">نوبت‌های امروز</b><span className="rounded-full bg-rosesoft px-2 py-0.5 text-[11px] font-bold text-rosedeep">۶ نوبت</span></div>
-                <ul className="mt-3 space-y-2">
-                  {[["۱۰:۰۰", "رنگ ریشه", "مریم ک.", "bg-rose"], ["۱۱:۳۰", "کاشت ناخن", "نگار س.", "bg-gold"], ["۱۳:۰۰", "فیشیال", "سحر م.", "bg-sage"], ["۱۵:۰۰", "براشینگ", "الهام ر.", "bg-sky"]].map(([t, s, c, dot]) => (
-                    <li key={t} className="flex items-center gap-3 rounded-2xl bg-surface2 px-3 py-2.5">
-                      <span className={clsx("h-8 w-1 rounded-full", dot)} />
-                      <span className="min-w-0 flex-1"><b className="block text-[13px]">{s}</b><span className="text-[11px] text-ink3">{c}</span></span>
-                      <span className="text-[12px] font-bold text-ink2">{t}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div className="rounded-2xl bg-sagesoft p-2.5"><p className="text-[10.5px] text-sage">درآمد امروز</p><b className="text-[15px] text-ink">۴٫۸ میلیون</b></div>
-                  <div className="rounded-2xl bg-goldsoft p-2.5"><p className="text-[10.5px] text-gold">مشتری جدید</p><b className="text-[15px] text-ink">۳ نفر</b></div>
-                </div>
-              </div>
+            <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+              <Link href={start} className={cta}>{startLabel}<ChevronLeft size={17} /></Link>
+              <a href="#pricing" className={glassBtn}>دیدن تعرفه‌ها</a>
             </div>
-            <div className="absolute -top-1 right-4 flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 text-ink shadow-[var(--shadow-pop)] sm:-right-10 sm:top-10"><span className="grid size-8 place-items-center rounded-xl bg-sagesoft text-sage"><CalendarCheck size={16} /></span><span className="text-[11.5px] leading-5"><b className="block">نوبت آنلاین جدید</b><span className="text-ink3">از لینک اینستاگرام</span></span></div>
-            <div className="absolute -bottom-1 left-4 flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 text-ink shadow-[var(--shadow-pop)] sm:-left-8 sm:bottom-10"><span className="grid size-8 place-items-center rounded-xl bg-rosesoft text-rose"><BellRing size={16} /></span><span className="text-[11.5px] leading-5"><b className="block">یادآوری ارسال شد</b><span className="text-ink3">۲ ساعت قبل از نوبت</span></span></div>
           </div>
-        </div>
-      </section>
+          <Hero />
+        </section>
 
-      {/* ── perks strip */}
-      <section className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
-        <ul className="grid grid-cols-2 gap-2 rounded-3xl border border-line bg-surface p-3 shadow-[var(--shadow-card)] md:grid-cols-4">
-          {PERKS.map((p) => (
-            <li key={p.title} className="flex flex-col items-start gap-2 rounded-2xl p-2.5 sm:flex-row sm:items-center sm:gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rosesoft text-rose"><p.icon size={19} /></span>
-              <span className="min-w-0"><b className="block text-[13px]">{p.title}</b><span className="text-[11.5px] leading-5 text-ink3">{p.desc}</span></span>
+        <ul id="features" className="glass-panel grid scroll-mt-6 grid-cols-2 gap-y-8 !rounded-[32px] px-3 py-8 sm:grid-cols-3 lg:grid-cols-6">
+          {FEATURES.map(([Icon, a, b, plan]) => (
+            <li key={a} className="text-center">
+              <span className={clsx(circle, "mx-auto size-16")}><Icon size={28} /></span>
+              <b className="mt-3 block text-[13.5px] font-bold">{a}</b>
+              <span className="block text-[12px] text-ink2">{b}</span>
+              <span className="mt-1 block text-[11px] text-ink3">{plan}</span>
             </li>
           ))}
         </ul>
-      </section>
 
-      {/* ── funnel */}
-      <section id="funnel" className="scroll-mt-20 px-4 py-20">
-        <SectionHead kicker="از اولین بازدید تا مشتری وفادار" title="هر مرحله از مسیر مشتری، یک ابزار" sub="اکسیر بیوتی کنار شماست تا مشتری جدید پیدا کنید، نوبت بگیرید، نگهش دارید و از هر مراجعه درآمد بیشتری بسازید." />
-        <ol className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="مراحل">
-          {FUNNEL.map((s) => <li key={s.key}><a href={`#${s.key}`} className="press inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-bold text-ink2 hover:border-rose/40 hover:text-rosedeep"><span className="grid size-6 place-items-center rounded-full bg-[image:var(--grad-rose)] text-[11px] text-white">{s.step}</span>{s.short}</a></li>)}
-        </ol>
-        <div className="mx-auto mt-12 max-w-6xl space-y-14">
-          {FUNNEL.map((s) => (
-            <div key={s.key} id={s.key} className="scroll-mt-24 grid gap-6 lg:grid-cols-[280px_1fr] lg:gap-10">
-              <div className="lg:sticky lg:top-24 lg:self-start">
-                <span className="grid size-11 place-items-center rounded-2xl bg-[image:var(--grad-rose)] text-lg font-extrabold text-white">{s.step}</span>
-                <h3 className="mt-3 text-[20px] font-extrabold leading-9 sm:text-[22px]">{s.title}</h3>
-                <p className="mt-2 text-[14px] leading-7 text-ink2">{s.lead}</p>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {s.features.map((f) => {
-                  const plan = firstPlanWith(f.module);
-                  return (
-                    <li key={f.title}>
-                      <Link href={f.href} className="press group flex h-full gap-3.5 rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-rose/40 sm:p-5">
-                        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-rosesoft text-rose transition-colors group-hover:bg-[image:var(--grad-rose)] group-hover:text-white"><f.icon size={20} /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-[15px]">{f.title}</b>{plan && <span className={clsx("rounded-full px-2 py-0.5 text-[10.5px] font-bold", plan.price === 0 ? "bg-sagesoft text-sage" : "bg-goldsoft text-gold")}>{plan.price === 0 ? "رایگان" : `از پلن ${plan.title}`}</span>}{!plan && plans.length > 0 && <span className="rounded-full bg-surface2 px-2 py-0.5 text-[10.5px] font-bold text-ink3">افزودنی</span>}</span>
-                          <span className="mt-1 block text-[13px] leading-6 text-ink2">{f.desc}</span>
-                          <span className="mt-2 inline-flex items-center gap-1 text-[12px] font-bold text-rose opacity-80 group-hover:opacity-100">ورود به بخش<ArrowLeft size={13} /></span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+        <section className="grid items-center gap-10 py-20 lg:grid-cols-2">
+          <div className="text-center lg:text-right">
+            <h2 className="text-[28px] leading-[1.7] sm:text-[36px]"><span className="font-light">همه‌چیز</span><br /><b className="font-extrabold">در یک برنامه</b></h2>
+            <p className="mx-auto max-w-sm text-[14.5px] leading-8 text-ink2 lg:mx-0">یک همراه آرام و دقیق برای مدیریت سالن، هر زمان و هر کجا که باشید.</p>
+            <ul className="mx-auto mt-5 w-fit space-y-3 text-right text-[14px] lg:mx-0">
+              {POINTS.map((t) => <li key={t} className="flex items-center gap-2.5"><span className="orb grid size-6 shrink-0 place-items-center rounded-full"><Check size={13} /></span>{t}</li>)}
+            </ul>
+            <Link href={start} className={clsx(cta, "mt-7")}>{startLabel}<ChevronLeft size={17} /></Link>
+          </div>
+          <figure className="holo mx-auto w-full max-w-sm px-4 py-7">
+            <div className="glass-panel relative mr-2 w-[90%] !rounded-[24px] p-3">
+              <p className="flex items-center gap-1.5 text-[12px] font-bold"><CalendarDays size={15} />نوبت‌های امروز</p>
+              <Rows rows={TODAY.slice(0, 2)} />
             </div>
-          ))}
-        </div>
-        <div className="mt-14 text-center"><CTA>همین حالا رایگان شروع کنید</CTA></div>
-      </section>
+            <div className="relative -mt-1 mr-auto w-[90%] rounded-[24px] bg-surface p-3 shadow-[var(--shadow-pop)]">
+              <p className="flex items-center gap-1.5 text-[11px] text-ink3"><TrendingUp size={14} />درآمد ۳۰ روز اخیر</p>
+              <b className="block text-[19px]">{fa(48_500_000)} تومان</b>
+              <svg aria-hidden viewBox="0 0 200 50" preserveAspectRatio="none" className="mt-1 h-12 w-full">
+                <path d="M200 40C175 36 160 30 135 31S100 34 75 16 30 16 0 7V50H200Z" fill="var(--holo-a)" opacity=".35" />
+                <path d="M200 40C175 36 160 30 135 31S100 34 75 16 30 16 0 7" fill="none" stroke="var(--ink)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+              </svg>
+            </div>
+            <div className="relative -mt-1 mr-3 flex w-4/5 items-center gap-3 rounded-full bg-btn p-2.5 pr-5 text-surface shadow-[var(--shadow-pop)]">
+              <span className="min-w-0 flex-1 text-[12.5px] font-bold">باشگاه مشتریان<small className="block text-[10px] font-light opacity-70">امتیاز و جایزه</small></span>
+              <span className="orb grid size-11 place-items-center rounded-full"><Gift size={20} /></span>
+            </div>
+            <figcaption className="mt-3 text-center text-[11px] text-ink3">نمای نمونه</figcaption>
+          </figure>
+        </section>
 
-      {/* ── compare */}
-      <section id="compare" className="scroll-mt-20 bg-surface2/60 px-4 py-20">
-        <SectionHead kicker="مقایسه‌ی شفاف" title="چرا اکسیر بیوتی، نه دفتر و دایرکت؟" sub="نوبت در دفتر و دایرکت اینستاگرام گم می‌شود، مشتری فراموش می‌کند و حساب‌وکتاب آخر ماه سردرگمی است." />
-        <div className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)]">
-          <table className="w-full text-right text-[13px]">
-            <thead>
-              <tr className="border-b border-line bg-surface2/60 text-[12px] text-ink2">
-                <th className="p-3 font-bold sm:p-4">امکانات</th>
-                <th className="w-[19%] p-2 text-center font-extrabold text-rosedeep sm:p-4">اکسیر بیوتی</th>
-                <th className="w-[17%] p-2 text-center font-bold sm:p-4">دفتر کاغذی</th>
-                <th className="w-[17%] p-2 text-center font-bold sm:p-4">دایرکت و اکسل</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE.map((r) => (
-                <tr key={r.title} className="border-b border-line last:border-0">
-                  <td className="p-3 sm:p-4"><b className="block text-[13.5px]">{r.title}</b><span className="hidden text-[12px] text-ink3 sm:block">{r.sub}</span></td>
-                  <td className="bg-rosesoft/40 p-2 sm:p-4"><Mark v={r.exir} /></td>
-                  <td className="p-2 sm:p-4"><Mark v={r.paper} /></td>
-                  <td className="p-2 sm:p-4"><Mark v={r.dm} /></td>
-                </tr>
+        <section className="grid gap-5 lg:grid-cols-[.85fr_1.15fr]">
+          <div className="glass-panel !rounded-[32px] p-6">
+            <h2 className="text-[20px] font-bold">سه قدم تا اولین نوبت</h2>
+            <ol className="mt-5 space-y-4">
+              {STEPS.map(([t, d], i) => (
+                <li key={t} className="flex items-center gap-3">
+                  <b className={clsx(circle, "size-11 shrink-0 text-[16px] font-extrabold")}>{fa(i + 1)}</b>
+                  <span><b className="block text-[14.5px]">{t}</b><span className="text-[13px] text-ink2">{d}</span></span>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-4 flex flex-wrap justify-center gap-4 text-[12px] text-ink3"><span className="flex items-center gap-1.5"><Mark v={2} />کامل</span><span className="flex items-center gap-1.5"><Mark v={1} />محدود</span><span className="flex items-center gap-1.5"><Mark v={0} />ندارد</span></p>
-      </section>
-
-      {/* ── pricing */}
-      <section id="pricing" className="scroll-mt-20 px-4 py-20">
-        <SectionHead kicker="تعرفه‌ها" title="رایگان شروع کنید، با رشد سالن ارتقا دهید" sub="هسته‌ی نوبت‌دهی و مدیریت مشتری برای همیشه رایگان است؛ هر وقت ابزار بیشتری خواستید، پلن را ارتقا دهید." />
-        <div className={clsx("mx-auto mt-10 grid max-w-5xl gap-4", plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-          {plans.map((p, i) => {
-            const featured = i === plans.length - 1 && plans.length > 1;
-            const prev = plans[i - 1];
-            const extra = p.modules.filter((m) => !prev || !prev.modules.includes(m)).map((m) => names.get(m)).filter((n): n is string => !!n);
-            return (
-              <div key={p.code} className={clsx("relative flex flex-col rounded-3xl border p-6", featured ? "border-transparent bg-[image:var(--grad-plum)] text-white shadow-[var(--shadow-pop)]" : "border-line bg-surface shadow-[var(--shadow-card)]")}>
-                {featured && <span className="absolute -top-3 right-6 rounded-full bg-[image:var(--grad-gold)] px-3 py-1 text-[11px] font-extrabold text-[#2a1a24]">پیشنهاد ما</span>}
-                <b className="text-lg">پلن {p.title}</b>
-                <p className={clsx("mt-1 min-h-12 text-[13px] leading-6", featured ? "text-white/70" : "text-ink2")}>{p.tagline}</p>
-                <p className="mt-3 flex items-end gap-1.5"><span className="text-[32px] font-extrabold leading-none">{p.price === 0 ? "۰" : fa(p.price)}</span><span className={clsx("pb-1 text-[12px]", featured ? "text-white/70" : "text-ink3")}>{p.price === 0 ? "تومان · برای همیشه" : "تومان / ماه"}</span></p>
-                <ul className="mt-5 flex-1 space-y-2.5 text-[13.5px]">
-                  <li className="flex items-start gap-2"><Check size={16} className={clsx("mt-0.5 shrink-0", featured ? "text-[#e6c88e]" : "text-sage")} />{p.staff > 1 ? `تا ${fa(p.staff)} متخصص` : "۱ متخصص"}</li>
-                  {prev && <li className="flex items-start gap-2 font-bold"><Check size={16} className={clsx("mt-0.5 shrink-0", featured ? "text-[#e6c88e]" : "text-sage")} />همه‌ی امکانات پلن {prev.title}</li>}
-                  {extra.map((n) => <li key={n} className="flex items-start gap-2"><Check size={16} className={clsx("mt-0.5 shrink-0", featured ? "text-[#e6c88e]" : "text-sage")} />{n}</li>)}
-                </ul>
-                <Link href="/signup" className={clsx("press mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl text-[14px] font-extrabold", featured ? "bg-[image:var(--grad-gold)] text-[#2a1a24]" : p.price === 0 ? "bg-[image:var(--grad-rose)] text-white" : "border border-line text-ink hover:bg-surface2")}>{p.price === 0 ? "شروع رایگان" : "شروع رایگان و ارتقا"}</Link>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-6 text-center text-[12.5px] text-ink3">اعتبار پیامک جداگانه و به اندازه‌ی مصرف شارژ می‌شود · ماژول‌های افزودنی را جدا هم می‌توانید فعال کنید</p>
-      </section>
-
-      {/* ── steps */}
-      <section className="bg-surface2/60 px-4 py-20">
-        <SectionHead kicker="راه‌اندازی" title="سه قدم تا اولین نوبت آنلاین" />
-        <ol className="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-3">
-          {[["ثبت‌نام با موبایل", "نام خود، نام سالن و شماره موبایل؛ کد پیامکی را وارد کنید و تمام."], ["منوی خدمات با قیمت خودتان", "خدماتی که ارائه می‌دهید را انتخاب کنید و قیمت و مدت هر کدام را بنویسید."], ["لینک رزرو را بفرستید", "لینک اختصاصی سالن را در بیو اینستاگرام بگذارید؛ مشتری‌ها خودشان نوبت می‌گیرند."]].map(([t, d], i) => (
-            <li key={t} className="rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
-              <span className="grid size-10 place-items-center rounded-2xl bg-rosesoft text-[15px] font-extrabold text-rose">{fa(i + 1)}</span>
-              <b className="mt-4 block text-[16px]">{t}</b>
-              <p className="mt-2 text-[13.5px] leading-7 text-ink2">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ── faq */}
-      <section id="faq" className="scroll-mt-20 px-4 py-20">
-        <SectionHead kicker="سؤالات پرتکرار" title="پیش از شروع بدانید" />
-        <div className="mx-auto mt-10 max-w-3xl space-y-2.5">
-          {FAQ.map((f) => (
-            <details key={f.q} className="group rounded-2xl border border-line bg-surface px-5 shadow-[var(--shadow-card)] open:pb-4">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold [&::-webkit-details-marker]:hidden">{f.q}<ChevronDown size={18} className="shrink-0 text-ink3 transition-transform group-open:rotate-180" /></summary>
-              <p className="text-[13.5px] leading-7 text-ink2">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* ── final cta */}
-      <section className="px-4 pb-20">
-        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-[image:var(--grad-plum)] px-6 py-14 text-center text-white">
-          <span className="pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-[radial-gradient(circle,rgba(198,90,128,.5),transparent_65%)]" aria-hidden />
-          <div className="relative">
-            <p className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#e6c88e]"><Star size={14} />رایگان شروع کنید، بدون کارت بانکی</p>
-            <h2 className="mx-auto mt-3 max-w-xl text-[24px] font-extrabold leading-[1.7] sm:text-[30px]">همین امروز اولین نوبت آنلاین سالن‌تان را بگیرید</h2>
-            <CTA className="mt-7">ساخت سالن رایگان</CTA>
+            </ol>
           </div>
-        </div>
-      </section>
+          <div className="holo p-6 text-center">
+            <h2 className="text-[22px]"><span className="font-light">چرا</span> <b className="font-extrabold">اکس بیوتی؟</b></h2>
+            <p className="mt-1 text-[13px] text-ink2">ساده برای شما، دلنشین برای مشتری</p>
+            <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {WHY.map(([Icon, t, d]) => (
+                <li key={t} className="glass-panel !rounded-[24px] px-2 py-4">
+                  <Icon size={26} className="mx-auto" />
+                  <b className="mt-2 block text-[12.5px]">{t}</b>
+                  <span className="block text-[11.5px] text-ink2">{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
 
-      {/* ── footer */}
-      <footer className="border-t border-line px-4 py-10 text-[13px] text-ink2">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-xs">
-            <p className="flex items-center gap-2 font-extrabold text-ink"><span className="grid size-8 place-items-center rounded-xl bg-[image:var(--grad-rose)] text-white"><Flower2 size={16} /></span>اکسیر بیوتی</p>
-            <p className="mt-2 leading-7 text-ink3">نرم‌افزار مدیریت و نوبت‌دهی آنلاین سالن‌های زیبایی؛ از خانواده‌ی محصولات اکسیر.</p>
+        {plans.length > 0 && (
+          <section id="pricing" className="scroll-mt-6 py-20">
+            <Heading light="رایگان شروع کنید،" bold="با رشد سالن ارتقا دهید" />
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {plans.map((p, i) => {
+                const prev = plans[i - 1];
+                const extra = p.modules.filter((m) => !prev || !prev.modules.includes(m)).filter((m) => m !== "finder" && m !== "shop").map((m) => names.get(m)).filter((n): n is string => !!n);
+                const free = p.price === 0;
+                return (
+                  <div key={p.code} className={clsx("flex flex-col p-6", free ? "rounded-[28px] bg-btn text-surface shadow-[var(--shadow-pop)]" : "glass-panel")}>
+                    <b className="text-[17px]">{p.title}</b>
+                    <p className={clsx("numeral mt-4 text-[34px]", free && "!text-surface")}>{free ? "رایگان" : fa(p.price)}</p>
+                    <p className="mt-2 text-[12px] opacity-65">{free ? "برای همیشه" : "تومان در ماه"} · {fa(p.staff)} کاربر</p>
+                    <ul className="mt-4 flex-1 space-y-2 border-t border-current/10 pt-4 text-[13px]">
+                      {prev && <li className="font-bold">همه‌ی امکانات {prev.title}، و:</li>}
+                      {extra.map((n) => <li key={n} className="flex items-start gap-2 opacity-80"><Check size={15} className="mt-0.5 shrink-0" />{n}</li>)}
+                    </ul>
+                    <Link href={start} className={clsx("press mt-5 inline-flex min-h-11 items-center justify-center rounded-full text-[13.5px] font-bold", free ? "bg-surface text-ink" : "btn-primary")}>{startLabel}</Link>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-6 text-center text-[12.5px] leading-6 text-ink3">{fa(vatPercent())}٪ مالیات هنگام پرداخت اضافه می‌شود · پیامک جداگانه و به اندازه‌ی مصرف</p>
+          </section>
+        )}
+
+        <section id="faq" className="scroll-mt-6 pb-20">
+          <Heading light="سؤال‌های" bold="پرتکرار" />
+          <div className="mx-auto mt-8 max-w-2xl space-y-2.5">
+            {FAQ.map((f) => (
+              <details key={f.q} className="glass-panel group !rounded-[24px] px-5">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-medium [&::-webkit-details-marker]:hidden">{f.q}<span className={clsx(circle, "size-9 shrink-0")}><ChevronDown size={18} className="transition-transform group-open:rotate-180" /></span></summary>
+                <p className="pb-4 text-[13.5px] leading-7 text-ink2">{f.a}</p>
+              </details>
+            ))}
           </div>
-          <div className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-3">
-            <Link href="/signup" className="hover:text-ink">ثبت‌نام رایگان</Link>
-            <Link href="/login" className="hover:text-ink">ورود مدیر و پرسنل</Link>
-            <Link href="/finder" className="hover:text-ink">سالن‌یاب</Link>
-            <Link href="/store" className="hover:text-ink">فروشگاه</Link>
-            <Link href="/store/track" className="hover:text-ink">پیگیری سفارش</Link>
+        </section>
+
+        <section className="holo flex flex-col items-center gap-5 px-6 py-10 text-center md:flex-row md:justify-between md:text-right">
+          <div>
+            <h2 className="text-[22px] leading-10"><span className="font-light">همین امروز</span> <b className="font-extrabold">سالن‌تان را مرتب کنید</b></h2>
+            <p className="text-[13.5px] text-ink2">ثبت‌نام با شماره موبایل؛ رایگان و بدون کارت بانکی.</p>
           </div>
-        </div>
-        <p className="mx-auto mt-8 max-w-6xl text-[12px] text-ink3">© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکسیر بیوتی</p>
+          <Link href={start} className={cta}>{startLabel}<ChevronLeft size={17} /></Link>
+        </section>
+      </main>
+
+      <footer className="px-4 py-8 text-center text-[12.5px] text-ink3">
+        <Logo height={40} className="mx-auto mb-4" />
+        <p>© {new Date().toLocaleDateString("fa-IR-u-ca-persian", { year: "numeric" })} اکس بیوتی</p>
       </footer>
     </div>
   );

@@ -1,3 +1,4 @@
+import { vatPercent } from "./payments/vat";
 import { z } from "zod";
 import type { Route } from "../http/types";
 import { badRequest, conflict, forbidden, notFound, unauthorized } from "../http/errors";
@@ -5,13 +6,13 @@ import { rateLimit } from "../http/ratelimit";
 import { parse } from "../http/validate";
 import { prisma } from "../db";
 import { audit } from "./audit";
-import { DUMMY_HASH, verifyPassword } from "./auth/password";
+import { DUMMY_HASH, hashPassword, verifyPassword } from "./auth/password";
 import { clearedSessionCookie, sessionCookie, signSession } from "./auth/session";
 import { adminEditModule, adminListModules, changePlan, moduleVersions, getTenantEntitlements, installModule, purchaseAddon, setPlanModules, uninstallModule } from "./modules/service";
 import { deleteMedia, ownsMedia, readMedia, saveMedia } from "./media";
 import { createTenant, tenantProfile, updateTenantProfile } from "./tenants";
 import { paymentRoutes } from "./payments/routes";
-import { requestOtp, requestSignupOtp, verifyOtp } from "./auth/otp";
+import { adminKey, checkCode, requestOtp, requestSignupOtp, sendAdminCode, verifyOtp } from "./auth/otp";
 import { signup } from "./signup";
 import { digits } from "@/lib/validate";
 
@@ -23,23 +24,76 @@ function needTenant(tenantId: string | null): string {
   return tenantId;
 }
 
+const isAdmin = (role: string) => role === "ADMIN" || role === "SUPER_ADMIN";
+const codeField = z.string().transform((s) => digits(s)).pipe(z.string().regex(/^\d{6}$/, "کد ۶ رقمی است"));
+const newPassword = z.string().min(10, "رمز عبور باید حداقل ۱۰ کاراکتر باشد").max(200);
+
 const phoneField = z.string().transform((s) => digits(s).replace(/[\s-]/g, "")).pipe(z.string().regex(/^09\d{9}$/, "شماره موبایل معتبر نیست"));
 
 export const platformRoutes: Route[] = [
   ...paymentRoutes,
   // ── auth
+  // ── platform admins: email + password, then a code on their phone. Both are required.
   {
     method: "POST", path: "/auth/login",
     handler: async (c) => {
       rateLimit(`login:${c.ip}`, 10, 10 * 60_000);
-      const { email, password } = parse(z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(200) }), await c.body());
+      const { email, password, code } = parse(z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(200), code: codeField.optional() }), await c.body());
       const user = await prisma.user.findUnique({ where: { email } });
       const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-      if (!user || !user.active || !user.passwordHash || !ok) throw unauthorized("ایمیل یا رمز عبور درست نیست");
+      if (!user || !user.active || !user.passwordHash || !ok || !isAdmin(user.role) || !user.phone) throw unauthorized("ایمیل یا رمز عبور درست نیست");
+      if (!code) {
+        rateLimit(`otp:phone:${user.phone}`, 5, 60 * 60_000);
+        await sendAdminCode(user.phone);
+        return { step: "code" as const, phoneHint: user.phone.slice(-4) };
+      }
+      await checkCode(adminKey(user.phone), code);
       const token = await signSession({ userId: user.id, role: user.role, tenantId: user.tenantId, name: user.name });
       c.headers.append("set-cookie", sessionCookie(token));
+      await audit({ userId: user.id, role: user.role, tenantId: null, name: user.name }, "admin.login", "User", user.id);
       return { id: user.id, name: user.name, role: user.role, tenantId: user.tenantId };
     },
+  },
+  // First sign-in only: an admin that has no password yet proves the phone, then chooses one.
+  {
+    method: "POST", path: "/auth/admin/setup",
+    handler: async (c) => {
+      rateLimit(`login:${c.ip}`, 10, 10 * 60_000);
+      const { email, code, password } = parse(z.object({ email: z.string().trim().toLowerCase().email(), code: codeField.optional(), password: newPassword.optional() }), await c.body());
+      const user = await prisma.user.findUnique({ where: { email } });
+      const open = !!user && user.active && isAdmin(user.role) && !!user.phone && !user.passwordHash;
+      // Same answer whether or not the account can be set up, so this can't be used to probe emails.
+      if (!code) {
+        if (open) { rateLimit(`otp:phone:${user.phone}`, 5, 60 * 60_000); await sendAdminCode(user.phone!); }
+        return { step: "code" as const };
+      }
+      if (!open || !password) throw unauthorized("کد نامعتبر یا منقضی شده است");
+      await checkCode(adminKey(user.phone!), code);
+      // Only ever fills an empty password, even if two requests race.
+      const set = await prisma.user.updateMany({ where: { id: user.id, passwordHash: null }, data: { passwordHash: await hashPassword(password) } });
+      if (set.count !== 1) throw unauthorized("کد نامعتبر یا منقضی شده است");
+      await audit({ userId: user.id, role: user.role, tenantId: null, name: user.name }, "admin.password.setup", "User", user.id);
+      return { ok: true };
+    },
+  },
+  {
+    method: "POST", path: "/admin/password", auth: ADMIN,
+    handler: async (c) => {
+      rateLimit(`pw:${c.session!.userId}`, 10, 10 * 60_000);
+      const { current, password } = parse(z.object({ current: z.string().min(1).max(200), password: newPassword }), await c.body());
+      const user = await prisma.user.findUniqueOrThrow({ where: { id: c.session!.userId } });
+      if (!(await verifyPassword(current, user.passwordHash ?? DUMMY_HASH))) throw badRequest("رمز فعلی درست نیست");
+      await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
+      await audit(c.session, "admin.password.change", "User", user.id);
+      return { ok: true };
+    },
+  },
+  {
+    method: "GET", path: "/admin/tenants", auth: ADMIN,
+    handler: async () => (await prisma.tenant.findMany({
+      orderBy: { createdAt: "desc" }, take: 500,
+      select: { id: true, name: true, slug: true, city: true, createdAt: true, subscription: { select: { status: true, plan: { select: { code: true, title: true } } } }, users: { where: { role: "OWNER" }, take: 1, select: { name: true, phone: true } } },
+    })).map(({ subscription, users, ...t }) => ({ ...t, plan: subscription?.plan ?? null, status: subscription?.status ?? null, owner: users[0] ?? null })),
   },
   {
     method: "POST", path: "/auth/otp/request",
@@ -106,7 +160,7 @@ export const platformRoutes: Route[] = [
     method: "GET", path: "/platform/plans",
     handler: async () => {
       const plans = await prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, include: { modules: { select: { moduleId: true } } } });
-      return plans.map((p) => ({ code: p.code, title: p.title, tagline: p.tagline, priceMonthly: p.priceMonthly, limits: p.limits, sortOrder: p.sortOrder, moduleIds: p.modules.map((m) => m.moduleId) }));
+      return plans.map((p) => ({ code: p.code, title: p.title, tagline: p.tagline, priceMonthly: p.priceMonthly, vatPercent: vatPercent(), limits: p.limits, sortOrder: p.sortOrder, moduleIds: p.modules.map((m) => m.moduleId) }));
     },
   },
   {
@@ -177,7 +231,8 @@ export const platformRoutes: Route[] = [
     handler: async (c) => { await uninstallModule(needTenant(c.tenantId), c.params.id); await audit(c.session, "module.uninstall", "Tenant", c.tenantId!, { moduleId: c.params.id }); return { ok: true }; },
   },
   {
-    method: "POST", path: "/tenant/modules/:id/addon", auth: TENANT_MANAGER,
+    // Granting without payment is for admins only; salon owners buy through /payments, which grants after verification.
+    method: "POST", path: "/tenant/modules/:id/addon", auth: ADMIN,
     handler: async (c) => {
       const { months } = parse(z.object({ months: z.number().int().min(1).max(12).default(1) }), await c.body());
       await purchaseAddon(needTenant(c.tenantId), c.params.id, months);

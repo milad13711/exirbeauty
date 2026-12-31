@@ -5,11 +5,13 @@ import { modeBootScript } from "@/lib/mode";
 import { DBGate } from "@/components/DBGate";
 
 export const metadata: Metadata = {
-  title: "اکسیر بیوتی | مدیریت سالن زیبایی",
+  title: "اکس بیوتی | مدیریت سالن زیبایی",
+  applicationName: "EX Beauty",
+  appleWebApp: { title: "EX Beauty" },
   description: "CRM تخصصی سالن زیبایی؛ مشتری را بشناس، نوبت هوشمند بده، درآمد بساز.",
 };
 
-export const viewport: Viewport = { themeColor: "#fbf6f1", viewportFit: "cover", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

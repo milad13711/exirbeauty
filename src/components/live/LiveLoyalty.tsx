@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Crown, Gift, Plus, Trash2, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, tierTone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, tierTone, EmptyState, Tabs } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type LoyaltyConfig, type LoyaltyMember, type LoyaltyState } from "@/lib/crmApi";
@@ -74,7 +74,7 @@ function MemberModal({ id, onClose, onChanged }: { id: string; onClose: () => vo
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-ink3">هنوز تراکنشی نیست.</p>}
+            ) : <EmptyState>هنوز تراکنشی نیست.</EmptyState>}
           </section>
         </div>
       )}
@@ -94,7 +94,7 @@ function Members() {
   return (
     <div className="space-y-4">
       {canManage(me) && ov.data && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Stat label="اعضای باشگاه" value={faNum(ov.data.members)} icon={<Crown size={16} />} />
           <Stat label="امتیاز در گردش" value={faNum(ov.data.points)} />
           <Stat label="مجموع کیف پول مشتریان" value={toman(ov.data.walletTotal)} icon={<Wallet size={16} />} tone="amber" sub="بدهی سالن به مشتریان" />
@@ -105,7 +105,7 @@ function Members() {
         <div className="mb-3 flex flex-wrap gap-2">
           {([["points", "بیشترین امتیاز"], ["lifetime", "وفادارترین"], ["wallet", "بیشترین اعتبار"]] as const).map(([v, l]) => <Chip key={v} active={sort === v} onClick={() => setSort(v)}>{l}</Chip>)}
         </div>
-        {list.loading && !list.data ? <Spinner /> : !rows.length ? <p className="text-sm text-ink3">هنوز عضوی نیست؛ پس از اولین فاکتور مشتری‌دار اینجا می‌آید.</p> : (
+        {list.loading && !list.data ? <Spinner /> : !rows.length ? <EmptyState>هنوز عضوی نیست؛ پس از اولین فاکتور مشتری‌دار اینجا می‌آید.</EmptyState> : (
           <ul className="divide-y divide-line">
             {rows.map((m) => (
               <li key={m.customerId}>
@@ -203,7 +203,7 @@ function Hub({ initialTab }: { initialTab?: string }) {
   return (
     <div className="space-y-4">
       <PageTitle title="باشگاه مشتریان" sub="سطح، امتیاز، جایزه و کیف پول مشتریان" />
-      <div className="flex gap-2"><Chip active={tab === "members"} onClick={() => setTab("members")}>اعضا</Chip><Chip active={tab === "settings"} onClick={() => setTab("settings")}>تنظیمات</Chip></div>
+      <Tabs items={[["members", "اعضا"], ["settings", "تنظیمات"]] as const} value={tab} onChange={setTab} />
       {tab === "members" ? <Members /> : <Settings />}
     </div>
   );

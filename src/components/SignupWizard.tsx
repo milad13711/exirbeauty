@@ -78,7 +78,7 @@ export function SignupWizard() {
             <Field label="شماره موبایل"><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
           </div>
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs leading-6 text-danger">{err}{taken && <> <Link href="/login" className="font-bold underline">ورود</Link></>}</p>}
-          <Button type="submit" disabled={busy} className="w-full !min-h-12 text-[15px]">{busy ? "در حال ارسال…" : <>ساخت حساب رایگان<ArrowLeft size={16} /></>}</Button>
+          <Button type="submit" disabled={busy} className="w-full !min-h-11 text-[15px]">{busy ? "در حال ارسال…" : <>ساخت حساب رایگان<ArrowLeft size={16} /></>}</Button>
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-ink3">
             {["بدون کارت بانکی", "بدون محدودیت زمانی", "ورود با کد پیامکی"].map((t) => <li key={t} className="flex items-center gap-1"><Check size={13} className="text-sage" />{t}</li>)}
           </ul>
@@ -93,7 +93,7 @@ export function SignupWizard() {
           </div>
           <input autoFocus value={code} onChange={(e) => onCode(e.target.value)} aria-label="کد تأیید ۶ رقمی" inputMode="numeric" dir="ltr" maxLength={6} style={{ textAlign: "center", letterSpacing: "0.5em" }} className={`${fieldCls} !min-h-14 text-xl font-bold`} autoComplete="one-time-code" placeholder="––––––" />
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-          <Button type="submit" disabled={busy || code.length !== 6} className="w-full !min-h-12 text-[15px]">{busy ? "در حال ساخت سالن…" : "تأیید و ورود"}</Button>
+          <Button type="submit" disabled={busy || code.length !== 6} className="w-full !min-h-11 text-[15px]">{busy ? "در حال ساخت سالن…" : "تأیید و ورود"}</Button>
           <p className="text-xs text-ink3">{wait > 0 ? <>ارسال دوباره تا {fa(wait)} ثانیه‌ی دیگر</> : <button type="button" onClick={sendCode} disabled={busy} className="cursor-pointer font-semibold text-rose">ارسال دوباره‌ی کد</button>}</p>
         </form>
       )}

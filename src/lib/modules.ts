@@ -3,10 +3,11 @@ import type { DB } from "./db";
 export type ModuleDef = { id: string; name: string; desc: string; cat: string; routes: string[]; req?: string[]; defaultPrice: number };
 
 /** هسته‌ی محصول همیشه فعال است: نوبت‌دهی، خدمات، متخصص، پروفایل مشتری (+ داشبورد، تنظیمات، پشتیبانی) */
-export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules"];
+export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/services", "/staff", "/settings", "/support", "/notifications", "/modules", "/salon"];
 export const CORE_NAMES = ["نوبت‌دهی و تقویم", "تعریف خدمات", "مدیریت متخصص‌ها", "پروفایل و پرونده‌ی زیبایی مشتری"];
 
 export const MODULES: ModuleDef[] = [
+  { id: "people", name: "پرسنل و مناسبت‌ها", desc: "پرونده و قرارداد پرسنل، تولدها و مناسبت‌ها", cat: "عملیات", routes: ["/people"], defaultPrice: 0 },
   { id: "cashier", name: "صندوق و درآمد", desc: "فاکتور، پرداخت ترکیبی، هزینه، بدهی و بستن روز", cat: "عملیات", routes: ["/cashier"], defaultPrice: 390_000 },
   { id: "inventory", name: "انبار و تأمین", desc: "موجودی، نقطه سفارش و ورود کالا", cat: "عملیات", routes: ["/procurement"], defaultPrice: 290_000 },
   { id: "reports", name: "گزارش‌ها و خروجی Excel", desc: "گزارش فروش، خدمات، متخصص و مشتری", cat: "عملیات", routes: ["/reports"], defaultPrice: 250_000 },
@@ -17,7 +18,7 @@ export const MODULES: ModuleDef[] = [
   { id: "referral", name: "معرفی دوستان", desc: "لینک اختصاصی و پاداش معرفی", cat: "وفاداری", routes: ["/referral"], defaultPrice: 250_000 },
   { id: "memberships", name: "پکیج و عضویت", desc: "درآمد تکرارشونده با پلن ماهانه", cat: "درآمد جدید", routes: ["/memberships"], defaultPrice: 250_000 },
   { id: "giftcards", name: "کارت هدیه", desc: "صدور و خرج کارت هدیه", cat: "درآمد جدید", routes: ["/gift-cards"], defaultPrice: 190_000 },
-  { id: "shop", name: "فروشگاه و پورسانت", desc: "فروشگاه اکسیر، لینک معرفی و توصیه‌ی محصول", cat: "درآمد جدید", routes: ["/shop", "/referral-store", "/recommend"], defaultPrice: 350_000 },
+  { id: "shop", name: "فروشگاه و پورسانت", desc: "فروشگاه اکس بیوتی، لینک معرفی و توصیه‌ی محصول", cat: "درآمد جدید", routes: ["/shop", "/referral-store", "/recommend"], defaultPrice: 350_000 },
   { id: "portal", name: "پنل و اپ مشتری", desc: "ورود مشتری، نوبت‌ها، امتیاز و کیف پول", cat: "مشتری", routes: ["/me", "/client-app"], defaultPrice: 450_000 },
   { id: "content", name: "تولید محتوا", desc: "کپشن و کارت استوری از عکس‌های قبل/بعد", cat: "رشد", routes: ["/content"], defaultPrice: 290_000 },
   { id: "marketplace", name: "مارکت‌پلیس متخصص‌ها", desc: "پروفایل عمومی و جذب مشتری جدید", cat: "رشد", routes: ["/marketplace"], defaultPrice: 390_000 },

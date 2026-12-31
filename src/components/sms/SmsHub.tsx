@@ -59,15 +59,15 @@ export function SmsHub({ initialTab, pkg }: { initialTab?: string; pkg?: string 
         <div className="space-y-5">
           <Card className="overflow-hidden">
             <div className="grid gap-px bg-line md:grid-cols-[1.2fr_1fr]">
-              <div className="bg-plum p-6 text-white">
-                <p className="text-xs text-white/60">اعتبار پیامک شما (لحظه‌ای)</p>
-                <p className="mt-1 text-4xl font-extrabold">{fmt(acc.balance)} <span className="text-base font-medium text-white/60">پیامک</span></p>
-                <p className="mt-2 text-sm text-white/75">{acc.balance <= 0 ? "اعتبار تمام شده است" : `با مصرف فعلی (${fa(Math.round(us.daily))} در روز) حدود ${fa(us.daysLeft)} روز دیگر کافی است`}</p>
-                <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => setTab("charge")}>شارژ اعتبار</Button><Button variant="ghost" className="!border-white/30 !bg-transparent !text-white hover:!bg-white/10" onClick={() => setTab("line")}>خط اختصاصی</Button></div>
+              <div className="holo !rounded-none !border-0 p-6">
+                <p className="text-xs text-ink2">اعتبار پیامک شما (لحظه‌ای)</p>
+                <p className="mt-1 text-4xl font-extrabold">{fmt(acc.balance)} <span className="text-base font-medium text-ink2">پیامک</span></p>
+                <p className="mt-2 text-sm text-ink2">{acc.balance <= 0 ? "اعتبار تمام شده است" : `با مصرف فعلی (${fa(Math.round(us.daily))} در روز) حدود ${fa(us.daysLeft)} روز دیگر کافی است`}</p>
+                <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => setTab("charge")}>شارژ اعتبار</Button><Button variant="ghost" onClick={() => setTab("line")}>خط اختصاصی</Button></div>
               </div>
               <div className="space-y-2 bg-surface p-6 text-sm">
                 <p className="text-xs text-ink3">خط ارسال</p>
-                <p className="flex items-center gap-2 text-lg font-extrabold"><bdi dir="ltr">{acc.line.number}</bdi>{acc.line.kind === "dedicated" ? <Badge tone={acc.line.status === "فعال" ? "sage" : "amber"}>{acc.line.status === "فعال" ? "اختصاصی" : "در انتظار تأیید"}</Badge> : <Badge>مشترک اکسیر</Badge>}</p>
+                <p className="flex items-center gap-2 text-lg font-extrabold"><bdi dir="ltr">{acc.line.number}</bdi>{acc.line.kind === "dedicated" ? <Badge tone={acc.line.status === "فعال" ? "sage" : "amber"}>{acc.line.status === "فعال" ? "اختصاصی" : "در انتظار تأیید"}</Badge> : <Badge>مشترک اکس بیوتی</Badge>}</p>
                 {acc.line.kind === "shared" && <p className="text-xs leading-6 text-ink2">پیام‌ها از خط مشترک می‌روند. با شماره‌ی اختصاصی، نام سالن و شماره‌ی خودتان روی پیام می‌نشیند و مشتری می‌تواند پاسخ دهد.</p>}
               </div>
             </div>
@@ -153,7 +153,7 @@ export function SmsHub({ initialTab, pkg }: { initialTab?: string; pkg?: string 
               <p className="mt-1 flex flex-wrap items-center gap-2 text-3xl font-extrabold"><bdi dir="ltr">{acc.line.number}</bdi><Badge tone={tierTone[acc.line.tier ?? "عادی"]}>{acc.line.tier}</Badge></p>
               {acc.line.status === "فعال" ? <p className="mt-3 flex items-center gap-2 rounded-xl bg-sagesoft p-3 text-sm text-sage"><BadgeCheck size={18} />فعال است؛ همه‌ی پیام‌های سالن از این شماره ارسال می‌شود.</p> : (
                 <ol className="mt-4 space-y-2 text-sm">
-                  {[["پرداخت انجام شد", true], ["بررسی مدارک توسط اکسیر (تا ۲۴ ساعت)", false], ["ثبت در اپراتور و فعال‌سازی", false]].map(([t, ok], i) => <li key={i} className="flex items-center gap-2"><span className={clsx("grid size-5 place-items-center rounded-full text-[11px] text-white", ok ? "bg-sage" : "bg-line")}>{ok ? <Check size={12} /> : fa(i + 1)}</span>{t as string}</li>)}
+                  {[["پرداخت انجام شد", true], ["بررسی مدارک توسط اکس بیوتی (تا ۲۴ ساعت)", false], ["ثبت در اپراتور و فعال‌سازی", false]].map(([t, ok], i) => <li key={i} className="flex items-center gap-2"><span className={clsx("grid size-5 place-items-center rounded-full text-[11px] text-white", ok ? "bg-sage" : "bg-line")}>{ok ? <Check size={12} /> : fa(i + 1)}</span>{t as string}</li>)}
                 </ol>
               )}
             </Card>

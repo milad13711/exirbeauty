@@ -5,6 +5,7 @@ import { useDB } from "@/lib/db";
 import { useDark } from "@/lib/mode";
 import { useLiveBrand } from "@/lib/liveBrand";
 import { BASE } from "@/lib/basePath";
+import { themeByColor } from "@/lib/themes";
 import { brandOf, colorFor, DEFAULT_COLOR, makeIcon, palette } from "@/lib/theme";
 
 type Scope = "app" | "portal" | "staff" | null;
@@ -48,11 +49,14 @@ export function ThemeApplier() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = dark ? "dark" : "light";
-    const vars = dark ? palette(color, true) : color.toLowerCase() === DEFAULT_COLOR ? {} : palette(color);
+    // A built-in palette is plain CSS; any other colour (e.g. an occasion's) is derived from it.
+    const preset = themeByColor(color);
+    if (preset) root.dataset.palette = preset.id; else delete root.dataset.palette;
+    const vars: Record<string, string> = dark ? palette(color, true) : preset ? {} : palette(color);
     const keys = ["--rose", "--rose-deep", "--rose-soft", "--grad-rose", "--bg", "--surface", "--surface-2", "--line", "--ink", "--ink-2", "--ink-3", "--plum", "--grad-plum"];
     keys.forEach((k) => root.style.removeProperty(k));
     Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
-    setMeta("theme-color", vars["--bg"] ?? "#fbf6f1");
+    setMeta("theme-color", vars["--bg"] ?? "#ffffff");
   }, [color, dark]);
 
   useEffect(() => {
@@ -61,16 +65,20 @@ export function ThemeApplier() {
     let url = "";
     (async () => {
       try {
-        const [i192, i512, iMask, apple] = await Promise.all([makeIcon(192, color, appName, b.logo), makeIcon(512, color, appName, b.logo), makeIcon(512, color, appName, b.logo, true), makeIcon(180, color, appName, b.logo)]);
+        const own = (f: string) => `${location.origin}${BASE}/brand/${f}`;
+        const [i192, i512, iMask, apple] = b.logo
+          ? await Promise.all([makeIcon(192, color, appName, b.logo), makeIcon(512, color, appName, b.logo), makeIcon(512, color, appName, b.logo, true), makeIcon(180, color, appName, b.logo)])
+          : [own("icon-192.png"), own("icon-512.png"), own("icon-maskable-512.png"), own("icon-192.png")];
         if (dead) return;
         const portal = scope === "portal";
         const staff = scope === "staff";
         const origin = location.origin + BASE;
-        const nm = portal ? name : appName;
+        // The installed app carries the product name; only the customer portal is branded as the salon.
+        const APP = "EX Beauty";
         const manifest = {
-          name: portal ? `${name} — پنل مشتری` : staff ? `${name} — پرسنل` : `${appName} — مدیریت سالن`, short_name: portal ? name : staff ? `${name} · پرسنل` : appName, lang: "fa", dir: "rtl",
+          name: portal ? `${name} — پنل مشتری` : APP, short_name: portal ? name : APP, lang: "fa", dir: "rtl",
           start_url: `${origin}${portal ? "/me" : staff ? "/my" : "/dashboard"}`, scope: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`, id: `${origin}${portal ? "/me" : staff ? "/my" : "/"}`,
-          display: "standalone", orientation: "portrait", background_color: "#fbf6f1", theme_color: color,
+          display: "standalone", orientation: "portrait", background_color: "#ffffff", theme_color: color,
           icons: [{ src: i192, sizes: "192x192", type: "image/png" }, { src: i512, sizes: "512x512", type: "image/png" }, { src: iMask, sizes: "512x512", type: "image/png", purpose: "maskable" }],
         };
         url = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
@@ -79,7 +87,7 @@ export function ThemeApplier() {
         setLink("icon", i192, { sizes: "192x192", type: "image/png" });
         setMeta("apple-mobile-web-app-capable", "yes");
         setMeta("mobile-web-app-capable", "yes");
-        setMeta("apple-mobile-web-app-title", nm);
+        setMeta("apple-mobile-web-app-title", portal ? name : APP);
         setMeta("apple-mobile-web-app-status-bar-style", "default");
       } catch { /* نصب اپ اختیاری است */ }
     })();

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Crown, Plus, RefreshCw } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type MembershipPlan, type MembershipRow, type PayMethod } from "@/lib/crmApi";
@@ -30,15 +30,15 @@ function PlanForm({ d: init, onClose, onSaved }: { d: Draft; onClose: () => void
   }
   return (
     <Modal title={d.id ? "ویرایش پلن" : "پلن جدید"} onClose={onClose} wide>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="form-grid">
         <Field label="نام پلن"><input className={fieldCls} value={d.name} onChange={(e) => set({ name: e.target.value })} /></Field>
         <Field label="قیمت (تومان)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.price} onChange={(e) => set({ price: e.target.value })} /></Field>
         <Field label="مدت (ماه ۳۰ روزه)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.months} onChange={(e) => set({ months: e.target.value })} /></Field>
         <Field label="تعداد جلسه‌ی همراه"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.credits} onChange={(e) => set({ credits: e.target.value })} /></Field>
         <Field label="عنوان جلسه (مثلاً فیشال)"><input className={fieldCls} value={d.creditLabel} onChange={(e) => set({ creditLabel: e.target.value })} /></Field>
         <Field label="تخفیف خدمات در مدت عضویت (٪)"><input dir="ltr" inputMode="numeric" className={fieldCls} value={d.discountPct} onChange={(e) => set({ discountPct: e.target.value })} /></Field>
-        <div className="sm:col-span-2"><Field label="مزایا (هر مورد در یک خط)"><textarea rows={3} className={fieldCls} value={d.perks} onChange={(e) => set({ perks: e.target.value })} /></Field></div>
-        <div className="flex items-center gap-3 sm:col-span-2"><Toggle on={d.active} onChange={(v) => set({ active: v })} label="قابل فروش" /><span className="text-sm">{d.active ? "قابل فروش" : "فروش متوقف"}</span></div>
+        <div className="form-wide"><Field label="مزایا (هر مورد در یک خط)"><textarea rows={3} className={fieldCls} value={d.perks} onChange={(e) => set({ perks: e.target.value })} /></Field></div>
+        <div className="form-wide flex items-center gap-3"><Toggle on={d.active} onChange={(v) => set({ active: v })} label="قابل فروش" /><span className="text-sm">{d.active ? "قابل فروش" : "فروش متوقف"}</span></div>
       </div>
       {err && <div className="mt-3"><ErrorNote message={err} /></div>}
       <div className="mt-4 flex gap-2"><Button disabled={busy} onClick={save}>ذخیره</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
@@ -120,11 +120,11 @@ function Board() {
             {owner && <div className="mt-3 flex gap-2"><Button variant="ghost" onClick={() => setForm({ id: p.id, name: p.name, price: String(p.price), months: String(p.months), credits: String(p.credits), creditLabel: p.creditLabel, discountPct: String(p.discountPct), perks: p.perks.join("\n"), active: p.active })}>ویرایش</Button><Button variant="ghost" className="!text-danger" onClick={async () => (await ask(`پلن «${p.name}» حذف شود؟ عضویت‌های فروخته‌شده می‌مانند.`)) && act(() => crm.archiveMembershipPlan(p.id))}>حذف</Button></div>}
           </Card>
         ))}
-        {!plans.data.length && <p className="text-sm text-ink3">هنوز پلنی تعریف نشده است.</p>}
+        {!plans.data.length && <EmptyState>هنوز پلنی تعریف نشده است.</EmptyState>}
       </div>
       <Card className="p-5">
         <CardHead title="اعضا" action={<div className="flex gap-2"><Chip active={status === "ACTIVE"} onClick={() => setStatus("ACTIVE")}>فعال</Chip><Chip active={status === "all"} onClick={() => setStatus("all")}>همه</Chip></div>} />
-        {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <p className="text-sm text-ink3">عضوی ثبت نشده است.</p> : (
+        {list.loading && !list.data ? <Spinner /> : !list.data?.length ? <EmptyState>عضوی ثبت نشده است.</EmptyState> : (
           <ul className="divide-y divide-line text-sm">
             {list.data.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">

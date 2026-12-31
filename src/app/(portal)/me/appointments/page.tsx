@@ -27,7 +27,7 @@ export default function MyAppointments() {
   const rows = q.data.items.filter((a) => (tab === "up" ? a.upcoming : !a.upcoming));
   return (
     <>
-      <div className="flex items-center justify-between"><h1 className="text-lg font-extrabold">نوبت‌های من</h1><Link href={`/s/${me.salon.slug}`} className="press rounded-[14px] bg-rosesoft px-4 py-2 text-[13px] font-bold text-rosedeep">نوبت جدید</Link></div>
+      <div className="flex items-center justify-between"><h1 className="text-lg font-extrabold">نوبت‌های من</h1><Link href={`/s/${me.salon.slug}`} className="press rounded-control bg-rosesoft px-4 py-2 text-[13px] font-bold text-rosedeep">نوبت جدید</Link></div>
       <div className="flex gap-2"><Chip active={tab === "up"} onClick={() => setTab("up")}>پیش‌رو</Chip><Chip active={tab === "past"} onClick={() => setTab("past")}>گذشته</Chip></div>
       {err && <ErrorNote message={err} />}
       <Card>

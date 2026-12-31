@@ -21,7 +21,7 @@ export default function Support() {
 
   return (
     <>
-      <PageTitle title="پشتیبانی" sub="سؤال یا مشکلی دارید؟ تیکت بسازید؛ تیم اکسیر پاسخ می‌دهد" actions={<Button onClick={() => { setForm({ subject: "", category: cats[0], priority: "عادی", text: "" }); setErr(""); }}><Plus size={14} />تیکت جدید</Button>} />
+      <PageTitle title="پشتیبانی" sub="سؤال یا مشکلی دارید؟ تیکت بسازید؛ تیم اکس بیوتی پاسخ می‌دهد" actions={<Button onClick={() => { setForm({ subject: "", category: cats[0], priority: "عادی", text: "" }); setErr(""); }}><Plus size={14} />تیکت جدید</Button>} />
       {form && (
         <Card className="mb-5">
           <CardHead title="تیکت جدید" />

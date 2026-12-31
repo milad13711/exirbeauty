@@ -3,7 +3,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Bell, Blocks, CalendarDays, LayoutDashboard, LayoutGrid, LifeBuoy, LogIn, LogOut, Search, Settings, Users, X, Wallet } from "lucide-react";
+import { pageWidth } from "@/design/layout";
+import { Bell, Blocks, CalendarDays, Ellipsis, LifeBuoy, LogIn, LogOut, Search, Bolt as Settings, Users, X, Wallet } from "lucide-react";
+import { HomeIcon } from "@/design/icons";
 import { navGroups } from "./nav";
 import { moduleActive, moduleAvailable, moduleForPath, MODULES } from "@/lib/modules";
 import { Avatar } from "./Avatar";
@@ -15,9 +17,13 @@ import { ops } from "@/lib/ops";
 import { fa } from "@/lib/fa";
 import { crm } from "@/lib/crmApi";
 import { useEntitlements } from "@/lib/entitlements";
+import { OccasionTheme } from "@/components/live/Occasions";
+import { SimpleShell } from "./SimpleShell";
+import { Spinner } from "./live/ui";
 import { useQuery } from "@/lib/useQuery";
 import { MessageSquareText } from "lucide-react";
 import { dayInfo } from "@/lib/dates";
+import { Logo } from "@/design/Logo";
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -65,19 +71,23 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { if (db.session?.role === "staff") router.replace("/my"); }, [db.session, router]);
   const active = (h: string) => (h === "/staff" ? path === "/staff" : path.startsWith(h));
 
+  // Wait for the plan before drawing a menu, so a free salon never sees the full one flash by.
+  if (ent.loading) return <Spinner />;
+  if (ent.simple) return <SimpleShell salonName={salonName} needsServices={!!noServices}>{children}</SimpleShell>;
+
   const nav = (
     <nav className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-5 py-5">
         <BrandMark size={40} />
-        <div className="leading-tight">
-          <p className="text-[15px] font-extrabold text-ink">اکسیر بیوتی</p>
-          <p className="text-[11px] text-ink3">{salonName}{salonCity ? ` · ${salonCity}` : ""}</p>
+        <div className="min-w-0 leading-tight">
+          <Logo height={24} />
+          <p className="truncate text-[11px] text-ink3">{salonName}{salonCity ? ` · ${salonCity}` : ""}</p>
         </div>
       </div>
       <div className="scroll-thin flex-1 overflow-y-auto px-3 pb-6">
         {navGroups.map((g) => ({ ...g, items: g.items.filter((it) => { const m = moduleForPath(it.href); return !m || modActive(m.id); }) })).filter((g) => g.items.length).map((g) => (
           <div key={g.title} className="mb-4">
-            <p className="px-3 pb-1.5 text-[11px] font-semibold text-ink3">{g.title}</p>
+            <p className="px-3.5 pb-1.5 text-[11px] font-medium text-ink3">{g.title}</p>
             {g.items.map((it) => {
               const Icon = it.icon;
               const on = active(it.href);
@@ -87,8 +97,8 @@ export function Shell({ children }: { children: ReactNode }) {
                   href={it.href}
                   onClick={() => setOpen(false)}
                   className={clsx(
-                    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors",
-                    on ? "bg-rosesoft font-bold text-rosedeep" : "text-ink2 hover:bg-surface2",
+                    "flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-[13.5px] transition-colors",
+                    on ? "nav-on" : "text-ink2 hover:bg-surface",
                   )}
                 >
                   <Icon size={17} />
@@ -98,16 +108,17 @@ export function Shell({ children }: { children: ReactNode }) {
             })}
           </div>
         ))}
-        <Link href="/modules" onClick={() => setOpen(false)} className={clsx("mt-2 flex items-center gap-2.5 rounded-xl border-t border-line px-3 py-2.5 text-[13px] transition-colors", path.startsWith("/modules") ? "bg-rosesoft font-bold text-rosedeep" : "text-ink2 hover:bg-surface2")}><Blocks size={17} />ماژول‌ها{moreCount > 0 && <span className="mr-auto rounded-full bg-rose px-1.5 text-[10px] font-bold text-white">{fa(moreCount)}</span>}</Link>
-        <Link href="/support" onClick={() => setOpen(false)} className={clsx("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition-colors", path.startsWith("/support") ? "bg-rosesoft font-bold text-rosedeep" : "text-ink2 hover:bg-surface2")}><LifeBuoy size={17} />پشتیبانی</Link>
-        <Link href="/settings" onClick={() => setOpen(false)} className={clsx("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] transition-colors", path.startsWith("/settings") ? "bg-rosesoft font-bold text-rosedeep" : "text-ink2 hover:bg-surface2")}><Settings size={17} />تنظیمات سالن</Link>
+        <Link href="/modules" onClick={() => setOpen(false)} className={clsx("mt-2 flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-[13px] transition-colors", path.startsWith("/modules") ? "nav-on" : "text-ink2 hover:bg-surface")}><Blocks size={17} />ماژول‌ها{moreCount > 0 && <span className="mr-auto rounded-full bg-rose px-1.5 text-[10px] font-bold text-white">{fa(moreCount)}</span>}</Link>
+        <Link href="/support" onClick={() => setOpen(false)} className={clsx("flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-[13px] transition-colors", path.startsWith("/support") ? "nav-on" : "text-ink2 hover:bg-surface")}><LifeBuoy size={17} />پشتیبانی</Link>
+        <Link href="/settings" onClick={() => setOpen(false)} className={clsx("flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-[13px] transition-colors", path.startsWith("/settings") ? "nav-on" : "text-ink2 hover:bg-surface")}><Settings size={17} />تنظیمات سالن</Link>
       </div>
     </nav>
   );
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-l border-line bg-surface lg:block">{nav}</aside>
+      <OccasionTheme />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 side border-l border-[var(--hair)] lg:block">{nav}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button aria-label="بستن" className="fade-in absolute inset-0 bg-plum/55 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
@@ -115,7 +126,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line" />
             <div className="flex items-center justify-between px-5 pt-3 pb-2">
               <div className="flex items-center gap-2.5">
-                <Avatar name={db.session?.name ?? db.users.find((u) => u.roleId === "r1")?.name ?? "مدیر سالن"} color="#2e1a27" size={40} />
+                <Avatar name={db.session?.name ?? db.users.find((u) => u.roleId === "r1")?.name ?? "مدیر سالن"} size={40} />
                 <div className="leading-tight"><p className="text-sm font-extrabold">{db.salon.name}</p><p className="text-[11px] text-ink3">{db.session?.name ?? "وارد نشده‌اید"}</p></div>
               </div>
               <button aria-label="بستن" className="grid size-10 cursor-pointer place-items-center rounded-full bg-surface2" onClick={() => setOpen(false)}><X size={18} /></button>
@@ -134,7 +145,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </div>
               ))}
               <div className="mt-5 grid grid-cols-3 gap-2">
-                <Link href="/modules" onClick={() => setOpen(false)} className="press relative flex flex-col items-center gap-1.5 rounded-2xl bg-[image:var(--grad-plum)] px-2 py-3.5 text-[11.5px] font-bold text-white"><Blocks size={19} className="text-[#e6c88e]" />ماژول‌ها{moreCount > 0 && <span className="absolute left-2 top-2 rounded-full bg-rose px-1.5 text-[10px]">{fa(moreCount)}</span>}</Link>
+                <Link href="/modules" onClick={() => setOpen(false)} className="press relative flex flex-col items-center gap-1.5 rounded-2xl bg-[image:var(--grad-plum)] px-2 py-3.5 text-[11.5px] font-bold text-white"><Blocks size={19} />ماژول‌ها{moreCount > 0 && <span className="absolute left-2 top-2 rounded-full bg-rose px-1.5 text-[10px]">{fa(moreCount)}</span>}</Link>
                 <Link href="/support" onClick={() => setOpen(false)} className="press flex flex-col items-center gap-1.5 rounded-2xl bg-surface px-2 py-3.5 text-[11.5px] font-bold text-ink2 shadow-[var(--shadow-card)]"><LifeBuoy size={19} className="text-rose" />پشتیبانی</Link>
                 <Link href="/settings" onClick={() => setOpen(false)} className="press flex flex-col items-center gap-1.5 rounded-2xl bg-surface px-2 py-3.5 text-[11.5px] font-bold text-ink2 shadow-[var(--shadow-card)]"><Settings size={19} className="text-rose" />تنظیمات</Link>
               </div>
@@ -145,16 +156,16 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <header className="glass sticky top-0 z-30 flex items-center gap-2.5 border-b border-line/70 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:px-8">
+        <header className="glass sticky top-0 z-30 flex items-center gap-2.5 border-b border-[var(--hair)] px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:px-8">
           <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2 lg:hidden">
             <BrandMark size={36} />
-            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکسیر بیوتی</span></span>
+            <span className="min-w-0 leading-tight"><span className="block truncate text-[14px] font-extrabold">{salonName}</span><span className="block text-[10.5px] text-ink3">اکس بیوتی</span></span>
           </Link>
           <label className="relative hidden max-w-md flex-1 lg:block">
             <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره… (Enter)" className="min-h-10 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none placeholder:text-ink3 focus:border-rose" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره… (Enter)" className="min-h-10 w-full rounded-full border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none placeholder:text-ink3 focus:border-rose" />
           </label>
-          <button aria-label="جستجو" className="grid size-10 cursor-pointer place-items-center rounded-full text-ink2 hover:bg-surface2 lg:hidden" onClick={() => setFind(!find)}><Search size={19} /></button>
+          <button aria-label="جستجو" className="icon-btn grid size-11 cursor-pointer place-items-center rounded-full text-ink2 lg:hidden" onClick={() => setFind(!find)}><Search size={19} /></button>
           {smsOn && (
             <Link href="/sms" aria-label={`اعتبار پیامک: ${fa(acc.balance)}`} className={clsx("press flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold", acc.balance <= 0 ? "border-danger/40 bg-dangersoft text-danger" : low ? "border-amber/40 bg-ambersoft text-amber" : "border-line bg-surface text-ink2 hover:bg-surface2")}>
               <MessageSquareText size={15} /><span>{fa(acc.balance.toLocaleString("en-US").replace(/,/g, "٬"))}</span><span className="hidden font-medium sm:inline">پیامک</span>
@@ -162,7 +173,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <span className="hidden text-xs text-ink2 md:block">{faDate.full(todayLocal())}</span>
           <div className="relative">
-            <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { setBell(!bell); setMenu(false); }} className="relative grid size-10 cursor-pointer place-items-center rounded-full hover:bg-surface2">
+            <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { setBell(!bell); setMenu(false); }} className="icon-btn relative grid size-11 cursor-pointer place-items-center rounded-full">
               <Bell size={19} className="text-ink2" />
               {unread > 0 && <span className="absolute -left-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-rose px-1 text-[10px] font-bold text-white">{fa(unread)}</span>}
             </button>
@@ -178,7 +189,7 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
           <div className="relative">
-            <button aria-label="منوی کاربر" aria-expanded={menu} onClick={() => { setMenu(!menu); setBell(false); }} className="cursor-pointer rounded-full"><Avatar name={userName} color="#3a2431" /></button>
+            <button aria-label="منوی کاربر" aria-expanded={menu} onClick={() => { setMenu(!menu); setBell(false); }} className="orb cursor-pointer rounded-full p-[3px]"><Avatar name={userName} /></button>
             {menu && (
               <div className="absolute left-0 top-11 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
                 <p className="truncate px-3 py-2 text-xs text-ink3">{live || db.session ? userName : "وارد نشده‌اید"}</p>
@@ -199,7 +210,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <label className="relative block"><Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink3" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search(q)} enterKeyHint="search" aria-label="جستجوی مشتری" placeholder="جستجوی مشتری با نام یا شماره…" className="min-h-11 w-full rounded-2xl border border-line bg-surface py-2 pr-10 pl-3 text-sm outline-none focus:border-rose" /></label>
           </div>
         )}
-        <main className="mx-auto max-w-[1400px] px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6">
+        <main className={clsx("mx-auto w-full px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6", pageWidth(path))}>
           {low && !hideLow && !path.startsWith("/sms") && (
             <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-amber/40 bg-ambersoft px-4 py-3 text-sm">
               <MessageSquareText className="shrink-0 text-amber" size={20} />
@@ -216,17 +227,18 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <div key={path} className="page-in">{children}</div>
         </main>
-        <nav aria-label="ناوبری اصلی" className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line/70 pb-[var(--safe-b)] lg:hidden">
-          <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5 pb-1.5">
-            {[{ h: "/dashboard", l: "خانه", I: LayoutDashboard }, { h: "/calendar", l: "تقویم", I: CalendarDays }, { h: "/cashier", l: "صندوق", I: Wallet }, { h: "/customers", l: "مشتریان", I: Users }].map((t) => {
+        <nav aria-label="ناوبری اصلی" className="tabbar fixed inset-x-0 bottom-0 z-40 pb-[var(--safe-b)] lg:hidden">
+          <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 pb-1.5">
+            {[{ h: "/dashboard", l: "خانه", I: HomeIcon }, { h: "/calendar", l: "نوبت‌ها", I: CalendarDays }, { h: "/customers", l: "مشتریان", I: Users }, { h: "/cashier", l: "صندوق", I: Wallet }].map((t) => {
               const on = active(t.h);
               return (
-                <li key={t.h}><Link href={t.h} className={clsx("press flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold", on ? "text-rosedeep" : "text-ink3")}>
-                  <span className={clsx("grid h-7 w-12 place-items-center rounded-full transition-colors", on && "bg-rosesoft")}><t.I size={20} strokeWidth={on ? 2.4 : 1.9} /></span>{t.l}
+                <li key={t.h}><Link href={t.h} aria-current={on ? "page" : undefined} className={clsx("press relative flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-bold", on ? "text-rose" : "text-ink3")}>
+                  
+                  <t.I size={22} />{t.l}
                 </Link></li>
               );
             })}
-            <li><button onClick={() => setOpen(true)} className="press flex min-h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold text-ink3"><span className="relative grid h-7 w-12 place-items-center"><LayoutGrid size={20} strokeWidth={1.9} />{moreCount > 0 && <span className="absolute right-2 top-0 size-2 rounded-full bg-rose" />}</span>بیشتر</button></li>
+            <li><button onClick={() => setOpen(true)} className="press flex min-h-[60px] w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-bold text-ink3"><span className="relative"><Ellipsis size={22} />{moreCount > 0 && <span className="absolute -left-1 top-0 size-2 rounded-full bg-rose" />}</span>بیشتر</button></li>
           </ul>
         </nav>
       </div>

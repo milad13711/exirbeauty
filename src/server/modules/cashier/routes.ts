@@ -3,7 +3,8 @@ import { badRequest } from "../../http/errors";
 import { parse } from "../../http/validate";
 import { audit } from "../../platform/audit";
 import { tehranNow } from "../calendar/availability";
-import { closeBody, dateStr, debtPayBody, expenseBody, rangeQuery, saleBody, salesQuery, voidBody } from "./schemas";
+import * as acc from "./accounts";
+import { accountBody, accountPatch, closeBody, dateStr, debtPayBody, expenseBody, rangeQuery, refundPayBody, saleBody, salesQuery, voidBody } from "./schemas";
 import * as svc from "./service";
 
 // Cashiers (staff) can issue invoices and see them; money totals, voids, expenses and closing are owner-level.
@@ -16,6 +17,7 @@ export const cashierRoutes: Route[] = [
   { method: "POST", path: "/cashier/sales", auth: STAFF_UP, handler: async (c) => {
       const b = parse(saleBody, await c.body());
       if (b.lines.some((l) => l.kind === "GIFT")) throw badRequest("کارت هدیه فقط از بخش «کارت هدیه» فروخته می‌شود");
+      await acc.assertNamed(tid(c.tenantId), b.payments);
       return svc.createSale(tid(c.tenantId), c.session!, b);
     } },
   { method: "GET", path: "/cashier/sales", auth: STAFF_UP, handler: async (c) => svc.listSales(tid(c.tenantId), parse(salesQuery, Object.fromEntries(c.query))) },
@@ -26,14 +28,35 @@ export const cashierRoutes: Route[] = [
       return r;
     } },
 
+  { method: "GET", path: "/cashier/accounts", auth: STAFF_UP, handler: async (c) => acc.list(tid(c.tenantId)) },
+  { method: "POST", path: "/cashier/accounts", auth: OWNER_UP, handler: async (c) => acc.create(tid(c.tenantId), parse(accountBody, await c.body())) },
+  { method: "GET", path: "/cashier/accounts/report", auth: OWNER_UP, handler: async (c) => { const q = parse(rangeQuery, Object.fromEntries(c.query)); return acc.report(tid(c.tenantId), q.from, q.to ?? q.from); } },
+  { method: "PATCH", path: "/cashier/accounts/:id", auth: OWNER_UP, handler: async (c) => {
+      const r = await acc.update(tid(c.tenantId), c.params.id, parse(accountPatch, await c.body()));
+      await audit(c.session, "cashier.account.update", "FinAccount", r.id, { tenantId: c.tenantId });
+      return r;
+    } },
+
   { method: "GET", path: "/cashier/expenses", auth: OWNER_UP, handler: async (c) => { const q = parse(rangeQuery, Object.fromEntries(c.query)); return svc.listExpenses(tid(c.tenantId), q.from, q.to ?? q.from); } },
-  { method: "POST", path: "/cashier/expenses", auth: OWNER_UP, handler: async (c) => svc.addExpense(tid(c.tenantId), parse(expenseBody, await c.body())) },
+  { method: "POST", path: "/cashier/expenses", auth: OWNER_UP, handler: async (c) => {
+      const b = parse(expenseBody, await c.body());
+      await acc.assertFits(tid(c.tenantId), [b]);
+      await acc.assertNamed(tid(c.tenantId), [b]);
+      return svc.addExpense(tid(c.tenantId), b);
+    } },
   { method: "DELETE", path: "/cashier/expenses/:id", auth: OWNER_UP, handler: async (c) => { await svc.deleteExpense(tid(c.tenantId), c.params.id); return { ok: true }; } },
 
+  { method: "GET", path: "/cashier/refunds", auth: STAFF_UP, handler: async (c) => acc.refundsDue(tid(c.tenantId)) },
+  { method: "POST", path: "/cashier/refunds/:id/pay", auth: OWNER_UP, handler: async (c) => {
+      const r = await acc.payRefund(tid(c.tenantId), c.params.id, parse(refundPayBody, await c.body()));
+      await audit(c.session, "cashier.refund", "Refund", c.params.id, { tenantId: c.tenantId });
+      return r;
+    } },
   { method: "GET", path: "/cashier/debts", auth: STAFF_UP, handler: async (c) => svc.listDebts(tid(c.tenantId)) },
   { method: "POST", path: "/cashier/debts/pay", auth: STAFF_UP, handler: async (c) => {
       const b = parse(debtPayBody, await c.body());
-      const r = await svc.payDebt(tid(c.tenantId), c.session!, { customerId: b.customerId, amount: b.amount, method: b.method as "CASH" | "CARD" | "ONLINE" });
+      await acc.assertNamed(tid(c.tenantId), [b]);
+      const r = await svc.payDebt(tid(c.tenantId), c.session!, { customerId: b.customerId, amount: b.amount, method: b.method as "CASH" | "CARD" | "ONLINE", accountId: b.accountId });
       await audit(c.session, "cashier.debt.pay", "Customer", b.customerId, { tenantId: c.tenantId, amount: b.amount });
       return r;
     } },

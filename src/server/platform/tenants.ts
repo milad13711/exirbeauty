@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { conflict, notFound } from "../http/errors";
 import { afterPlanChange } from "./modules/entitlements";
+import { isLapsed } from "./modules/subscription";
 
 /**
  * Provisions a tenant on a plan and installs everything the plan includes.
@@ -32,7 +33,7 @@ export async function tenantProfile(tenantId: string) {
   const sub = t.subscription;
   return {
     id: t.id, name: t.name, slug: t.slug, city: t.city, brandColor: t.brandColor, logoUrl: t.logoMediaId ? `${BASE}/api/v1/media/${t.logoMediaId}` : null, logoMediaId: t.logoMediaId,
-    subscription: sub && { planCode: sub.plan.code, planTitle: sub.plan.title, priceMonthly: sub.plan.priceMonthly, status: sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt },
+    subscription: sub && { planCode: sub.plan.code, planTitle: sub.plan.title, priceMonthly: sub.plan.priceMonthly, status: isLapsed(sub) ? "EXPIRED" as const : sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt },
   };
 }
 

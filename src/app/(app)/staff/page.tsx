@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CalendarOff, KeyRound, Pencil, Plus, Trash2, UserX } from "lucide-react";
-import { Avatar, Badge, Button, Card, Field, PageTitle, fieldCls } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Field, PageTitle, fieldCls, EmptyState } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "@/components/live/LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "@/components/live/ui";
 import { crm, type Break, type Staff, type StaffFull, type StaffInput } from "@/lib/crmApi";
@@ -40,7 +40,7 @@ function StaffForm({ initial, onSave, onClose }: { initial: Staff | null; onSave
   return (
     <Modal title={initial ? "ویرایش متخصص" : "متخصص جدید"} onClose={onClose} wide>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="form-grid">
           <Field label="نام"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
           <Field label="تخصص / عنوان"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="متخصص رنگ و مش" className={fieldCls} /></Field>
           <Field label="ساعت شروع کار"><input type="time" value={start} onChange={(e) => setStart(e.target.value)} dir="ltr" className={fieldCls} /></Field>
@@ -64,11 +64,11 @@ function StaffForm({ initial, onSave, onClose }: { initial: Staff | null; onSave
                 <button type="button" aria-label="حذف استراحت" onClick={() => setBreaks((l) => l.filter((_, j) => j !== i))} className="grid size-8 cursor-pointer place-items-center rounded-lg text-danger hover:bg-dangersoft"><Trash2 size={14} /></button>
               </div>
             ))}
-            {breaks.length < 6 && <Button variant="ghost" className="!min-h-9" onClick={() => setBreaks((l) => [...l, { s: "12:00", e: "13:00", label: "ناهار" }])}><Plus size={14} />افزودن استراحت</Button>}
+            {breaks.length < 6 && <Button variant="ghost" className="!min-h-control-sm" onClick={() => setBreaks((l) => [...l, { s: "12:00", e: "13:00", label: "ناهار" }])}><Plus size={14} />افزودن استراحت</Button>}
           </div>
         </div>
         <Field label="درباره‌ی متخصص (نمایش در رزرو آنلاین)"><textarea rows={2} value={bio} onChange={(e) => setBio(e.target.value)} className={fieldCls} /></Field>
-        <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-4 accent-[#b5476b]" />در رزرو آنلاین و اکسیریاب نمایش داده شود</label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-4 accent-[#b5476b]" />در رزرو آنلاین و سالن‌یاب نمایش داده شود</label>
         {err && <ErrorNote message={err} />}
         <div className="flex gap-2"><Button onClick={save} disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره"}</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
       </div>
@@ -132,7 +132,7 @@ function Page() {
       <PageTitle title="پرسنل و متخصص‌ها" sub={`${faNum(list.filter((s) => s.active).length)} متخصص فعال`} actions={owner ? <Button onClick={() => setEdit("new")}><Plus size={14} />متخصص جدید</Button> : undefined} />
       {(q.error || err) && <div className="mb-3"><ErrorNote message={err || errorText(q.error)} onRetry={q.reload} /></div>}
       {q.loading && !q.data ? <Spinner /> : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => (
             <Card key={s.id} className={`p-5 ${s.active ? "" : "opacity-70"}`}>
               <div className="flex items-start gap-3">
@@ -146,16 +146,16 @@ function Page() {
               </div>
               {owner && (
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
-                  <Button variant="ghost" className="!min-h-9" onClick={() => setEdit(s)}><Pencil size={14} />ویرایش</Button>
-                  <Button variant="ghost" className="!min-h-9" onClick={() => setExtra(s.id)}><CalendarOff size={14} />مرخصی و ورود</Button>
+                  <Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit(s)}><Pencil size={14} />ویرایش</Button>
+                  <Button variant="ghost" className="!min-h-control-sm" onClick={() => setExtra(s.id)}><CalendarOff size={14} />مرخصی و ورود</Button>
                   {s.active
-                    ? <Button variant="ghost" className="!min-h-9 !text-danger" onClick={async () => (await ask(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`)) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
-                    : <Button variant="soft" className="!min-h-9" onClick={() => act(() => crm.updateStaff(s.id, { active: true }))}>فعال‌سازی دوباره</Button>}
+                    ? <Button variant="ghost" className="!min-h-control-sm !text-danger" onClick={async () => (await ask(`«${s.name}» غیرفعال شود؟ نوبت‌های قبلی حفظ می‌شود.`)) && act(() => crm.deactivateStaff(s.id))}><UserX size={14} />غیرفعال</Button>
+                    : <Button variant="soft" className="!min-h-control-sm" onClick={() => act(() => crm.updateStaff(s.id, { active: true }))}>فعال‌سازی دوباره</Button>}
                 </div>
               )}
             </Card>
           ))}
-          {!list.length && !q.loading && <p className="col-span-full py-10 text-center text-sm text-ink3">هنوز متخصصی ثبت نشده است.</p>}
+          {!list.length && !q.loading && <EmptyState>هنوز متخصصی ثبت نشده است.</EmptyState>}
         </div>
       )}
       {edit && <StaffForm initial={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSave={async (b) => { if (edit === "new") await crm.createStaff(b); else await crm.updateStaff(edit.id, b); await q.reload(); }} />}

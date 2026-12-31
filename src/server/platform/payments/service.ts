@@ -5,6 +5,7 @@ import { createEnrollment, quoteCourse } from "../../modules/academy/service";
 import { creditBack, debitUpTo, markPaid, orderForPayment, releaseOrder } from "../../modules/shop/service";
 import { applyTopup, quoteTopup } from "../../modules/sms/service";
 import { assertModuleActive, changePlan, getTenantEntitlements, purchaseAddon } from "../modules/service";
+import { vatPercent, withVat } from "./vat";
 import { zarinpal } from "./zarinpal";
 
 export type PayInput = { kind: "plan"; planCode: string; months: number } | { kind: "addon"; moduleId: string; months: number };
@@ -15,22 +16,24 @@ async function quote(tenantId: string, i: PayInput) {
     const plan = await prisma.plan.findUnique({ where: { code: i.planCode } });
     if (!plan || !plan.active) throw notFound("پلن پیدا نشد");
     if (plan.priceMonthly <= 0) throw badRequest("این پلن رایگان است و پرداخت ندارد");
-    return { amount: plan.priceMonthly * i.months, description: `اشتراک پلن ${plan.title} — ${i.months} ماه`, planCode: plan.code };
+    const price = withVat(plan.priceMonthly * i.months);
+    return { amount: price.total, vat: price.vat, description: `اشتراک پلن ${plan.title} — ${i.months} ماه (با ${vatPercent()}٪ مالیات)`, planCode: plan.code };
   }
   const e = await getTenantEntitlements(tenantId);
   const m = e.modules.find((x) => x.id === i.moduleId);
   if (!m) throw notFound("ماژول پیدا نشد");
   if (!m.addonPurchasable || m.price <= 0) throw badRequest("این ماژول خرید تکی ندارد");
   if (m.source === "plan") throw conflict("این ماژول از قبل در پلن شما هست", "ALREADY_IN_PLAN");
-  return { amount: m.price * i.months, description: `خرید ماژول ${m.name} — ${i.months} ماه`, moduleId: m.id };
+  const price = withVat(m.price * i.months);
+  return { amount: price.total, vat: price.vat, description: `خرید ماژول ${m.name} — ${i.months} ماه (با ${vatPercent()}٪ مالیات)`, moduleId: m.id };
 }
 
-type Begin = { walletUsed?: number; tenantId: string | null; listingId?: string; userId?: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; planCode?: string | null; moduleId?: string | null; packageId?: string | null; months: number; amount: number; description: string };
+type Begin = { walletUsed?: number; tenantId: string | null; listingId?: string; userId?: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; planCode?: string | null; moduleId?: string | null; packageId?: string | null; months: number; amount: number; vat?: number; description: string };
 
 /** Records the payment, asks the gateway for an authority, and returns the URL the customer pays at. */
 async function begin(d: Begin) {
   const payment = await prisma.payment.create({
-    data: { tenantId: d.tenantId, listingId: d.listingId ?? null, userId: d.userId ?? null, kind: d.kind, planCode: d.planCode ?? null, moduleId: d.moduleId ?? null, packageId: d.packageId ?? null, walletUsed: d.walletUsed ?? 0, months: d.months, amount: d.amount, description: d.description },
+    data: { tenantId: d.tenantId, listingId: d.listingId ?? null, userId: d.userId ?? null, kind: d.kind, planCode: d.planCode ?? null, moduleId: d.moduleId ?? null, packageId: d.packageId ?? null, walletUsed: d.walletUsed ?? 0, months: d.months, amount: d.amount, vat: d.vat ?? 0, description: d.description },
   });
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   try {
@@ -46,7 +49,7 @@ async function begin(d: Begin) {
 
 export async function startPayment(tenantId: string, userId: string | null, i: PayInput) {
   const q = await quote(tenantId, i);
-  return begin({ tenantId, userId, kind: i.kind === "plan" ? "PLAN" : "ADDON", planCode: "planCode" in q ? q.planCode : null, moduleId: "moduleId" in q ? q.moduleId : null, months: i.months, amount: q.amount, description: q.description });
+  return begin({ tenantId, userId, kind: i.kind === "plan" ? "PLAN" : "ADDON", planCode: "planCode" in q ? q.planCode : null, moduleId: "moduleId" in q ? q.moduleId : null, months: i.months, amount: q.amount, vat: q.vat, description: q.description });
 }
 
 /** Buying SMS credit: the price comes from the package row, never from the client. */
@@ -64,11 +67,11 @@ export async function startPlanWithWallet(tenantId: string, userId: string | nul
   const plan = await prisma.plan.findUnique({ where: { code: planCode } });
   if (!plan || !plan.active) throw notFound("پلن پیدا نشد");
   if (plan.priceMonthly <= 0) throw badRequest("این پلن رایگان است و پرداخت ندارد");
-  const total = plan.priceMonthly * months;
+  const { total, vat } = withVat(plan.priceMonthly * months);
   const used = await prisma.$transaction((tx) => debitUpTo(tx, tenantId, total, `اشتراک ${plan.title} — ${months} ماه (بخشی از مبلغ)`));
   if (used >= total) { await changePlan(tenantId, planCode, months); return { paid: true as const, walletUsed: used }; }
   try {
-    const pay = await begin({ tenantId, userId, kind: "PLAN", planCode, months, amount: total - used, description: `اشتراک پلن ${plan.title} — ${months} ماه`, walletUsed: used });
+    const pay = await begin({ tenantId, userId, kind: "PLAN", planCode, months, amount: total - used, vat, description: `اشتراک پلن ${plan.title} — ${months} ماه (با ${vatPercent()}٪ مالیات)`, walletUsed: used });
     return { paid: false as const, walletUsed: used, ...pay };
   } catch (e) { await creditBack(tenantId, used, "بازگشت مبلغ (درگاه در دسترس نبود)"); throw e; }
 }
@@ -87,7 +90,7 @@ export async function expireWalletPayments(now = new Date()) {
 /** A shopper pays for a store order (public; the amount is the order's own total). */
 export async function startStoreOrderPayment(order: { id: string; number: number; total: number }) {
   const o = await orderForPayment(order.id);
-  return begin({ tenantId: null, userId: null, kind: "STORE_ORDER", packageId: o.id, months: 1, amount: o.total, description: `سفارش فروشگاه اکسیر شماره ${o.number}` });
+  return begin({ tenantId: null, userId: null, kind: "STORE_ORDER", packageId: o.id, months: 1, amount: o.total, description: `سفارش فروشگاه اکس بیوتی شماره ${o.number}` });
 }
 
 /** Buying an academy course for one person (the price comes from the course row). */
@@ -99,7 +102,7 @@ export async function startCoursePayment(who: { userId: string; role: string; te
 
 /** A published finder listing pays for its plan; success provisions the salon (see modules/finder/provision.ts). */
 export const startListingPayment = (listing: { id: string }, plan: { code: string; title: string; priceMonthly: number }, months: number) =>
-  begin({ tenantId: null, listingId: listing.id, kind: "LISTING_PLAN", planCode: plan.code, months, amount: plan.priceMonthly * months, description: `فعال‌سازی پنل ${plan.title} — ${months} ماه` });
+  begin({ tenantId: null, listingId: listing.id, kind: "LISTING_PLAN", planCode: plan.code, months, amount: withVat(plan.priceMonthly * months).total, vat: withVat(plan.priceMonthly * months).vat, description: `فعال‌سازی پنل ${plan.title} — ${months} ماه (با ${vatPercent()}٪ مالیات)` });
 
 async function applyEntitlement(p: { id: string; tenantId: string | null; listingId: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; userId: string | null; planCode: string | null; moduleId: string | null; packageId: string | null; amount: number; months: number }) {
   if (p.kind === "PLAN" && p.planCode && p.tenantId) await changePlan(p.tenantId, p.planCode, p.months);

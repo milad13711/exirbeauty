@@ -1,4 +1,4 @@
-// Exir Beauty — single shared database; tenant-scoped rows carry tenantId.
+// EX Beauty — single shared database; tenant-scoped rows carry tenantId.
 // Platform-level data (plans, module catalog, finder directory) has no tenantId.
 
 generator client {
@@ -47,7 +47,7 @@ enum ListingStatus {
 
 model Plan {
   id           String   @id @default(cuid())
-  code         String   @unique // free | artist | salon
+  code         String   @unique // free | artist | team | salon
   title        String
   tagline      String   @default("")
   priceMonthly Int      @default(0) // toman
@@ -294,7 +294,8 @@ model Payment {
   packageId   String? // SmsPackage id for SMS_TOPUP
   walletUsed  Int           @default(0) // salon wallet money already debited toward this payment (refunded if it fails)
   months      Int           @default(1)
-  amount      Int // toman, computed server-side from the plan / module price
+  amount      Int // toman, computed server-side from the plan / module price (VAT included)
+  vat         Int           @default(0) // the VAT part of a subscription purchase, toman
   description String
   authority   String?       @unique
   status      PaymentStatus @default(PENDING)
@@ -572,6 +573,7 @@ model Sale {
   appt     Appointment?    @relation(fields: [apptId], references: [id], onDelete: SetNull)
   lines    SaleLine[]
   payments SalePayment[]
+  refunds  Refund[]
 
   @@unique([tenantId, number])
   @@index([tenantId, date])
@@ -593,12 +595,51 @@ model SaleLine {
   @@index([saleId])
 }
 
+enum AccountKind {
+  CASHBOX // a till
+  BANK // the salon's own account
+  PERSONAL // the owner's or a specialist's account that customers sometimes pay into
+}
+
+model FinAccount {
+  id        String      @id @default(cuid())
+  tenantId  String
+  kind      AccountKind
+  name      String
+  staffId   String? // PERSONAL accounts of a specialist: money received there is set against their commission
+  cardLast4 String      @default("")
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+
+  @@index([tenantId])
+}
+
+// Owed to the customer after an invoice is voided; paid once paidDate is set.
+model Refund {
+  id            String     @id @default(cuid())
+  tenantId      String
+  saleId        String
+  customerId    String?
+  customerName  String     @default("")
+  amount        Int
+  fromAccountId String? // where the money went in: its holder is the one who has to return it
+  createdAt     DateTime   @default(now())
+  paidDate      DateTime?  @db.Date
+  method        PayMethod?
+  paidAccountId String?
+  sale          Sale       @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, paidDate])
+  @@index([saleId])
+}
+
 model SalePayment {
   id     String    @id @default(cuid())
   saleId String
   method PayMethod
   amount Int
   ref    String    @default("")
+  accountId String? // FinAccount that received it
   sale   Sale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
   @@index([saleId])
@@ -611,6 +652,7 @@ model Expense {
   title     String
   amount    Int
   method    PayMethod // CASH or CARD only (enforced by the API)
+  accountId String?
   category  String    @default("")
   createdAt DateTime  @default(now())
 
@@ -624,6 +666,7 @@ model DebtPayment {
   date       DateTime  @db.Date
   amount     Int
   method     PayMethod
+  accountId  String?
   createdAt  DateTime  @default(now())
   customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
@@ -672,6 +715,7 @@ enum SmsKind {
   BIRTHDAY
   CAMPAIGN
   REVIEW
+  OCCASION
 }
 
 enum SmsStatus {
@@ -1287,4 +1331,72 @@ model CommissionBoost {
   active   Boolean  @default(true)
 
   @@index([active, startsOn, endsOn])
+}
+
+// ───────── Module: people (staff files, e-signed contracts, birthdays and occasions) ─────────
+
+model StaffProfile {
+  staffId        String    @id
+  tenantId       String
+  birthDate      DateTime? @db.Date
+  startDate      DateTime? @db.Date
+  instagram      String    @default("")
+  nationalId     String    @default("")
+  emergencyPhone String    @default("")
+
+  @@index([tenantId])
+}
+
+// Private files (national card, photo…): served only to the owner and the person themself, never by public URL.
+model StaffDocument {
+  id        String   @id @default(cuid())
+  tenantId  String
+  staffId   String
+  kind      String
+  title     String
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, staffId])
+}
+
+model StaffContract {
+  id         String    @id @default(cuid())
+  tenantId   String
+  staffId    String
+  title      String
+  body       String
+  hash       String // sha256 of title + body: what was signed
+  ownerName  String
+  signedName String?
+  signature  String? // drawn signature, PNG data URL
+  signedAt   DateTime?
+  signedIp   String?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId, staffId])
+}
+
+// A day worth marking. jy = null repeats every year; otherwise it happens once (lunar occasions move).
+model Occasion {
+  id           String  @id @default(cuid())
+  tenantId     String
+  title        String
+  jm           Int
+  jd           Int
+  jy           Int?
+  color        String  @default("") // the app takes this colour on the day
+  smsOwner     Boolean @default(false)
+  smsStaff     Boolean @default(false)
+  smsCustomers Boolean @default(false)
+  message      String  @default("")
+
+  @@index([tenantId])
+}
+
+model PeopleConfig {
+  tenantId      String  @id
+  birthdayStaff Boolean @default(false) // greet the person
+  birthdayOwner Boolean @default(false) // tell the manager
 }

@@ -46,7 +46,7 @@ export type SaleView = {
 };
 export type ExpenseView = { id: string; date: string; title: string; amount: number; method: RealMethod; category: string };
 export type DebtRow = { customerId: string; name: string; phone: string; debt: number; invoices: number; since: string | null };
-export type Summary = { from: string; to: string; count: number; revenue: number; services: number; products: number; discounts: number; cash: number; card: number; online: number; wallet: number; giftSpent: number; giftSold: number; newDebt: number; debtCollected: number; expenses: number; net: number; cashExpected: number; byStaff: { staffId: string; name: string; revenue: number; commission: number }[] };
+export type Summary = { from: string; to: string; count: number; revenue: number; services: number; products: number; discounts: number; cash: number; card: number; online: number; wallet: number; giftSpent: number; giftSold: number; refunded: number; newDebt: number; debtCollected: number; expenses: number; net: number; cashExpected: number; byStaff: { staffId: string; name: string; revenue: number; commission: number }[] };
 export type SmsKind = "MANUAL" | "CONFIRM" | "MOVED" | "CANCEL" | "REMINDER_24" | "REMINDER_2" | "THANKS" | "BIRTHDAY" | "CAMPAIGN" | "REVIEW";
 export type SmsAccount = { balance: number; lowThreshold: number; low: boolean; pricing: { sell: number } };
 export type SmsPackage = { id: string; name: string; price: number; bonusPct: number; active: boolean };
@@ -73,8 +73,12 @@ export type Dashboard = {
 };
 export type ModuleEnt = { id: string; name: string; category: string; scope: string; price: number; addonPurchasable: boolean; version: string; enabled: boolean; minPlan: string | null; available: boolean; source: "plan" | "addon" | null; installed: boolean; active: boolean; blockedBy: string[] };
 export type Entitlements = { tenantId: string; plan: { code: string; title: string } | null; subscriptionActive: boolean; modules: ModuleEnt[] };
+export type RefundDue = { id: string; code: string; customerName: string; amount: number; fromAccountId: string | null; holder: string; personal: boolean; cash: boolean };
+export type AccountKind = "CASHBOX" | "BANK" | "PERSONAL";
+export type FinAccount = { id: string; kind: AccountKind; name: string; staffId: string | null; cardLast4: string; active: boolean };
+export type AccountReport = { from: string; to: string; mainCash: number; unassigned: number; accounts: (FinAccount & { received: number; spent: number })[]; settlements: { staffId: string; name: string; commission: number; received: number; spent: number; payable: number }[] };
 export type TenantProfile = { id: string; name: string; slug: string; city: string; brandColor: string | null; logoUrl: string | null; logoMediaId: string | null; subscription: { planCode: string; planTitle: string; priceMonthly: number; status: "TRIAL" | "ACTIVE" | "EXPIRED" | "CANCELED"; startedAt: string; expiresAt: string | null } | null };
-export type PlanInfo = { code: string; title: string; tagline: string; priceMonthly: number; limits: Record<string, number | boolean>; moduleIds: string[] };
+export type PlanInfo = { code: string; title: string; tagline: string; priceMonthly: number; vatPercent: number; limits: Record<string, number | boolean>; moduleIds: string[] };
 export type PaymentRow = { id: string; kind: string; planCode: string | null; moduleId: string | null; months: number; amount: number; status: "PENDING" | "PAID" | "FAILED" | "CANCELED"; refId: string | null; description: string; createdAt: string; paidAt: string | null };
 export type SalonUser = { id: string; name: string; phone: string | null; role: Role; active: boolean; createdAt: string; staff: { id: string; name: string } | null };
 export type ProductKind = "RETAIL" | "CONSUMABLE";
@@ -133,11 +137,17 @@ export const crm = {
   signupRequest: (phone: string) => api<{ expiresIn: number }>("POST", "/auth/signup/request", { phone }),
   signup: (b: { phone: string; code: string; ownerName: string; salonName: string; city: string }) => api<{ id: string; name: string; role: Role; tenantId: string; slug: string }>("POST", "/auth/signup", b),
   otpVerify: (phone: string, code: string) => api<{ id: string; name: string; role: Role; tenantId: string | null }>("POST", "/auth/otp/verify", { phone, code }),
-  login: (email: string, password: string) => api<{ id: string; name: string; role: Role }>("POST", "/auth/login", { email, password }),
+  login: (email: string, password: string, code?: string) => api<{ id?: string; name?: string; role?: Role; step?: "code"; phoneHint?: string }>("POST", "/auth/login", { email, password, code }),
+  adminSetup: (email: string, code?: string, password?: string) => api<{ step?: "code"; ok?: true }>("POST", "/auth/admin/setup", { email, code, password }),
+  changePassword: (current: string, password: string) => api<{ ok: true }>("POST", "/admin/password", { current, password }),
+  adminTenants: () => api<AdminTenant[]>("GET", "/admin/tenants"),
+  setTenantPlan: (id: string, planCode: string) => api<{ ok: true }>("POST", `/admin/tenants/${id}/plan`, { planCode }),
   logout: () => api<{ ok: true }>("POST", "/auth/logout", {}),
 
   // customers
   customers: (q: { q?: string; tag?: string; cursor?: string; limit?: number } = {}) => api<{ items: CustomerRow[]; nextCursor: string | null; total?: number }>("GET", `/customers${qs(q)}`),
+  matchCustomer: (q: { name?: string; phone?: string }) => api<{ same: CustomerRow | null; similar: CustomerRow[] }>("GET", `/customers/match${qs(q)}`),
+  restoreCustomer: (id: string) => api<CustomerRow>("POST", `/customers/${id}/restore`, {}),
   customer: (id: string) => api<CustomerFull>("GET", `/customers/${id}`),
   createCustomer: (b: CustomerInput & { name: string; phone: string }) => api<CustomerRow>("POST", "/customers", b),
   updateCustomer: (id: string, b: CustomerInput) => api<CustomerRow>("PATCH", `/customers/${id}`, b),
@@ -179,14 +189,21 @@ export const crm = {
   bookFromWait: (id: string, s: { staffId: string; date: string; startMin: number }) => api<Appt>("POST", `/calendar/waitlist/${id}/book`, s),
 
   // cashier
-  sales: (q: { date?: string; from?: string; to?: string; customerId?: string; status?: SaleStatus }) => api<SaleView[]>("GET", `/cashier/sales${qs(q)}`),
-  createSale: (b: { customerId?: string | null; customerName?: string; apptId?: string | null; lines: SaleLineIn[]; discountPct: number; payments: { method: PayMethod; amount: number; ref?: string }[]; note?: string }) => api<SaleView>("POST", "/cashier/sales", b),
+  refunds: () => api<RefundDue[]>("GET", "/cashier/refunds"),
+  payRefund: (id: string, b: { method: "CASH" | "CARD"; accountId?: string | null }) => api<unknown>("POST", `/cashier/refunds/${id}/pay`, b),
+  accounts: () => api<FinAccount[]>("GET", "/cashier/accounts"),
+  createAccount: (b: { kind: AccountKind; name: string; staffId?: string | null; cardLast4?: string }) => api<FinAccount>("POST", "/cashier/accounts", b),
+  updateAccount: (id: string, b: { active?: boolean; name?: string }) => api<FinAccount>("PATCH", `/cashier/accounts/${id}`, b),
+  accountReport: (from: string, to: string) => api<AccountReport>("GET", `/cashier/accounts/report${qs({ from, to })}`),
+  sale: (id: string) => api<SaleView>("GET", `/cashier/sales/${id}`),
+  sales: (q: { date?: string; from?: string; to?: string; customerId?: string; status?: SaleStatus; apptIds?: string }) => api<SaleView[]>("GET", `/cashier/sales${qs(q)}`),
+  createSale: (b: { customerId?: string | null; customerName?: string; apptId?: string | null; lines: SaleLineIn[]; discountPct: number; payments: { method: PayMethod; amount: number; ref?: string; accountId?: string | null }[]; note?: string }) => api<SaleView>("POST", "/cashier/sales", b),
   voidSale: (id: string, reason: string) => api<SaleView>("POST", `/cashier/sales/${id}/void`, { reason }),
   expenses: (from: string, to?: string) => api<ExpenseView[]>("GET", `/cashier/expenses${qs({ from, to })}`),
-  addExpense: (e: { title: string; amount: number; method: "CASH" | "CARD"; category?: string; date?: string }) => api<ExpenseView>("POST", "/cashier/expenses", e),
+  addExpense: (e: { title: string; amount: number; method: "CASH" | "CARD"; category?: string; date?: string; accountId?: string | null }) => api<ExpenseView>("POST", "/cashier/expenses", e),
   deleteExpense: (id: string) => api<{ ok: true }>("DELETE", `/cashier/expenses/${id}`),
   debts: () => api<DebtRow[]>("GET", "/cashier/debts"),
-  payDebt: (b: { customerId: string; amount: number; method: RealMethod }) => api<{ remainingDebt: number; settledInvoices: number }>("POST", "/cashier/debts/pay", b),
+  payDebt: (b: { accountId?: string | null; customerId: string; amount: number; method: RealMethod }) => api<{ remainingDebt: number; settledInvoices: number }>("POST", "/cashier/debts/pay", b),
   summary: (from: string, to?: string) => api<Summary>("GET", `/cashier/summary${qs({ from, to })}`),
   day: (date: string) => api<DayStatus>("GET", `/cashier/days/${date}`),
   closeDay: (date: string, countedCash: number, note = "") => api<DayStatus>("POST", `/cashier/days/${date}/close`, { countedCash, note }),
@@ -355,3 +372,5 @@ export const crm = {
   publicBook: (slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note?: string; ref?: string }) => api<Receipt>("POST", `/public/salons/${encodeURIComponent(slug)}/appointments`, b),
   publicWait: (slug: string, w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note?: string }) => api<{ id: string }>("POST", `/public/salons/${encodeURIComponent(slug)}/waitlist`, w),
 };
+
+export type AdminTenant = { id: string; name: string; slug: string; city: string | null; createdAt: string; plan: { code: string; title: string } | null; status: string | null; owner: { name: string; phone: string | null } | null };

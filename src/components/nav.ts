@@ -1,7 +1,4 @@
-import {
-  LayoutDashboard, Users, CalendarDays, Scissors, UserCog, Wallet, Crown, Share2, ShoppingBag, Wand2,
-  Megaphone, Repeat, Star, Package, Gift, Store, GraduationCap, Truck, Bot, Smartphone, WalletCards,
-  PenSquare, Network, Coins, BarChart3, MessageSquareText, type LucideIcon, HandCoins } from "lucide-react";
+import { LayoutDashboard, Users, CalendarDays, Scissors, UserCog, Wallet, Crown, Share2, ShoppingBag, Wand2, Megaphone, Repeat, Star, Package, Gift, Store, GraduationCap, Truck, Bot, Smartphone, WalletCards, PenSquare, Network, Cake, Coins, BarChart3, MessageSquareText, type LucideIcon, HandCoins } from "lucide-react";
 
 /** ماژول هر مورد از روی مسیر آن (modules.ts) تعیین می‌شود؛ موارد «هسته» همیشه نمایش داده می‌شوند */
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -15,6 +12,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     { href: "/staff/settle", label: "تسویه پرسنل", icon: HandCoins },
   ]},
   { title: "عملیات سالن", items: [
+    { href: "/people", label: "پرسنل و مناسبت‌ها", icon: Cake },
     { href: "/cashier", label: "صندوق و درآمد", icon: Wallet },
     { href: "/procurement", label: "انبار و تأمین", icon: Truck },
     { href: "/reports", label: "گزارش‌ها", icon: BarChart3 },
@@ -31,7 +29,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     { href: "/memberships", label: "پکیج و عضویت", icon: Package },
     { href: "/gift-cards", label: "کارت هدیه", icon: Gift },
     { href: "/wallet", label: "کیف پول و کش‌بک", icon: WalletCards },
-    { href: "/referral-store", label: "فروشگاه اکسیر (پورسانت)", icon: Coins },
+    { href: "/referral-store", label: "فروشگاه اکس بیوتی (پورسانت)", icon: Coins },
     { href: "/shop", label: "فروشگاه آنلاین", icon: ShoppingBag },
     { href: "/recommend", label: "توصیه هوشمند محصول", icon: Wand2 },
   ]},

@@ -1,26 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import clsx from "clsx";
+import { Suspense, useEffect, useState } from "react";
 import { Button, Card, Field, fieldCls } from "@/components/ui";
 import { actions } from "@/lib/db";
 import { crm } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
-import { digits, isEmail, isPhone } from "@/lib/validate";
+import { digits, isPhone } from "@/lib/validate";
 
 function LoginForm() {
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const [who, setWho] = useState<"owner" | "admin">("owner");
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
-  const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const dest = (fallback: string) => (next && next.startsWith("/") && !next.startsWith("//") ? next : fallback);
+
+  useEffect(() => { if (next?.startsWith("/admin")) router.replace("/admin/login"); }, [next, router]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setErr("");
@@ -38,26 +36,10 @@ function LoginForm() {
       router.push(dest("/dashboard"));
     });
   };
-  const adminLogin = () => {
-    if (!isEmail(email) || pass.length < 6) return setErr("ایمیل معتبر و رمز حداقل ۶ کاراکتری وارد کنید.");
-    return run(async () => {
-      const u = await crm.login(email.trim(), pass);
-      actions.login("admin", u.name);
-      router.push("/admin");
-    });
-  };
-
   return (
     <>
-    <h1 className="mb-5 text-center text-xl font-extrabold text-white sm:text-2xl">ورود به اکسیر بیوتی</h1>
-    <Card className="mx-auto max-w-md p-5 shadow-[var(--shadow-pop)] sm:p-6">
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-surface2 p-1" role="tablist">
-        {([["owner", "ورود سالن‌دار"], ["admin", "ورود ادمین"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={who === k} onClick={() => { setWho(k); setErr(""); }} className={clsx("press min-h-10 cursor-pointer rounded-full text-[13px] font-bold", who === k ? "bg-surface text-rosedeep shadow-sm" : "text-ink2")}>{l}</button>
-        ))}
-      </div>
-
-      {who === "owner" ? (
+    <h1 className="mb-5 text-center text-xl font-extrabold text-ink sm:text-2xl">ورود به اکس بیوتی</h1>
+    <Card className="mx-auto max-w-md p-5 sm:p-6">
         <form onSubmit={(e) => { e.preventDefault(); if (sent) ownerLogin(); else sendCode(); }} className="space-y-4">
           <Field label="شماره موبایل (مدیر یا پرسنل سالن)"><input value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
           {sent && (
@@ -67,17 +49,9 @@ function LoginForm() {
             </>
           )}
           {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-          <Button type="submit" disabled={busy} className="w-full !min-h-12">{busy ? "لطفاً صبر کنید…" : sent ? "ورود" : "دریافت کد تأیید"}</Button>
+          <Button type="submit" disabled={busy} className="w-full !min-h-11">{busy ? "لطفاً صبر کنید…" : sent ? "ورود" : "دریافت کد تأیید"}</Button>
           <p className="text-center text-sm text-ink2">سالن جدید هستید؟ <Link href="/signup" className="font-bold text-rose">ثبت‌نام رایگان</Link></p>
         </form>
-      ) : (
-        <form onSubmit={(e) => { e.preventDefault(); adminLogin(); }} className="space-y-4">
-          <Field label="ایمیل"><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" dir="ltr" placeholder="admin@example.com" style={{ textAlign: "right" }} className={fieldCls} autoComplete="username" /></Field>
-          <Field label="رمز عبور"><input value={pass} onChange={(e) => setPass(e.target.value)} type="password" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoComplete="current-password" /></Field>
-          {err && <p role="alert" className="rounded-xl bg-dangersoft p-2.5 text-xs text-danger">{err}</p>}
-          <Button type="submit" disabled={busy} className="w-full !min-h-12">{busy ? "لطفاً صبر کنید…" : "ورود به پنل ادمین"}</Button>
-        </form>
-      )}
     </Card>
     </>
   );

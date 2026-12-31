@@ -40,6 +40,20 @@ describe("customers module", () => {
     expect(r.body.error.code).toBe("MODULE_NOT_ACTIVE");
   });
 
+  it("finds the existing record behind the same phone or a misspelled name, in this salon only", async () => {
+    const id = (await call(A, "POST", "/customers", mk("مریم کاظمی", "09125550001"))).body.data.id;
+    const match = async (who: Who, q: Record<string, string>) => (await call(who, "GET", `/customers/match?${new URLSearchParams(q)}`)).body.data;
+    expect((await match(A, { phone: "+98 912 555 0001", name: "x" })).same.id).toBe(id);
+    expect((await match(A, { name: "مريم كاضمي", phone: "09350000000" })).similar.map((c: { id: string }) => c.id)).toContain(id);
+    expect(await match(B, { name: "مریم کاظمی", phone: "09125550001" })).toEqual({ same: null, similar: [] });
+    expect((await call(B, "POST", `/customers/${id}/restore`, {})).status).toBe(404);
+    // an archived customer comes back with their own name, not the newly typed one
+    await call(A, "DELETE", `/customers/${id}`);
+    expect((await match(A, { phone: "09125550001" })).same.id).toBe(id);
+    expect((await call(A, "POST", `/customers/${id}/restore`, {})).body.data.name).toBe("مریم کاظمی");
+    await prisma.customer.delete({ where: { id } });
+  });
+
   it("creates with normalized phone and beauty profile, and reads the 360 profile back", async () => {
     const r = await call(A, "POST", "/customers", mk("سارا محمدی", "۰۹۱۲۱۱۱۱۱۱۱", { tags: ["VIP"], allergies: ["PPD"], birthDate: "2000-12-05", beauty: { hair: { current: "بلوند", formula: "۳۰ گرم ۷.۳" }, skin: { type: "ترکیبی" } } }));
     expect(r.status).toBe(200);

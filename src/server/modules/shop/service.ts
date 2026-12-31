@@ -4,6 +4,7 @@ import { badRequest, conflict, notFound } from "../../http/errors";
 import { assertModuleActive, changePlan } from "../../platform/modules/service";
 import { tehranNow } from "../calendar/availability";
 import { PENDING_TTL_MS, RETURN_DAYS, boostFor, canMove, effectivePct, shippingFor, commissionOf, earnsCommission, isReleasable, orderTotal, recommendCategories, type Status } from "./rules";
+import { withVat } from "../../platform/payments/vat";
 
 // The store is the platform's own: products and orders are global. A salon sees only the orders that came through its link.
 
@@ -231,7 +232,7 @@ export async function payPlanFromWallet(tenantId: string, planCode: string, mont
   const plan = await prisma.plan.findUnique({ where: { code: planCode } });
   if (!plan || !plan.active) throw notFound("پلن پیدا نشد");
   if (plan.priceMonthly <= 0) throw badRequest("این پلن رایگان است و پرداخت ندارد");
-  const amount = plan.priceMonthly * months;
+  const amount = withVat(plan.priceMonthly * months).total;
   await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ balance: number }[]>`UPDATE "TenantWallet" SET "balance" = "balance" - ${amount}, "updatedAt" = now() WHERE "tenantId" = ${tenantId} AND "balance" >= ${amount} RETURNING "balance"`;
     if (!rows.length) throw conflict("موجودی کیف پول برای پرداخت کامل کافی نیست؛ پرداخت آنلاین را انتخاب کنید", "WALLET_INSUFFICIENT", { amount });

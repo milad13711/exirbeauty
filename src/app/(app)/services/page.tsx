@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, EmptyState, DataTable } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "@/components/live/LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "@/components/live/ui";
 import { crm, type Service, type ServiceInput, type Staff } from "@/lib/crmApi";
@@ -22,7 +22,7 @@ function ServiceForm({ initial, staff, onSave, onClose }: { initial: Service | n
   const [materialCost, setMaterialCost] = useState(String(initial?.materialCost ?? 0));
   const [discountNote, setDiscountNote] = useState(initial?.discountNote ?? "");
   const [active, setActive] = useState(initial?.active ?? true);
-  const [ids, setIds] = useState<string[]>(initial?.staffIds ?? []);
+  const [ids, setIds] = useState<string[]>(initial?.staffIds ?? (staff.length === 1 ? [staff[0].id] : [])); // a one-person salon has nothing to choose
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const num = (s: string) => Math.max(0, Math.round(Number(s.replace(/[^\d.]/g, "")) || 0));
 
@@ -36,7 +36,7 @@ function ServiceForm({ initial, staff, onSave, onClose }: { initial: Service | n
   return (
     <Modal title={initial ? "ویرایش خدمت" : "خدمت جدید"} onClose={onClose} wide>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="form-grid">
           <Field label="دسته"><select value={category} onChange={(e) => setCategory(e.target.value)} className={fieldCls}>{[...new Set([category, ...CATS])].map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="نام خدمت"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} /></Field>
           <Field label="قیمت (تومان)"><input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="numeric" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} /></Field>
@@ -68,6 +68,9 @@ function Page() {
   const cats = [...new Set(list.map((s) => s.category))];
   const staffName = (id: string) => staff.data?.find((s) => s.id === id)?.name;
 
+  const who = (s: Service) => (s.staffIds.length ? s.staffIds.map(staffName).filter(Boolean).join("، ") : "بدون متخصص (قابل رزرو نیست)");
+  const tools = (s: Service) => canManage(me) && <span className="flex justify-end gap-1"><button aria-label="ویرایش" onClick={() => setEdit(s)} className="grid size-9 cursor-pointer place-items-center rounded-full text-ink3 hover:bg-surface2"><Pencil size={15} /></button><button aria-label="حذف" onClick={() => remove(s)} className="grid size-9 cursor-pointer place-items-center rounded-full text-ink3 hover:bg-dangersoft hover:text-danger"><Trash2 size={15} /></button></span>;
+
   async function remove(s: Service) {
     if (!(await ask(`خدمت «${s.name}» حذف شود؟ نوبت‌های قبلی دست‌نخورده می‌مانند.`))) return;
     try { await crm.archiveService(s.id); await services.reload(); } catch (e) { setErr(errorText(e)); }
@@ -80,23 +83,26 @@ function Page() {
       {services.loading && !services.data ? <Spinner /> : (
         <div className="space-y-5">
           {cats.map((cat) => (
-            <Card key={cat}>
+            <Card key={cat} className="overflow-hidden">
               <CardHead title={cat} />
-              <ul className="divide-y divide-line">
-                {list.filter((s) => s.category === cat).map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                    <span className="min-w-0 flex-1">
-                      <b className="block text-sm">{s.name} {!s.active && <Badge tone="neutral">غیرفعال</Badge>}</b>
-                      <span className="text-xs text-ink3">{faNum(s.durationMin)} دقیقه · {s.staffIds.length ? s.staffIds.map(staffName).filter(Boolean).join("، ") : "بدون متخصص (قابل رزرو نیست)"}</span>
-                    </span>
+              <DataTable rows={list.filter((s) => s.category === cat)} keyOf={(s) => s.id}
+                mobile={(s) => (
+                  <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                    <span className="min-w-0 flex-1"><b className="block text-sm">{s.name} {!s.active && <Badge tone="neutral">غیرفعال</Badge>}</b><span className="text-xs text-ink3">{faNum(s.durationMin)} دقیقه · {who(s)}</span></span>
                     <b className="text-sm">{toman(s.price)}</b>
-                    {canManage(me) && <span className="flex gap-1"><button aria-label="ویرایش" onClick={() => setEdit(s)} className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink3 hover:bg-surface2"><Pencil size={15} /></button><button aria-label="حذف" onClick={() => remove(s)} className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink3 hover:bg-dangersoft hover:text-danger"><Trash2 size={15} /></button></span>}
-                  </li>
-                ))}
-              </ul>
+                    {tools(s)}
+                  </div>
+                )}
+                columns={[
+                  { head: "خدمت", className: "w-[30%]", cell: (s) => <b>{s.name} {!s.active && <Badge tone="neutral">غیرفعال</Badge>}</b> },
+                  { head: "مدت", cell: (s) => <span className="text-ink2">{faNum(s.durationMin)} دقیقه</span> },
+                  { head: "متخصص", className: "w-[26%]", cell: (s) => <span className="text-ink2">{who(s)}</span> },
+                  { head: "قیمت", cell: (s) => <b>{toman(s.price)}</b> },
+                  { head: "", className: "w-24", cell: (s) => tools(s) },
+                ]} />
             </Card>
           ))}
-          {!list.length && !services.loading && <p className="py-10 text-center text-sm text-ink3">هنوز خدمتی تعریف نشده است.</p>}
+          {!list.length && !services.loading && <EmptyState>هنوز خدمتی تعریف نشده است.</EmptyState>}
         </div>
       )}
       {edit && staff.data && (

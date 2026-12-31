@@ -27,7 +27,7 @@ export function ConfirmHost() {
   function close(ok: boolean) { const cur = pending; set(null); cur?.resolve(ok); }
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={() => close(false)}>
-      <div role="alertdialog" aria-modal="true" aria-label="تأیید" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-[22px] bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-[22px]">
+      <div role="alertdialog" aria-modal="true" aria-label="تأیید" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-sheet bg-surface p-5 shadow-[var(--shadow-pop)] sm:rounded-sheet">
         <p className="text-[15px] leading-7 text-ink">{p.message}</p>
         <div className="mt-5 flex gap-2">
           <Button autoFocus className={`flex-1 ${p.danger ? "!bg-none !bg-danger" : ""}`} onClick={() => close(true)}>تأیید</Button>

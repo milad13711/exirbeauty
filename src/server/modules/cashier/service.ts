@@ -16,6 +16,7 @@ import type { SaleBody } from "./schemas";
 
 // Every query is scoped by tenantId. Amounts are whole toman; the database also enforces the invoice arithmetic.
 
+import { assertFits } from "./accounts";
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const today = () => tehranNow().date;
@@ -42,7 +43,7 @@ const view = (s: SaleFull) => ({
   id: s.id, number: s.number, code: `F-${s.number}`, date: ymd(s.date), customerId: s.customerId, customerName: s.customerName, apptId: s.apptId,
   subtotal: s.subtotal, discountPct: s.discountPct, discount: s.discount, total: s.total, paid: s.paid, debt: s.debt, status: s.status, note: s.note, voidReason: s.voidReason, createdAt: s.createdAt,
   lines: s.lines.map((l) => ({ id: l.id, kind: l.kind, refId: l.refId, name: l.name, qty: l.qty, price: l.price, staffId: l.staffId, commissionPct: l.commissionPct })),
-  payments: s.payments.map((p) => ({ method: p.method, amount: p.amount, ref: p.ref })),
+  payments: s.payments.map((p) => ({ method: p.method, amount: p.amount, ref: p.ref, accountId: p.accountId })),
 });
 
 export async function createSale(tenantId: string, actor: Session, b: SaleBody) {
@@ -73,6 +74,8 @@ export async function createSale(tenantId: string, actor: Session, b: SaleBody) 
   const services = svcIds.length ? await prisma.service.findMany({ where: { tenantId, id: { in: svcIds } }, select: { id: true, commissionPct: true } }) : [];
   if (services.length !== svcIds.length) throw badRequest("یکی از خدمت‌های فاکتور پیدا نشد");
   const commissionOf = (l: (typeof lines)[number]) => (l.kind !== "SERVICE" ? 0 : l.commissionPct ?? services.find((s) => s.id === l.refId)?.commissionPct ?? staff.find((s) => s.id === l.staffId)?.commissionPct ?? 0);
+
+  await assertFits(tenantId, b.payments);
 
   const { subtotal, discount, total } = totals(lines, b.discountPct);
   const paid = b.payments.reduce((a, p) => a + p.amount, 0);
@@ -117,7 +120,7 @@ export async function createSale(tenantId: string, actor: Session, b: SaleBody) 
           tenantId, number, date: day(date), customerId: customer?.id ?? null, customerName: customer?.name ?? b.customerName, apptId: appt?.id ?? null,
           subtotal, discountPct: b.discountPct, discount, total, paid, debt, status: debt > 0 ? "DEBT" : "PAID", note: b.note, createdById: actor.userId,
           lines: { create: lines.map((l) => ({ kind: l.kind, refId: l.refId ?? null, name: l.name, qty: l.qty, price: l.price, staffId: l.staffId ?? null, commissionPct: commissionOf(l) })) },
-          payments: { create: b.payments.map((p) => ({ method: p.method as "CASH" | "CARD" | "ONLINE" | "WALLET" | "GIFT", amount: p.amount, ref: p.method === "GIFT" ? giftRef(p.ref) : p.ref })) },
+          payments: { create: b.payments.map((p) => ({ method: p.method as "CASH" | "CARD" | "ONLINE" | "WALLET" | "GIFT", amount: p.amount, ref: p.method === "GIFT" ? giftRef(p.ref) : p.ref, accountId: p.accountId ?? null })) },
         },
         include: saleInclude,
       });
@@ -145,7 +148,12 @@ export async function createSale(tenantId: string, actor: Session, b: SaleBody) 
   return view(sale);
 }
 
-export async function listSales(tenantId: string, f: { date?: string; from?: string; to?: string; customerId?: string; status?: "PAID" | "DEBT" | "VOID" }) {
+export async function listSales(tenantId: string, f: { date?: string; from?: string; to?: string; customerId?: string; status?: "PAID" | "DEBT" | "VOID"; apptIds?: string }) {
+  // Invoices of given appointments (not voided), whenever they were written — the date range does not apply.
+  if (f.apptIds) {
+    const rows = await prisma.sale.findMany({ where: { tenantId, apptId: { in: f.apptIds.split(",").slice(0, 100) }, status: { not: "VOID" } }, include: saleInclude });
+    return rows.map(view);
+  }
   const from = f.date ?? f.from ?? today(), to = f.date ?? f.to ?? from;
   if (to < from) throw badRequest("بازه‌ی تاریخ نامعتبر است");
   if ((day(to).getTime() - day(from).getTime()) / 86_400_000 > 93) throw badRequest("بازه‌ی تاریخ حداکثر ۹۳ روز است");
@@ -167,9 +175,8 @@ export async function voidSale(tenantId: string, id: string, reason: string) {
   if (!s) throw notFound("فاکتور پیدا نشد");
   if (s.status === "VOID") throw conflict("این فاکتور قبلاً باطل شده است", "ALREADY_VOID");
   await assertOpen(tenantId, ymd(s.date));
-  // Debt payments already applied to this invoice would have to be refunded by hand — don't silently lose that money.
-  if (s.paid + s.debt < s.total) throw conflict("برای این فاکتور بدهی دریافت شده؛ ابتدا باید مبلغ برگردانده شود", "HAS_DEBT_PAYMENTS");
-  const pays = await prisma.salePayment.findMany({ where: { saleId: id, method: { in: ["WALLET", "GIFT"] } } });
+  const all = await prisma.salePayment.findMany({ where: { saleId: id } });
+  const pays = all.filter((p) => p.method === "WALLET" || p.method === "GIFT");
   const walletPaid = pays.filter((p) => p.method === "WALLET").reduce((a, p) => a + p.amount, 0);
   const giftBack = new Map<string, number>(); // card id → amount to give back
   for (const p of pays) if (p.method === "GIFT" && p.ref.startsWith("gift:")) { const cardId = p.ref.split(":")[1]; giftBack.set(cardId, (giftBack.get(cardId) ?? 0) + p.amount); }
@@ -179,6 +186,13 @@ export async function voidSale(tenantId: string, id: string, reason: string) {
     // Money paid from the wallet goes back to it in the same step, so a void can never lose it.
     if (walletPaid > 0 && s.customerId) await refundWallet(tx, tenantId, s.customerId, walletPaid, id, `F-${s.number}`);
     for (const [cardId, amount] of giftBack) await refundGift(tx, tenantId, cardId, amount, id);
+    // Real money (cash, card, online) is now owed back, by whoever's account it went into.
+    const fresh = await tx.sale.findUniqueOrThrow({ where: { id }, select: { total: true } });
+    const real = all.filter((p) => p.method === "CASH" || p.method === "CARD" || p.method === "ONLINE");
+    const owed = real.map((p) => ({ amount: p.amount, fromAccountId: p.accountId }));
+    const later = fresh.total - s.debt - all.reduce((a, p) => a + p.amount, 0); // debt collected after the invoice
+    if (later > 0) owed.push({ amount: later, fromAccountId: null });
+    if (owed.length) await tx.refund.createMany({ data: owed.map((o) => ({ ...o, tenantId, saleId: id, customerId: s.customerId, customerName: s.customerName })) });
     await voidIssuedBy(tx, tenantId, id); // an invoice that sold a gift card voids the card (only while untouched)
   });
   await emit("sale.voided", tenantId, { id });
@@ -187,11 +201,11 @@ export async function voidSale(tenantId: string, id: string, reason: string) {
 
 // ───────── expenses ─────────
 
-export async function addExpense(tenantId: string, e: { title: string; amount: number; method: "CASH" | "CARD"; category: string; date?: string }) {
+export async function addExpense(tenantId: string, e: { title: string; amount: number; method: "CASH" | "CARD"; category: string; date?: string; accountId?: string | null }) {
   const date = e.date ?? today();
   if (date > today()) throw badRequest("تاریخ هزینه نمی‌تواند در آینده باشد");
   await assertOpen(tenantId, date);
-  const r = await prisma.expense.create({ data: { tenantId, date: day(date), title: e.title, amount: e.amount, method: e.method, category: e.category } });
+  const r = await prisma.expense.create({ data: { tenantId, date: day(date), title: e.title, amount: e.amount, method: e.method, category: e.category, accountId: e.accountId ?? null } });
   return { id: r.id, date, title: r.title, amount: r.amount, method: r.method, category: r.category };
 }
 
@@ -217,7 +231,8 @@ export async function listDebts(tenantId: string) {
 }
 
 /** Collects a debt payment and settles the customer's oldest invoices first, atomically. */
-export async function payDebt(tenantId: string, actor: Session, i: { customerId: string; amount: number; method: "CASH" | "CARD" | "ONLINE" }) {
+export async function payDebt(tenantId: string, actor: Session, i: { customerId: string; amount: number; method: "CASH" | "CARD" | "ONLINE"; accountId?: string | null }) {
+  await assertFits(tenantId, [i]);
   const date = today();
   await assertOpen(tenantId, date);
   if (!(await prisma.customer.count({ where: { id: i.customerId, tenantId } }))) throw notFound("مشتری پیدا نشد");
@@ -229,7 +244,7 @@ export async function payDebt(tenantId: string, actor: Session, i: { customerId:
     if (i.amount > total) throw conflict("مبلغ از کل بدهی مشتری بیشتر است", "OVERPAID", { debt: total });
     const { allocations } = allocateDebt(owed.map((s) => ({ id: s.id, debt: s.debt, date: ymd(s.date), number: s.number })), i.amount);
     for (const a of allocations) await tx.sale.update({ where: { id: a.id }, data: { debt: a.remaining, status: a.remaining === 0 ? "PAID" : "DEBT" } });
-    const p = await tx.debtPayment.create({ data: { tenantId, customerId: i.customerId, date: day(date), amount: i.amount, method: i.method } });
+    const p = await tx.debtPayment.create({ data: { tenantId, customerId: i.customerId, date: day(date), amount: i.amount, method: i.method, accountId: i.accountId ?? null } });
     return { id: p.id, amount: p.amount, remainingDebt: total - i.amount, settledInvoices: allocations.filter((a) => a.remaining === 0).length, by: actor.userId };
   });
 }
@@ -238,21 +253,27 @@ export async function payDebt(tenantId: string, actor: Session, i: { customerId:
 
 async function periodData(tenantId: string, from: string, to: string) {
   const range = { gte: day(from), lte: day(to) };
-  const [sales, expenses, debtPays] = await Promise.all([
+  const [sales, expenses, debtPays, voidedCash, refunds] = await Promise.all([
     prisma.sale.findMany({ where: { tenantId, date: range, status: { not: "VOID" } }, include: saleInclude }),
     prisma.expense.findMany({ where: { tenantId, date: range } }),
     prisma.debtPayment.findMany({ where: { tenantId, date: range } }),
+    // cash of a voided invoice stays in the box until it is handed back
+    prisma.salePayment.aggregate({ _sum: { amount: true }, where: { method: "CASH", sale: { tenantId, date: range, status: "VOID", refunds: { some: {} } } } }),
+    prisma.refund.findMany({ where: { tenantId, paidDate: range } }),
   ]);
-  return { sales, expenses, debtPays };
+  return { sales, expenses, debtPays, voidedCash: voidedCash._sum.amount ?? 0, refunds };
 }
 
 export async function summary(tenantId: string, from: string, to: string) {
   if (to < from) throw badRequest("بازه‌ی تاریخ نامعتبر است");
   if ((day(to).getTime() - day(from).getTime()) / 86_400_000 > 366) throw badRequest("بازه‌ی گزارش حداکثر یک سال است");
-  const { sales, expenses, debtPays } = await periodData(tenantId, from, to);
+  const { sales, expenses, debtPays, voidedCash, refunds } = await periodData(tenantId, from, to);
   const rows = sales.map((s) => ({ total: s.total, paid: s.paid, discountPct: s.discountPct, discount: s.discount, lines: s.lines.map((l) => ({ kind: l.kind, qty: l.qty, price: l.price, staffId: l.staffId, commissionPct: l.commissionPct })), payments: s.payments.map((p) => ({ method: p.method, amount: p.amount })) }));
   const names = new Map((await prisma.staff.findMany({ where: { tenantId }, select: { id: true, name: true } })).map((s) => [s.id, s.name]));
-  return { from, to, ...summarize(rows, expenses, debtPays), byStaff: commissions(rows).map((c) => ({ ...c, name: names.get(c.staffId) ?? "—" })).sort((a, b) => b.revenue - a.revenue) };
+  const sums = summarize(rows, expenses, debtPays);
+  const refunded = refunds.reduce((a, r) => a + r.amount, 0);
+  const cashBack = refunds.filter((r) => r.method === "CASH").reduce((a, r) => a + r.amount, 0);
+  return { from, to, ...sums, refunded, cashExpected: sums.cashExpected + voidedCash - cashBack, byStaff: commissions(rows).map((c) => ({ ...c, name: names.get(c.staffId) ?? "—" })).sort((a, b) => b.revenue - a.revenue) };
 }
 
 export async function dayStatus(tenantId: string, date: string) {

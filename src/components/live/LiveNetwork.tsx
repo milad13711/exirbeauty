@@ -24,7 +24,7 @@ function Board() {
   async function send(category: string) { setErr(""); setBusy(true); try { await crm.requestNetwork(category, note.trim()); setOpen(null); setNote(""); await reqs.reload(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); } }
   return (
     <div className="space-y-5">
-      <PageTitle title="شبکه خدمات جانبی" sub="سالن فقط نرم‌افزار نمی‌خرد؛ وارد یک شبکه‌ی تخصصی کسب‌وکار می‌شود. درخواست بدهید تا تیم اکسیر با شما تماس بگیرد" />
+      <PageTitle title="شبکه خدمات جانبی" sub="سالن فقط نرم‌افزار نمی‌خرد؛ وارد یک شبکه‌ی تخصصی کسب‌وکار می‌شود. درخواست بدهید تا تیم اکس بیوتی با شما تماس بگیرد" />
       {err && <ErrorNote message={err} />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cats.data.map((c) => {
@@ -53,7 +53,7 @@ function Board() {
             {requests.slice(0, 10).map((r) => (
               <li key={r.id} className="space-y-1 py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><b className="flex-1 basis-32">{r.category}</b><span className="min-w-0 flex-[2] basis-40 truncate text-xs text-ink3">{r.note || "—"}</span><span className="text-xs text-ink3">{faDate.short(r.createdAt.slice(0, 10))}</span><Badge tone={ST[r.status].t}>{ST[r.status].l}</Badge></div>
-                {r.response && <p className="rounded-xl bg-sagesoft p-3 text-sage">پاسخ اکسیر: {r.response}</p>}
+                {r.response && <p className="rounded-xl bg-sagesoft p-3 text-sage">پاسخ اکس بیوتی: {r.response}</p>}
               </li>
             ))}
           </ul>

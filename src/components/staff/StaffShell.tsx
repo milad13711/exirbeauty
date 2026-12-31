@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import clsx from "clsx";
-import { CalendarClock, Home, LogOut, Wallet } from "lucide-react";
+import { CalendarClock, LogOut, Wallet } from "lucide-react";
+import { HomeIcon } from "@/design/icons";
 import { Avatar } from "@/components/Avatar";
 import { crm } from "@/lib/crmApi";
 import { actions, useDB, type StaffMember } from "@/lib/db";
 
-const nav = [{ href: "/my", label: "خانه", icon: Home }, { href: "/my/appointments", label: "نوبت‌ها", icon: CalendarClock }, { href: "/my/wallet", label: "کیف پول", icon: Wallet }];
+const nav = [{ href: "/my", label: "خانه", icon: HomeIcon }, { href: "/my/appointments", label: "نوبت‌ها", icon: CalendarClock }, { href: "/my/wallet", label: "کیف پول", icon: Wallet }];
 
 export function useMeStaff(): StaffMember | undefined {
   const db = useDB();
@@ -34,11 +35,13 @@ export function StaffShell({ children }: { children: ReactNode }) {
         <button aria-label="خروج" onClick={async () => { await crm.logout().catch(() => {}); actions.logout(); router.push("/login"); }} className="grid size-10 cursor-pointer place-items-center rounded-full text-ink3 hover:bg-surface2"><LogOut size={17} /></button>
       </header>
       <main className="page-in space-y-4 px-4 py-5" key={path}>{children}</main>
-      <nav aria-label="منوی متخصص" className="glass fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-md grid-cols-3 border-t border-line/70 pb-[var(--safe-b)]">
-        {nav.map(({ href, label, icon: I }) => {
-          const on = href === "/my" ? path === "/my" : path.startsWith(href);
-          return <Link key={href} href={href} className={clsx("press flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold", on ? "text-rosedeep" : "text-ink3")}><span className={clsx("grid h-7 w-12 place-items-center rounded-full", on && "bg-rosesoft")}><I size={20} /></span>{label}</Link>;
-        })}
+      <nav aria-label="منوی متخصص" className="tabbar fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md pb-[var(--safe-b)]">
+        <ul className="grid grid-cols-3 px-1.5">
+          {nav.map(({ href, label, icon: I }) => {
+            const on = href === "/my" ? path === "/my" : path.startsWith(href);
+            return <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className={clsx("press flex min-h-[60px] flex-col items-center justify-center text-[11px] font-medium", on ? "text-ink" : "text-ink3")}><I size={22} />{label}</Link></li>;
+          })}
+        </ul>
       </nav>
     </div>
   );
