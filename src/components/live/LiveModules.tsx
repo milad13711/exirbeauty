@@ -30,6 +30,7 @@ function Row({ m, byId, manage }: { m: ModuleEnt; byId: (id: string) => ModuleEn
         {m.active ? <Badge tone="sage">فعال</Badge> : m.available ? <Badge tone="sky">{m.installed ? "نیازمند پیش‌نیاز" : "در پلن شما"}</Badge> : <Badge tone="neutral"><Lock size={11} />{m.minPlan ? `از پلن ${m.minPlan}` : "جداگانه"}</Badge>}
       </div>
       <p className="mt-1 text-[11px] text-ink3">نسخه {m.version}{m.source === "addon" ? " · خرید تکی" : ""}</p>
+      {!m.addonPurchasable && m.price > 0 && <p className="mt-2 text-[13px] font-bold">{toman(m.price)}<span className="text-[11px] font-normal text-ink3"> در ماه{m.available && " · بدون هزینه در پلن شما"}</span></p>}
       {need.length > 0 && <p className="mt-2 text-[11px] text-amber">نیازمند: {need.join("، ")}</p>}
       {err && <div className="mt-2"><ErrorNote message={err} /></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
