@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardHead, Field, Toggle, fieldCls } from "@/compon
 import { ErrorNote, Spinner } from "./ui";
 import { crm, type AutoLine, type ManualLine, type SmsAccount, type SmsCustom, type SmsTrigger } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
-import { faDate, faNum, toman } from "@/lib/fmt";
+import { faDate, faNum, ltr, toman } from "@/lib/fmt";
 import { saveFile, toUpload } from "@/lib/files";
 import { useQuery } from "@/lib/useQuery";
 
@@ -23,23 +23,23 @@ export function LinePrefs({ a, onSaved }: { a: SmsAccount; onSaved: () => void }
   }
   return (
     <Card className="space-y-3 p-5">
-      <CardHead title="خط ارسال" hint="EVENT سریع‌تر تأیید و ارسال می‌شود و به شماره‌های لیست سیاه هم می‌رسد" />
+      <CardHead title="خط ارسال" hint="خط EVENT سریع‌تر تأیید و ارسال می‌شود و به شماره‌های لیست سیاه هم می‌رسد" />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="پیام‌های خودکار">
           <select className={fieldCls} value={a.autoLine} onChange={(e) => save({ autoLine: e.target.value as AutoLine })}>
-            <option value="VIP">خط شرکت VIP — {toman(a.lines.vipPrice)}</option>
-            {event && <option value="EVENT">خط شرکت EVENT — {toman(a.lines.eventPrice)}</option>}
-            {panel && <option value="PANEL_VIP">پنل خودم · VIP</option>}
-            {panel && event && <option value="PANEL_EVENT">پنل خودم · EVENT</option>}
-            {panel && own && <option value="PANEL_DEDICATED">پنل خودم · {own}</option>}
+            <option value="VIP">خط شرکت {ltr("VIP")} — {toman(a.lines.vipPrice)}</option>
+            {event && <option value="EVENT">خط شرکت {ltr("EVENT")} — {toman(a.lines.eventPrice)}</option>}
+            {panel && <option value="PANEL_VIP">پنل خودم · {ltr("VIP")}</option>}
+            {panel && event && <option value="PANEL_EVENT">پنل خودم · {ltr("EVENT")}</option>}
+            {panel && own && <option value="PANEL_DEDICATED">پنل خودم · {ltr(own)}</option>}
           </select>
         </Field>
         {panel && (
           <Field label="پیام‌های دستی و کمپین (فقط پنل خودم)">
             <select className={fieldCls} value={a.manualLine} onChange={(e) => save({ manualLine: e.target.value as ManualLine })}>
-              <option value="VIP">خط اشتراکی VIP</option>
-              {event && <option value="EVENT">خط اشتراکی EVENT</option>}
-              {own && <option value="DEDICATED">{own}</option>}
+              <option value="VIP">خط اشتراکی {ltr("VIP")}</option>
+              {event && <option value="EVENT">خط اشتراکی {ltr("EVENT")}</option>}
+              {own && <option value="DEDICATED">{ltr(own)}</option>}
             </select>
           </Field>
         )}
@@ -59,7 +59,7 @@ export function PanelTopup() {
   }
   return (
     <Card className="space-y-3 p-5">
-      <CardHead title="شارژ پنل اختصاصی" hint="مالیات هنگام پرداخت اضافه می‌شود و پشتیبانی اعتبار را به حساب شما منتقل می‌کند. از خود exirsms.ir هم می‌توانید شارژ کنید." />
+      <CardHead title="شارژ پنل اختصاصی" hint="مالیات هنگام پرداخت اضافه می‌شود و پشتیبانی اعتبار را به حساب شما منتقل می‌کند. از خود پنل exirsms هم می‌توانید شارژ کنید." />
       <div className="flex flex-wrap gap-2">{pk.data?.map((p) => <Button key={p.id} variant="ghost" onClick={() => buy(p.id)}>{p.name} · {toman(p.price)}</Button>)}</div>
       {err && <ErrorNote message={err} />}
       {!!orders.data?.length && (

@@ -125,7 +125,7 @@ function Detail({ id }: { id: string }) {
           </Card>
 
           <Card>
-            <CardHead title="سابقه‌ی خدمات" hint={`${faNum(c.stats.visitCount)} مراجعه · ${toman(c.stats.totalSpent)}`} action={<Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit("visit")}><Plus size={14} />ثبت سابقه</Button>} />
+            <CardHead title="سابقه‌ی خدمات" hint={`${faNum(c.stats.visitCount)} مراجعه`} action={<Button variant="ghost" className="!min-h-control-sm" onClick={() => setEdit("visit")}><Plus size={14} />ثبت سابقه</Button>} />
             {c.visits.length === 0 ? <p className="px-5 pb-5 text-sm text-ink3">هنوز سابقه‌ای ثبت نشده؛ با «انجام شد» زدن نوبت‌ها خودکار ثبت می‌شود.</p> : (
               <ul className="divide-y divide-line">
                 {c.visits.map((v) => (
@@ -144,7 +144,9 @@ function Detail({ id }: { id: string }) {
           <h3 className="mb-3 text-sm font-bold">خلاصه</h3>
           <dl className="space-y-2.5 text-sm">
             <div className="flex justify-between"><dt className="text-ink3">تعداد مراجعه</dt><dd className="font-semibold">{faNum(c.stats.visitCount)}</dd></div>
-            <div className="flex justify-between"><dt className="text-ink3">مجموع پرداخت</dt><dd className="font-semibold">{toman(c.stats.totalSpent)}</dd></div>
+            <div className="flex justify-between"><dt className="text-ink3">{c.stats.billing ? "مجموع پرداختی" : "ارزش خدمات"}</dt><dd className="font-semibold">{toman(c.stats.totalSpent)}</dd></div>
+            {c.stats.debt > 0 && <div className="flex justify-between text-danger"><dt>بدهی</dt><dd className="font-semibold">{toman(c.stats.debt)}</dd></div>}
+            {c.stats.unbilled > 0 && <div className="flex justify-between text-amber"><dt>انجام‌شده بدون فاکتور</dt><dd className="font-semibold">{toman(c.stats.unbilled)}</dd></div>}
             <div className="flex justify-between"><dt className="text-ink3">آخرین مراجعه</dt><dd>{c.stats.lastVisitAt ? faDate.short(c.stats.lastVisitAt.slice(0, 10)) : "—"}</dd></div>
           </dl>
           <Link href={`/calendar?customer=${c.id}`} className="press mt-4 block rounded-control bg-[image:var(--grad-rose)] py-2.5 text-center text-[13.5px] font-bold text-white">نوبت جدید برای {c.name.split(" ")[0]}</Link>

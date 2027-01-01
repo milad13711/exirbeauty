@@ -1,7 +1,7 @@
 "use client";
 import { Picker } from "@/components/Picker";
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useDeepLink } from "@/lib/useDeepLink";
 import { useEntitlements } from "@/lib/entitlements";
 import { Globe, Plus, Settings2, Scissors } from "lucide-react";
 import clsx from "clsx";
@@ -159,13 +159,12 @@ function WaitModal({ services, onClose, onDone }: { services: Service[]; onClose
 function CalendarPage() {
   const me = useMe();
   const { simple } = useEntitlements();
-  const sp = useSearchParams();
   const [date, setDate] = useState(todayLocal());
   const [tab, setTab] = useState<"day" | "month" | "wait">("day");
   const [month, setMonth] = useState(() => monthOf(todayLocal()));
   const [staffId, setStaffId] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const [modal, setModal] = useState<{ kind: "new" | "move" | "wait" | "waitBook" | "settings"; appt?: Appt; entry?: WaitEntry } | null>(() => (sp.get("new") ? { kind: "new" } : null));
+  const [modal, setModal] = useState<{ kind: "new" | "move" | "wait" | "waitBook" | "settings"; appt?: Appt; entry?: WaitEntry } | null>(null);
   const [err, setErr] = useState("");
   const [preCustomer, setPreCustomer] = useState<CustomerRow | null>(null);
 
@@ -183,10 +182,30 @@ function CalendarPage() {
   const counts: Record<string, number> = {};
   for (const a of inMonth.data ?? []) if (a.status !== "CANCELED") counts[a.date.slice(0, 10)] = (counts[a.date.slice(0, 10)] ?? 0) + 1;
 
-  const preId = sp.get("customer");
+  const [preId, setPreId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>(null); // the appointment a notification pointed at
+  const [findPending, setFindPending] = useState(0);
+  useDeepLink((p) => {
+    const appt = p.get("appt"), on = p.get("date");
+    if (p.get("tab") === "wait") { setTab("wait"); setModal(null); }
+    if (p.get("new")) { setPreCustomer(null); setModal({ kind: "new" }); }
+    if (p.get("customer")) setPreId(p.get("customer"));
+    if (appt && on) { goTo(on); setTab("day"); setStaffId(""); setModal(null); setOpen(appt); setFocus(appt); }
+    if (p.get("pending")) setFindPending((n) => n + 1);
+  });
+  useEffect(() => {
+    if (!findPending) return;
+    crm.appointments({ from: todayLocal(), to: addDays(todayLocal(), 90), status: "PENDING" }).then(([first]) => {
+      if (!first) return;
+      const on = first.date.slice(0, 10);
+      setDate(on); setMonth(monthOf(on)); setTab("day"); setStaffId(""); setModal(null); setOpen(first.id); setFocus(first.id);
+    }).catch(() => {});
+  }, [findPending]);
+  const shown = !!focus && (appts.data ?? []).some((a) => a.id === focus);
+  useEffect(() => { if (shown) document.getElementById(`appt-${focus}`)?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [shown, focus]);
   useEffect(() => {
     if (!preId) return;
-    crm.customer(preId).then((c) => { setPreCustomer({ id: c.id, name: c.name, phone: c.phone, gender: c.gender, tags: c.tags, source: c.source, createdAt: c.createdAt, birthDate: c.birthDate }); setModal({ kind: "new" }); }).catch(() => {});
+    crm.customer(preId).then((c) => { setPreCustomer({ id: c.id, name: c.name, phone: c.phone, gender: c.gender, tags: c.tags, source: c.source, createdAt: c.createdAt, birthDate: c.birthDate }); setModal({ kind: "new" }); setPreId(null); }).catch(() => {});
   }, [preId]);
 
   // Which of these appointments already have an invoice; a salon without the cashier simply gets none.
@@ -254,7 +273,7 @@ function CalendarPage() {
                   {items.length === 0 ? <p className="px-5 pb-4 text-xs text-ink3">نوبتی ثبت نشده.</p> : (
                     <ul className="divide-y divide-line">
                       {items.map((a) => (
-                        <li key={a.id}>
+                        <li key={a.id} id={`appt-${a.id}`} className="scroll-mt-24">
                           <button onClick={() => setOpen(open === a.id ? null : a.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-right hover:bg-surface2/50">
                             <span className="w-24 shrink-0 text-sm font-bold tabular-nums">{fmtMin(a.startMin)}–{fmtMin(a.startMin + a.durationMin)}</span>
                             <span className="min-w-0 flex-1"><b className={clsx("block truncate text-sm", (a.status === "CANCELED" || a.status === "NO_SHOW") && "line-through opacity-60")}>{a.customerName}</b><span className="text-xs text-ink3">{a.serviceName}{lookOf.has(a.id) && ` · ${lookOf.get(a.id)!.title}`}</span></span>

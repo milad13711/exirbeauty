@@ -114,6 +114,8 @@ describe("debt", () => {
     d2 = (await sale(A, { customerId: cust, lines: [svcLine({ price: 300_000 })], payments: [] })).body.data.id;
     const list = (await call(A, "GET", "/cashier/debts")).body.data.filter((x: { customerId: string }) => x.customerId === cust);
     expect(list).toEqual([expect.objectContaining({ debt: 900_000, invoices: 2 })]);
+    // The profile counts money actually collected; what is still owed is shown apart.
+    expect((await call(A, "GET", `/customers/${cust}`)).body.data.stats).toMatchObject({ billing: true, totalSpent: 400_000, debt: 900_000 });
   });
 
   it("collecting settles the oldest invoice first and tracks partial payments", async () => {

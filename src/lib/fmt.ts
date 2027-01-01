@@ -32,3 +32,6 @@ export function greeting(at: Date = new Date()) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", hourCycle: "h23" }).format(at));
   return h < 12 ? "صبح‌تان بخیر" : h < 17 ? "روزتان بخیر" : "عصرتان بخیر";
 }
+
+/** Keeps a Latin word or a number from dragging the Persian text around it into left-to-right order (works in <option> too). */
+export const ltr = (s: string) => `\u2068${s}\u2069`;

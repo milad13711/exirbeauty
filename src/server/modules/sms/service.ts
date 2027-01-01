@@ -313,6 +313,14 @@ export async function onAppointmentRequested(tenantId: string, p: Record<string,
   const owner = await prisma.user.findFirst({ where: { tenantId, role: "OWNER", active: true }, select: { phone: true } });
   if (a && owner?.phone) await sendSms(tenantId, { phone: owner.phone, text: `درخواست نوبت تازه: ${a.customerName} — ${a.serviceName}، ${dateFa(a.date)} ساعت ${timeFa(a.startMin)} (${a.staffName})`, kind: "BOOKING_ALERT", relatedId: String(p.id) });
 }
+/** Someone joined the waitlist from the booking page: tell the owner, as long as there is credit. */
+export async function onWaitlistJoined(tenantId: string, p: Record<string, unknown>) {
+  const w = await prisma.waitlistEntry.findFirst({ where: { id: String(p.id), tenantId } });
+  const owner = await prisma.user.findFirst({ where: { tenantId, role: "OWNER", active: true }, select: { phone: true } });
+  if (!w || !owner?.phone) return;
+  const svc = await prisma.service.findFirst({ where: { id: w.serviceId, tenantId }, select: { name: true } });
+  await sendSms(tenantId, { phone: owner.phone, text: `لیست انتظار: ${w.name} — ${svc?.name ?? ""}، از ${dateFa(w.fromDate.toISOString().slice(0, 10))}. وقتی خالی شد هماهنگ کنید.`, kind: "BOOKING_ALERT", relatedId: w.id });
+}
 export async function onAppointmentStatus(tenantId: string, p: Record<string, unknown>) {
   const a = await apptCtx(tenantId, String(p.id));
   if (!a) return;

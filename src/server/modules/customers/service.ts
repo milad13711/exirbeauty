@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { assertModuleActive } from "../../platform/modules/service";
 import { prisma } from "../../db";
 import { badRequest, conflict, notFound } from "../../http/errors";
 import { nameClose, normalizePhone, phoneClose } from "@/lib/similar";
@@ -58,7 +59,22 @@ export async function get(tenantId: string, id: string) {
   const c = await own(tenantId, id);
   const visits = await prisma.customerVisit.findMany({ where: { tenantId, customerId: id }, orderBy: { at: "desc" }, take: 50 });
   const stats = await prisma.customerVisit.aggregate({ where: { tenantId, customerId: id }, _count: true, _sum: { price: true }, _max: { at: true } });
-  return { ...c, visits, stats: { visitCount: stats._count, totalSpent: stats._sum.price ?? 0, lastVisitAt: stats._max.at } };
+  return { ...c, visits, stats: { visitCount: stats._count, lastVisitAt: stats._max.at, ...(await money(tenantId, id, stats._sum.price ?? 0)) } };
+}
+
+/**
+ * A finished service is not a paid one. With a till, "paid" is what invoices actually collected; what is still owed
+ * and what was done without any invoice are shown apart. Without a till there is only the value of the services.
+ */
+async function money(tenantId: string, customerId: string, serviceValue: number) {
+  const billing = await assertModuleActive(tenantId, "cashier").then(() => true, () => false);
+  if (!billing) return { billing, totalSpent: serviceValue, debt: 0, unbilled: 0 };
+  const where = { tenantId, status: { not: "VOID" as const } };
+  const sales = await prisma.sale.aggregate({ where: { ...where, customerId }, _sum: { total: true, debt: true } });
+  const done = await prisma.appointment.findMany({ where: { tenantId, customerId, status: "DONE" }, select: { id: true, price: true } });
+  const billed = new Set((await prisma.sale.findMany({ where: { ...where, apptId: { in: done.map((a) => a.id) } }, select: { apptId: true } })).map((s) => s.apptId));
+  const debt = sales._sum.debt ?? 0;
+  return { billing, totalSpent: (sales._sum.total ?? 0) - debt, debt, unbilled: done.reduce((n, a) => n + (billed.has(a.id) ? 0 : a.price), 0) };
 }
 
 async function assertReferrer(tenantId: string, referredById: string | null | undefined, selfId?: string) {

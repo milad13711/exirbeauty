@@ -34,7 +34,7 @@ function Wizard({ slug }: { slug: string }) {
   const name = self && !forOther ? self.name : typedName, phone = self && !forOther ? self.phone : typedPhone;
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Receipt | null>(null);
-  const [wait, setWait] = useState<"idle" | "sent">("idle");
+  const [waitFor, setWaitFor] = useState(""); // the "service + day" already asked for
   const [styleId, setStyleId] = useState("");
   const [photo, setPhoto] = useState(""); const [link, setLink] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
@@ -84,7 +84,7 @@ function Wizard({ slug }: { slug: string }) {
   async function joinWait() {
     if (name.trim().length < 2 || !isPhone(phone)) return setErr("برای لیست انتظار، نام و موبایل معتبر لازم است.");
     setBusy(true); setErr("");
-    try { await crm.publicWait(slug, { name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), serviceId, staffId: who === ANY ? null : who, fromDate: date, toDate: addDays(date, 3) }); setWait("sent"); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+    try { await crm.publicWait(slug, { name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), serviceId, staffId: who === ANY ? null : who, fromDate: date, toDate: addDays(date, 3) }); setWaitFor(`${serviceId} ${date}`); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
 
   if (done) {
@@ -162,7 +162,7 @@ function Wizard({ slug }: { slug: string }) {
             ) : (
               <div className="space-y-3 rounded-xl bg-surface2 p-4 text-sm text-ink2">
                 <p>در این روز وقت خالی وجود ندارد؛ روز دیگری را انتخاب کنید یا به لیست انتظار بپیوندید.</p>
-                {wait === "sent" ? <p className="rounded-lg bg-sagesoft p-2.5 text-center text-xs text-sage">به لیست انتظار اضافه شدید؛ سالن با شما تماس می‌گیرد.</p> : (
+                {waitFor === `${serviceId} ${date}` ? <p role="status" className="rounded-lg bg-sagesoft p-3 text-center text-sm leading-7 text-sage"><b className="block">در لیست انتظار ثبت شدید و به سالن خبر دادیم.</b>هنوز نوبتی رزرو نشده است؛ اگر وقتی خالی شود، سالن با شما تماس می‌گیرد.</p> : (
                   <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                     {!(self && !forOther) && <><input aria-label="نام" placeholder="نام و نام خانوادگی" value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} />
                     <input aria-label="موبایل" placeholder="09123456789" dir="ltr" style={{ textAlign: "right" }} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldCls} /></>}
