@@ -34,7 +34,7 @@ export function SlotPicker({ load, deps, value, onChange, manual }: { load: () =
                 return <button key={s} type="button" aria-pressed={on} onClick={() => { setCustom(false); onChange({ staffId: g.staffId, startMin: s }); }} className={clsx("min-h-10 cursor-pointer rounded-xl border text-[13.5px] font-bold tabular-nums", on ? "border-rose bg-rose text-white" : "border-line text-ink2 hover:bg-surface2")}>{fmtMin(s)}</button>;
               })}
             </div>
-          ) : <p className="text-xs text-ink3">در این روز وقت خالی ندارد.</p>}
+          ) : <p className="text-xs text-ink3">در این روز وقت خالی ندارد{manual ? "؛ با «ساعت دیگر» می‌توانید خارج از برنامه ثبت کنید" : ""}.</p>}
         </div>
       ))}
       {groups.length > 0 && !any && <p className="text-sm text-ink3">برای این روز هیچ وقت خالی‌ای نیست؛ روز دیگری را امتحان کنید.</p>}

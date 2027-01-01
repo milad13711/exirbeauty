@@ -105,7 +105,7 @@ function slotTaken(e: unknown): never {
   throw e;
 }
 
-async function placeCheck(tenantId: string, a: { staffId: string; serviceId: string; date: string; startMin: number; durationMin: number }, opts: { grid: boolean; leadMin: number; ignoreApptId?: string; now?: Now }) {
+async function placeCheck(tenantId: string, a: { staffId: string; serviceId: string; date: string; startMin: number; durationMin: number }, opts: { grid: boolean; leadMin: number; ignoreApptId?: string; now?: Now; offHours?: boolean }) {
   const settings = await getSettings(tenantId);
   const now = opts.now ?? tehranNow();
   const earliest = earliestFor(a.date, now, opts.leadMin);
@@ -115,12 +115,20 @@ async function placeCheck(tenantId: string, a: { staffId: string; serviceId: str
   const ok = opts.grid
     ? freeStarts({ window: c.window, breaks: c.breaks, busy: c.busy, durationMin: a.durationMin, stepMin: settings.stepMin, earliest }).includes(a.startMin)
     : a.startMin >= earliest && fits(c.window, c.breaks, c.busy, a.startMin, a.durationMin);
-  if (!ok) throw conflict("این ساعت در دسترس نیست (خارج از ساعت کاری، استراحت، مرخصی یا نوبت دیگر)", "SLOT_UNAVAILABLE");
+  if (ok) return;
+  if (!opts.grid && a.startMin >= earliest) {
+    // Two clients in one chair is never allowed. The salon's own timetable (closed day, hours, break, leave) is the
+    // salon's to break: staff are asked once and may book anyway.
+    if (c.busy.some((b) => a.startMin < b.e && b.s < a.startMin + a.durationMin)) throw conflict("این متخصص در این ساعت نوبت دیگری دارد", "SLOT_TAKEN");
+    if (opts.offHours) return;
+    throw conflict("این ساعت خارج از برنامه است (روز تعطیل، ساعت کاری، استراحت یا مرخصی)", "OFF_SCHEDULE");
+  }
+  throw conflict("این ساعت در دسترس نیست (خارج از ساعت کاری، استراحت، مرخصی یا نوبت دیگر)", "SLOT_UNAVAILABLE");
 }
 
 type NewAppt = { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note: string; status: "PENDING" | "CONFIRMED"; source: "STAFF" | "ONLINE"; wanted?: looks.Wanted };
 
-async function insertAppointment(tenantId: string, a: NewAppt, opts: { grid: boolean; leadMin: number; now?: Now }) {
+async function insertAppointment(tenantId: string, a: NewAppt, opts: { grid: boolean; leadMin: number; now?: Now; offHours?: boolean }) {
   const svc = await activeService(tenantId, a.serviceId);
   if (!svc.staff.some((x) => x.staffId === a.staffId)) throw badRequest("این متخصص این خدمت را انجام نمی‌دهد");
   const customer = await prisma.customer.findFirst({ where: { id: a.customerId, tenantId, archivedAt: null }, select: { id: true } });
@@ -140,7 +148,7 @@ async function insertAppointment(tenantId: string, a: NewAppt, opts: { grid: boo
 }
 
 // Staff may record walk-ins that started up to two hours ago (leadMin < 0); past days are still refused.
-export const createByStaff = (tenantId: string, { styleId, ...b }: Omit<NewAppt, "source" | "wanted"> & { styleId?: string }) => insertAppointment(tenantId, { ...b, source: "STAFF", wanted: { styleId } }, { grid: false, leadMin: -120 });
+export const createByStaff = (tenantId: string, { styleId, offHours, ...b }: Omit<NewAppt, "source" | "wanted"> & { styleId?: string; offHours?: boolean }) => insertAppointment(tenantId, { ...b, source: "STAFF", wanted: { styleId } }, { grid: false, leadMin: -120, offHours });
 
 export async function list(tenantId: string, f: { date?: string; from?: string; to?: string; staffId?: string; customerId?: string; status?: Status }) {
   const from = f.date ?? f.from ?? tehranNow().date, to = f.date ?? f.to ?? from;
@@ -179,7 +187,7 @@ export async function transition(tenantId: string, id: string, to: Status, reaso
   return view(await own(tenantId, id));
 }
 
-export async function move(tenantId: string, id: string, to: { date: string; startMin: number; staffId?: string }, opts: { grid?: boolean; leadMin?: number } = {}) {
+export async function move(tenantId: string, id: string, to: { date: string; startMin: number; staffId?: string; offHours?: boolean }, opts: { grid?: boolean; leadMin?: number } = {}) {
   const a = await own(tenantId, id);
   if (!isMovable(a.status)) throw conflict("این نوبت دیگر قابل جابه‌جایی نیست", "BAD_TRANSITION", { from: a.status });
   const staffId = to.staffId ?? a.staffId;
@@ -187,7 +195,7 @@ export async function move(tenantId: string, id: string, to: { date: string; sta
     const svc = a.serviceId ? await prisma.serviceStaff.count({ where: { serviceId: a.serviceId, staffId } }) : 0;
     if (!svc) throw badRequest("این متخصص این خدمت را انجام نمی‌دهد");
   }
-  await placeCheck(tenantId, { staffId, serviceId: a.serviceId ?? "", date: to.date, startMin: to.startMin, durationMin: a.durationMin }, { grid: opts.grid ?? false, leadMin: opts.leadMin ?? -120, ignoreApptId: id });
+  await placeCheck(tenantId, { staffId, serviceId: a.serviceId ?? "", date: to.date, startMin: to.startMin, durationMin: a.durationMin }, { grid: opts.grid ?? false, leadMin: opts.leadMin ?? -120, ignoreApptId: id, offHours: to.offHours });
   let moved;
   try {
     moved = await prisma.appointment.update({ where: { id }, data: { date: day(to.date), startMin: to.startMin, staffId }, include });
@@ -211,11 +219,11 @@ export async function cancelWait(tenantId: string, id: string) {
   if (!r.count) throw notFound("مورد پیدا نشد");
 }
 
-export async function bookFromWait(tenantId: string, id: string, slot: { staffId: string; date: string; startMin: number }) {
+export async function bookFromWait(tenantId: string, id: string, slot: { staffId: string; date: string; startMin: number; offHours?: boolean }) {
   const w = await prisma.waitlistEntry.findFirst({ where: { id, tenantId, status: "WAITING" } });
   if (!w) throw notFound("مورد پیدا نشد");
   const customer = await findOrCreateByPhone(tenantId, w.name, w.phone, "لیست انتظار");
-  const appt = await insertAppointment(tenantId, { customerId: customer.id, staffId: slot.staffId, serviceId: w.serviceId, date: slot.date, startMin: slot.startMin, note: w.note, status: "CONFIRMED", source: "STAFF" }, { grid: false, leadMin: -120 });
+  const appt = await insertAppointment(tenantId, { customerId: customer.id, staffId: slot.staffId, serviceId: w.serviceId, date: slot.date, startMin: slot.startMin, note: w.note, status: "CONFIRMED", source: "STAFF" }, { grid: false, leadMin: -120, offHours: slot.offHours });
   await prisma.waitlistEntry.update({ where: { id }, data: { status: "BOOKED" } });
   return appt;
 }

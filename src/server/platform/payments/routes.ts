@@ -15,7 +15,7 @@ const payBody = z.discriminatedUnion("kind", [
 
 export const paymentRoutes: Route[] = [
   {
-    method: "POST", path: "/tenant/payments", auth: MANAGER,
+    method: "POST", path: "/tenant/payments", auth: MANAGER, whileExpired: true,
     handler: async (c) => {
       if (!c.tenantId) throw badRequest("سالن مشخص نیست (ادمین باید هدر x-tenant-id بفرستد)");
       rateLimit(`pay:${c.session!.userId}`, 10, 10 * 60_000);
@@ -23,7 +23,7 @@ export const paymentRoutes: Route[] = [
     },
   },
   {
-    method: "GET", path: "/tenant/payments", auth: MANAGER,
+    method: "GET", path: "/tenant/payments", auth: MANAGER, whileExpired: true,
     handler: async (c) => {
       if (!c.tenantId) throw badRequest("سالن مشخص نیست");
       return listForTenant(c.tenantId);

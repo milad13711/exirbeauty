@@ -15,7 +15,7 @@ const mine = (w: ReturnType<typeof who>) => ({ tenantId: w.tenantId, userId: w.m
 
 export const notifyRoutes: Route[] = [
   {
-    method: "GET", path: "/notifications", auth: SALON,
+    method: "GET", path: "/notifications", auth: SALON, whileSuspended: true,
     handler: async (c) => {
       const w = who(c);
       const [items, unread] = await Promise.all([
@@ -25,7 +25,7 @@ export const notifyRoutes: Route[] = [
       return { items, unread };
     },
   },
-  { method: "POST", path: "/notifications/read", auth: SALON, handler: async (c) => { await prisma.notification.updateMany({ where: { ...mine(who(c)), readAt: null }, data: { readAt: new Date() } }); } },
+  { method: "POST", path: "/notifications/read", auth: SALON, whileSuspended: true, handler: async (c) => { await prisma.notification.updateMany({ where: { ...mine(who(c)), readAt: null }, data: { readAt: new Date() } }); } },
   { method: "GET", path: "/push/key", auth: SALON, handler: async () => ({ publicKey: (await vapid()).publicKey }) },
   {
     method: "POST", path: "/push/subscribe", auth: SALON,

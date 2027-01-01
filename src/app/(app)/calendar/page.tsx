@@ -10,7 +10,7 @@ import { LiveGate, canManage, useMe } from "@/components/live/LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "@/components/live/ui";
 import { SlotPicker, type Slot } from "@/components/live/SlotPicker";
 import { crm, type Appt, type ApptStatus, type CalSettings, type CustomerRow, type Service, type WaitEntry } from "@/lib/crmApi";
-import { errorText } from "@/lib/api";
+import { errorText, ApiError } from "@/lib/api";
 import { DAY_NAMES, addDays, faDate, faNum, fmtMin, parseTime, timeValue, todayLocal, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 import { JDate } from "@/components/JDate";
@@ -47,7 +47,7 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
   async function save() {
     if (!customer || !serviceId || !slot) return;
     setBusy(true); setErr("");
-    try { await crm.createAppt({ customerId: customer.id, serviceId, staffId: slot.staffId, date: day, startMin: slot.startMin, note: note.trim(), styleId: styleId || undefined }); onDone(); onClose(); }
+    try { if (!(await evenOffSchedule((offHours) => crm.createAppt({ customerId: customer.id, serviceId, staffId: slot.staffId, date: day, startMin: slot.startMin, note: note.trim(), styleId: styleId || undefined, offHours })))) return; onDone(); onClose(); }
     catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   return (
@@ -74,11 +74,21 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
 }
 
 // ───────── move / book-from-waitlist (same picker) ─────────
-function PlaceModal({ title, serviceId, initialDate, confirmLabel, onSubmit, onClose }: { title: string; serviceId: string; initialDate: string; confirmLabel: string; onSubmit: (day: string, s: Slot) => Promise<void>; onClose: () => void }) {
+/** A closed day or an odd hour is the salon's decision: ask once, then book anyway. False if they said no. */
+async function evenOffSchedule(book: (offHours?: boolean) => Promise<unknown>): Promise<boolean> {
+  try { await book(); } catch (e) {
+    if (!(e instanceof ApiError && e.code === "OFF_SCHEDULE")) throw e;
+    if (!window.confirm(`${e.message}.\nبا این حال ثبت شود؟`)) return false;
+    await book(true);
+  }
+  return true;
+}
+
+function PlaceModal({ title, serviceId, initialDate, confirmLabel, onSubmit, onClose }: { title: string; serviceId: string; initialDate: string; confirmLabel: string; onSubmit: (day: string, s: Slot, offHours?: boolean) => Promise<void>; onClose: () => void }) {
   const [day, setDay] = useState(initialDate);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  async function go() { if (!slot) return; setBusy(true); setErr(""); try { await onSubmit(day, slot); onClose(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); } }
+  async function go() { if (!slot) return; setBusy(true); setErr(""); try { if (await evenOffSchedule((offHours) => onSubmit(day, slot, offHours))) onClose(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); } }
   return (
     <Modal title={title} onClose={onClose} wide>
       <div className="space-y-4">
@@ -323,8 +333,8 @@ function CalendarPage() {
       )}
 
       {modal?.kind === "new" && services.data && <NewAppt date={date} preCustomer={preCustomer} services={services.data} onClose={() => setModal(null)} onDone={() => { void appts.reload(); }} />}
-      {modal?.kind === "move" && modal.appt?.serviceId && <PlaceModal title={`جابه‌جایی نوبت ${modal.appt.customerName}`} serviceId={modal.appt.serviceId} initialDate={modal.appt.date} confirmLabel="جابه‌جا کن" onClose={() => setModal(null)} onSubmit={async (d, s) => { await crm.moveAppt(modal.appt!.id, { date: d, startMin: s.startMin, staffId: s.staffId }); setDate(d); await appts.reload(); }} />}
-      {modal?.kind === "waitBook" && modal.entry && <PlaceModal title={`رزرو برای ${modal.entry.name}`} serviceId={modal.entry.serviceId} initialDate={modal.entry.fromDate.slice(0, 10) < todayLocal() ? todayLocal() : modal.entry.fromDate.slice(0, 10)} confirmLabel="ثبت نوبت" onClose={() => setModal(null)} onSubmit={async (d, s) => { await crm.bookFromWait(modal.entry!.id, { staffId: s.staffId, date: d, startMin: s.startMin }); setDate(d); setTab("day"); await Promise.all([appts.reload(), wait.reload()]); }} />}
+      {modal?.kind === "move" && modal.appt?.serviceId && <PlaceModal title={`جابه‌جایی نوبت ${modal.appt.customerName}`} serviceId={modal.appt.serviceId} initialDate={modal.appt.date} confirmLabel="جابه‌جا کن" onClose={() => setModal(null)} onSubmit={async (d, s, offHours) => { await crm.moveAppt(modal.appt!.id, { date: d, startMin: s.startMin, staffId: s.staffId, offHours }); setDate(d); await appts.reload(); }} />}
+      {modal?.kind === "waitBook" && modal.entry && <PlaceModal title={`رزرو برای ${modal.entry.name}`} serviceId={modal.entry.serviceId} initialDate={modal.entry.fromDate.slice(0, 10) < todayLocal() ? todayLocal() : modal.entry.fromDate.slice(0, 10)} confirmLabel="ثبت نوبت" onClose={() => setModal(null)} onSubmit={async (d, s, offHours) => { await crm.bookFromWait(modal.entry!.id, { staffId: s.staffId, date: d, startMin: s.startMin, offHours }); setDate(d); setTab("day"); await Promise.all([appts.reload(), wait.reload()]); }} />}
       {modal?.kind === "wait" && services.data && <WaitModal services={services.data} onClose={() => setModal(null)} onDone={() => { void wait.reload(); }} />}
       {modal?.kind === "settings" && <SettingsModal onClose={() => setModal(null)} />}
     </>

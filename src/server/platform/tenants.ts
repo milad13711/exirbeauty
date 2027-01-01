@@ -32,7 +32,7 @@ export async function tenantProfile(tenantId: string) {
   if (!t) throw notFound("سالن پیدا نشد");
   const sub = t.subscription;
   return {
-    id: t.id, name: t.name, slug: t.slug, city: t.city, brandColor: t.brandColor, logoUrl: t.logoMediaId ? `${BASE}/api/v1/media/${t.logoMediaId}` : null, logoMediaId: t.logoMediaId,
+    id: t.id, suspended: t.status === "SUSPENDED", name: t.name, slug: t.slug, city: t.city, brandColor: t.brandColor, logoUrl: t.logoMediaId ? `${BASE}/api/v1/media/${t.logoMediaId}` : null, logoMediaId: t.logoMediaId,
     subscription: sub && { planCode: sub.plan.code, planTitle: sub.plan.title, priceMonthly: sub.plan.priceMonthly, status: isLapsed(sub) ? "EXPIRED" as const : sub.status, startedAt: sub.startedAt, expiresAt: sub.expiresAt },
   };
 }
