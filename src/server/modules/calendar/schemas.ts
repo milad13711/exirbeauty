@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { digits } from "@/lib/validate";
+import { wantedFields } from "../lookbook/schemas";
 import { isRealDate } from "./availability";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -20,9 +21,9 @@ export const settingsBody = z.object({
   stepMin: z.union([z.literal(10), z.literal(15), z.literal(20), z.literal(30), z.literal(60)]),
 }).partial();
 
-export const availabilityQuery = z.object({ serviceId: id, date, staffId: id.optional() });
+export const availabilityQuery = z.object({ serviceId: id, date, staffId: id.optional(), styleId: id.optional() });
 
-export const createBody = z.object({ customerId: id, staffId: id, serviceId: id, date, startMin: minute, note: text(500).default(""), status: z.enum(["PENDING", "CONFIRMED"]).default("CONFIRMED") });
+export const createBody = z.object({ customerId: id, staffId: id, serviceId: id, date, startMin: minute, note: text(500).default(""), status: z.enum(["PENDING", "CONFIRMED"]).default("CONFIRMED"), styleId: wantedFields.styleId });
 export const listQuery = z.object({
   date: date.optional(), from: date.optional(), to: date.optional(), staffId: id.optional(), customerId: id.optional(),
   status: z.enum(["PENDING", "CONFIRMED", "IN_SERVICE", "DONE", "CANCELED", "NO_SHOW"]).optional(),
@@ -36,4 +37,5 @@ export const waitBody = z.object({ name: text(80).min(2), phone, serviceId: id, 
   .refine((w) => w.fromDate <= w.toDate, "تاریخ پایان باید بعد از شروع باشد");
 export const waitBook = z.object({ staffId: id, date, startMin: minute });
 
-export const publicBook = z.object({ serviceId: id, staffId: id.optional(), date, startMin: minute, name: text(80).min(2), phone, note: text(300).default(""), ref: text(20).optional() });
+export const publicBook = z.object({ serviceId: id, staffId: id.optional(), date, startMin: minute, name: text(80).min(2), phone, note: text(300).default(""), ref: text(20).optional(), ...wantedFields, code: z.string().regex(/^\d{6}$/).optional() });
+export const bookCodeBody = z.object({ phone });

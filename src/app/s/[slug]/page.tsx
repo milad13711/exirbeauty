@@ -2,14 +2,16 @@
 import { Suspense, use, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { CalendarCheck, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, Card, Field, fieldCls } from "@/components/ui";
+import { CalendarCheck, Check, ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
+import { Button, Card, Field, TextButton, fieldCls } from "@/components/ui";
 import { Chip, ErrorNote, Spinner } from "@/components/live/ui";
 import { ApiError, errorText } from "@/lib/api";
 import { crm, type Receipt } from "@/lib/crmApi";
 import { addDays, faDate, faNum, fmtMin, todayLocal, toman } from "@/lib/fmt";
 import { digits, isPhone } from "@/lib/validate";
 import { useQuery } from "@/lib/useQuery";
+import { StylePicker } from "@/components/StylePicker";
+import { shrinkImage } from "@/lib/media";
 
 const STEPS = ["خدمت", "متخصص", "زمان", "اطلاعات"] as const;
 const ANY = "any";
@@ -28,11 +30,18 @@ function Wizard({ slug }: { slug: string }) {
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Receipt | null>(null);
   const [wait, setWait] = useState<"idle" | "sent">("idle");
+  const [styleId, setStyleId] = useState("");
+  const [photo, setPhoto] = useState(""); const [link, setLink] = useState("");
+  const [code, setCode] = useState(""); const [codeSent, setCodeSent] = useState(false);
+  const looks = useQuery(() => crm.publicStyles(slug).catch(() => ({ enabled: false, styles: [] })), [slug]);
 
   const data = salon.data;
   const svc = data?.services.find((s) => s.id === serviceId);
+  const mine = looks.data?.styles.filter((s) => s.serviceId === serviceId) ?? [];
+  const style = mine.find((s) => s.id === styleId);
+  const total = (svc?.price ?? 0) + (style?.priceDelta ?? 0);
   const people = useMemo(() => data?.staff.filter((s) => svc?.staffIds.includes(s.id)) ?? [], [data, svc]);
-  const avail = useQuery(() => (step === 2 && serviceId ? crm.publicAvailability(slug, { serviceId, date, staffId: who === ANY ? undefined : who }) : Promise.resolve(null)), [step, serviceId, date, who]);
+  const avail = useQuery(() => (step === 2 && serviceId ? crm.publicAvailability(slug, { serviceId, date, staffId: who === ANY ? undefined : who, styleId: styleId || undefined }) : Promise.resolve(null)), [step, serviceId, date, who, styleId]);
   const times = useMemo(() => [...new Set((avail.data?.staff ?? []).flatMap((s) => s.starts))].sort((a, b) => a - b), [avail.data]);
   const days = Array.from({ length: 14 }, (_, i) => addDays(todayLocal(), i));
 
@@ -47,12 +56,24 @@ function Wizard({ slug }: { slug: string }) {
     if (name.trim().length < 2) return setErr("نام را وارد کنید.");
     if (!isPhone(phone)) return setErr("شماره موبایل معتبر نیست.");
     if (time === null) return;
+    if (link.trim() && !/^https?:\/\//i.test(link.trim())) return setErr("لینک باید با http شروع شود.");
+    if (photo && digits(code).length !== 6) return setErr("برای ارسال عکس، کد ۶ رقمی پیامک‌شده را وارد کنید.");
     setBusy(true); setErr("");
-    try { setDone(await crm.publicBook(slug, { serviceId, staffId: who === ANY ? undefined : who, date, startMin: time, name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), note: note.trim(), ref })); }
+    try { setDone(await crm.publicBook(slug, { serviceId, staffId: who === ANY ? undefined : who, date, startMin: time, name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), note: note.trim(), ref, styleId: styleId || undefined, link: link.trim() || undefined, photo: photo || undefined, code: photo ? digits(code) : undefined })); }
     catch (e) {
       setErr(errorText(e));
       if (e instanceof ApiError && e.code === "SLOT_TAKEN") { setTime(null); setStep(2); void avail.reload(); }
     } finally { setBusy(false); }
+  }
+  async function choosePhoto(file?: File) {
+    if (!file) return;
+    setErr("");
+    try { setPhoto(await shrinkImage(file)); } catch (e) { setErr(errorText(e)); }
+  }
+  async function sendCode() {
+    if (!isPhone(phone)) return setErr("اول شماره موبایل معتبر وارد کنید.");
+    setBusy(true); setErr("");
+    try { await crm.publicBookCode(slug, digits(phone).replace(/[\s-]/g, "")); setCodeSent(true); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   async function joinWait() {
     if (name.trim().length < 2 || !isPhone(phone)) return setErr("برای لیست انتظار، نام و موبایل معتبر لازم است.");
@@ -87,12 +108,28 @@ function Wizard({ slug }: { slug: string }) {
             {cats.map((c) => (
               <section key={c}><p className="mb-2 text-xs font-bold text-rosedeep">{c}</p>
                 <div className="grid gap-2 sm:grid-cols-2">{data.services.filter((s) => s.category === c).map((s) => (
-                  <button key={s.id} onClick={() => { setServiceId(s.id); setWho(preStaff && s.staffIds.includes(preStaff) ? preStaff : ANY); setTime(null); }} aria-pressed={serviceId === s.id} className={clsx("flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-4 py-3 text-right", serviceId === s.id ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
+                  <button key={s.id} onClick={() => { if (s.id !== serviceId) setStyleId(""); setServiceId(s.id); setWho(preStaff && s.staffIds.includes(preStaff) ? preStaff : ANY); setTime(null); }} aria-pressed={serviceId === s.id} className={clsx("flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-4 py-3 text-right", serviceId === s.id ? "border-rose bg-rosesoft ring-1 ring-rose" : "border-line hover:bg-surface2")}>
                     <span><b className="block text-sm">{s.name}</b><span className="text-xs text-ink3">{faNum(s.durationMin)} دقیقه</span></span><b className="text-sm">{toman(s.price)}</b>
                   </button>))}</div>
               </section>
             ))}
             {!data.services.length && <p className="text-sm text-ink3">فعلاً خدمتی برای رزرو آنلاین وجود ندارد.</p>}
+            {svc && looks.data?.enabled && (
+              <section className="space-y-3 border-t border-line pt-4">
+                {mine.length > 0 && <><h3 className="text-sm font-bold">کدام مدل را دوست دارید؟ (اختیاری)</h3><StylePicker styles={mine} value={styleId} onChange={(v) => { setStyleId(v); setTime(null); }} /></>}
+                <h3 className="text-sm font-bold">عکس یا لینک مدل دلخواه (اختیاری)</h3>
+                {photo ? (
+                  <div className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo} alt="عکس انتخابی شما" className="size-20 rounded-lg object-cover" />
+                    <TextButton tone="muted" onClick={() => { setPhoto(""); setCode(""); }}>حذف عکس</TextButton>
+                  </div>
+                ) : (
+                  <label className="inline-flex min-h-control-sm cursor-pointer items-center gap-1 text-[13px] font-bold text-rose"><ImagePlus size={15} />افزودن عکس<input type="file" accept="image/*" className="sr-only" onChange={(e) => choosePhoto(e.target.files?.[0])} /></label>
+                )}
+                <input aria-label="لینک نمونه" placeholder="لینک نمونه، مثلاً پینترست" value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} />
+              </section>
+            )}
           </div>
         )}
         {step === 1 && (
@@ -136,6 +173,15 @@ function Wizard({ slug }: { slug: string }) {
               <Field label="شماره موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
             </div>
             <Field label="توضیحات (اختیاری)"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
+            {photo && (
+              <div className="space-y-2">
+                <p className="text-xs text-ink2">برای ارسال عکس، شماره‌ی موبایل را تأیید کنید. عکس فقط برای سالن قابل دیدن است.</p>
+                <div className="flex items-center gap-3">
+                  <input aria-label="کد تأیید" placeholder="کد ۶ رقمی" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className={fieldCls} />
+                  <TextButton onClick={sendCode} disabled={busy}>{codeSent ? "ارسال دوباره" : "دریافت کد"}</TextButton>
+                </div>
+              </div>
+            )}
           </div>
         )}
         {err && <div className="mt-4"><ErrorNote message={err} /></div>}
@@ -145,7 +191,7 @@ function Wizard({ slug }: { slug: string }) {
             : <Button disabled={busy || time === null} onClick={submit}><Check size={14} />{busy ? "در حال ثبت…" : "ثبت درخواست نوبت"}</Button>}
         </div>
       </Card>
-      {svc && time !== null && <p className="text-center text-xs text-ink3">{svc.name} · {faDate.full(date)} · {fmtMin(time)} · {toman(svc.price)}</p>}
+      {svc && time !== null && <p className="text-center text-xs text-ink3">{svc.name}{style && ` · ${style.title}`} · {faDate.full(date)} · {fmtMin(time)} · {toman(total)}</p>}
     </div>
   );
 }

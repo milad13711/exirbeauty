@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, CalendarDays, Scissors, UserCog, Wallet, Crown, Share2, ShoppingBag, Wand2, Megaphone, Repeat, Star, Package, Gift, Store, GraduationCap, Truck, Bot, Smartphone, WalletCards, PenSquare, Network, Cake, Coins, BarChart3, MessageSquareText, type LucideIcon, HandCoins } from "lucide-react";
+import { LayoutDashboard, Users, CalendarDays, Scissors, UserCog, Wallet, Crown, Share2, ShoppingBag, Wand2, Megaphone, Repeat, Star, Package, Gift, Store, GraduationCap, Truck, Bot, Smartphone, WalletCards, PenSquare, Network, Cake, Coins, BarChart3, MessageSquareText, type LucideIcon, HandCoins, Images } from "lucide-react";
 
 /** ماژول هر مورد از روی مسیر آن (modules.ts) تعیین می‌شود؛ موارد «هسته» همیشه نمایش داده می‌شوند */
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -8,6 +8,7 @@ export const navGroups: { title: string; items: NavItem[] }[] = [
     { href: "/calendar", label: "تقویم و نوبت‌دهی", icon: CalendarDays },
     { href: "/customers", label: "مشتریان و پرونده‌ی زیبایی", icon: Users },
     { href: "/services", label: "منوی خدمات", icon: Scissors },
+    { href: "/lookbook", label: "گالری مدل‌ها", icon: Images },
     { href: "/staff", label: "پرسنل و متخصص‌ها", icon: UserCog },
     { href: "/staff/settle", label: "تسویه پرسنل", icon: HandCoins },
   ]},

@@ -1,6 +1,9 @@
+import * as looks from "../lookbook/service";
+import { checkCode, createCode } from "../../platform/auth/otp";
+import { smsGateway } from "../../platform/sms";
 import { Prisma, type Appointment } from "@prisma/client";
 import { prisma } from "../../db";
-import { badRequest, conflict, forbidden, notFound, tooMany } from "../../http/errors";
+import { badRequest, conflict, forbidden, notFound, tooMany, HttpError } from "../../http/errors";
 import { emit } from "../../platform/events";
 import { planLimits } from "../../platform/limits";
 import { assertModuleActive } from "../../platform/modules/service";
@@ -69,16 +72,17 @@ export async function dayLoad(tenantId: string, date: string) {
   return { ...t, pct: t.capacity ? Math.round((t.booked / t.capacity) * 100) : 0 };
 }
 
-export async function availability(tenantId: string, q: { serviceId: string; date: string; staffId?: string }, opts: { leadMin: number; now?: Now }) {
+export async function availability(tenantId: string, q: { serviceId: string; date: string; staffId?: string; styleId?: string }, opts: { leadMin: number; now?: Now }) {
   const settings = await getSettings(tenantId);
   const svc = await activeService(tenantId, q.serviceId);
+  const durationMin = svc.durationMin + ((await looks.pick(tenantId, svc.id, { styleId: q.styleId }))?.durationDelta ?? 0);
   const ids = svc.staff.map((x) => x.staffId).filter((id) => !q.staffId || id === q.staffId);
   const now = opts.now ?? tehranNow();
   const earliest = earliestFor(q.date, now, opts.leadMin);
   const ctx = await dayContext(tenantId, ids, q.date, settings);
   return {
-    date: q.date, durationMin: svc.durationMin,
-    staff: ctx.map((c) => ({ staffId: c.staff.id, name: c.staff.name, starts: Number.isFinite(earliest) ? freeStarts({ window: c.window, breaks: c.breaks, busy: c.busy, durationMin: svc.durationMin, stepMin: settings.stepMin, earliest }) : [] })),
+    date: q.date, durationMin,
+    staff: ctx.map((c) => ({ staffId: c.staff.id, name: c.staff.name, starts: Number.isFinite(earliest) ? freeStarts({ window: c.window, breaks: c.breaks, busy: c.busy, durationMin, stepMin: settings.stepMin, earliest }) : [] })),
   };
 }
 
@@ -113,26 +117,29 @@ async function placeCheck(tenantId: string, a: { staffId: string; serviceId: str
   if (!ok) throw conflict("این ساعت در دسترس نیست (خارج از ساعت کاری، استراحت، مرخصی یا نوبت دیگر)", "SLOT_UNAVAILABLE");
 }
 
-type NewAppt = { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note: string; status: "PENDING" | "CONFIRMED"; source: "STAFF" | "ONLINE" };
+type NewAppt = { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note: string; status: "PENDING" | "CONFIRMED"; source: "STAFF" | "ONLINE"; wanted?: looks.Wanted };
 
 async function insertAppointment(tenantId: string, a: NewAppt, opts: { grid: boolean; leadMin: number; now?: Now }) {
   const svc = await activeService(tenantId, a.serviceId);
   if (!svc.staff.some((x) => x.staffId === a.staffId)) throw badRequest("این متخصص این خدمت را انجام نمی‌دهد");
   const customer = await prisma.customer.findFirst({ where: { id: a.customerId, tenantId, archivedAt: null }, select: { id: true } });
   if (!customer) throw badRequest("مشتری پیدا نشد");
-  await placeCheck(tenantId, { ...a, durationMin: svc.durationMin }, opts);
+  const look = await looks.pick(tenantId, svc.id, a.wanted ?? {});
+  const durationMin = svc.durationMin + (look?.durationDelta ?? 0);
+  await placeCheck(tenantId, { ...a, durationMin }, opts);
   try {
     const created = await prisma.appointment.create({
-      data: { tenantId, customerId: a.customerId, staffId: a.staffId, serviceId: svc.id, serviceName: svc.name, category: svc.category, price: svc.price, date: day(a.date), startMin: a.startMin, durationMin: svc.durationMin, status: a.status, source: a.source, note: a.note },
+      data: { tenantId, customerId: a.customerId, staffId: a.staffId, serviceId: svc.id, serviceName: svc.name, category: svc.category, price: svc.price + (look?.priceDelta ?? 0), date: day(a.date), startMin: a.startMin, durationMin, status: a.status, source: a.source, note: a.note },
       include,
     });
+    if (look) await looks.attach(tenantId, created.id, look);
     await emit("appointment.created", tenantId, { id: created.id });
     return view(created);
   } catch (e) { return slotTaken(e); }
 }
 
 // Staff may record walk-ins that started up to two hours ago (leadMin < 0); past days are still refused.
-export const createByStaff = (tenantId: string, b: Omit<NewAppt, "source">) => insertAppointment(tenantId, { ...b, source: "STAFF" }, { grid: false, leadMin: -120 });
+export const createByStaff = (tenantId: string, { styleId, ...b }: Omit<NewAppt, "source" | "wanted"> & { styleId?: string }) => insertAppointment(tenantId, { ...b, source: "STAFF", wanted: { styleId } }, { grid: false, leadMin: -120 });
 
 export async function list(tenantId: string, f: { date?: string; from?: string; to?: string; staffId?: string; customerId?: string; status?: Status }) {
   const from = f.date ?? f.from ?? tehranNow().date, to = f.date ?? f.to ?? from;
@@ -240,14 +247,14 @@ export async function publicSalon(slug: string) {
   };
 }
 
-export async function publicAvailability(slug: string, q: { serviceId: string; date: string; staffId?: string }) {
+export async function publicAvailability(slug: string, q: { serviceId: string; date: string; staffId?: string; styleId?: string }) {
   const { tenant, settings } = await publicTenant(slug);
   const r = await availability(tenant.id, q, { leadMin: settings.leadHours * 60 });
   const listed = new Set((await prisma.staff.findMany({ where: { tenantId: tenant.id, listed: true }, select: { id: true } })).map((s) => s.id));
   return { ...r, staff: r.staff.filter((s) => listed.has(s.staffId)) };
 }
 
-export async function publicBook(slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note: string; ref?: string }) {
+export async function publicBook(slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note: string; ref?: string; code?: string } & looks.Wanted) {
   const { tenant, settings } = await publicTenant(slug);
   const horizon = addDays(tehranNow().date, 120);
   if (b.date > horizon) throw badRequest("رزرو بیش از ۱۲۰ روز آینده ممکن نیست");
@@ -257,20 +264,43 @@ export async function publicBook(slug: string, b: { serviceId: string; staffId?:
   const listed = new Set((await prisma.staff.findMany({ where: { tenantId: tenant.id, listed: true, active: true }, select: { id: true } })).map((s) => s.id));
   const candidates = svc.staff.map((x) => x.staffId).filter((id) => listed.has(id) && (!b.staffId || id === b.staffId));
   if (!candidates.length) throw badRequest("متخصصی برای این خدمت در دسترس نیست");
-  const a = await availability(tenant.id, { serviceId: b.serviceId, date: b.date }, { leadMin: settings.leadHours * 60 });
+  const a = await availability(tenant.id, { serviceId: b.serviceId, date: b.date, styleId: b.styleId }, { leadMin: settings.leadHours * 60 });
   const pick = a.staff.find((s) => candidates.includes(s.staffId) && s.starts.includes(b.startMin));
   if (!pick) throw conflict("این ساعت دیگر خالی نیست؛ زمان دیگری را انتخاب کنید", "SLOT_TAKEN");
 
+  // A photo is stored on the salon's disk, so its sender must first prove the phone is theirs.
+  if (b.photo) {
+    if (!b.code) throw badRequest("برای ارسال عکس، کد تأیید موبایل لازم است");
+    await checkCode(bookKey(tenant.id, b.phone), b.code);
+  }
   const customer = await findOrCreateByPhone(tenant.id, b.name, b.phone, "رزرو آنلاین");
   // Slot hoarding guard: a phone number can hold only a few open online appointments at once.
   const open = await prisma.appointment.count({ where: { tenantId: tenant.id, customerId: customer.id, source: "ONLINE", status: { in: ["PENDING", "CONFIRMED"] }, date: { gte: day(tehranNow().date) } } });
   if (open >= 3) throw tooMany("حداکثر ۳ نوبت فعال آنلاین برای هر شماره مجاز است");
 
-  const appt = await insertAppointment(tenant.id, { customerId: customer.id, staffId: pick.staffId, serviceId: b.serviceId, date: b.date, startMin: b.startMin, note: b.note, status: settings.autoConfirm ? "CONFIRMED" : "PENDING", source: "ONLINE" }, { grid: true, leadMin: settings.leadHours * 60 });
+  const appt = await insertAppointment(tenant.id, { customerId: customer.id, staffId: pick.staffId, serviceId: b.serviceId, date: b.date, startMin: b.startMin, note: b.note, status: settings.autoConfirm && !b.photo && !(b.link && !b.styleId) ? "CONFIRMED" : "PENDING", source: "ONLINE", wanted: { styleId: b.styleId, link: b.link, photo: b.photo } }, { grid: true, leadMin: settings.leadHours * 60 });
   // A friend-referral link (?ref=CODE) is handed to whoever handles referrals; calendar neither knows nor cares who.
   if (b.ref) await emit("referral.code", tenant.id, { customerId: customer.id, code: b.ref });
   // The public caller gets a receipt, not the salon's internal record.
   return { id: appt.id, status: appt.status, date: appt.date, startMin: appt.startMin, serviceName: appt.serviceName, staffName: pick.name };
+}
+
+const bookKey = (tenantId: string, phone: string) => `book:${tenantId}:${phone}`;
+
+/** Sends the code that lets a visitor attach a photo to their booking. */
+export async function publicBookCode(slug: string, phone: string) {
+  const { tenant } = await publicTenant(slug);
+  if (!(await looks.isOn(tenant.id))) throw badRequest("ارسال عکس برای این سالن فعال نیست");
+  const code = await createCode(bookKey(tenant.id, phone));
+  try { await smsGateway().send(phone, `کد تأیید رزرو اکس بیوتی: ${code}`); }
+  catch (e) { console.error("[book] sms failed", e); throw new HttpError(502, "SMS_FAILED", "ارسال پیامک ممکن نشد؛ کمی بعد دوباره تلاش کنید"); }
+  return { ok: true };
+}
+
+export async function publicStyles(slug: string) {
+  const { tenant } = await publicTenant(slug);
+  const enabled = await looks.isOn(tenant.id);
+  return { enabled, styles: enabled ? await looks.listStyles(tenant.id) : [] };
 }
 
 export async function publicWait(slug: string, w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note: string }) {

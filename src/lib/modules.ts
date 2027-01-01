@@ -7,6 +7,7 @@ export const CORE_PREFIXES = ["/dashboard", "/calendar", "/customers", "/service
 export const CORE_NAMES = ["نوبت‌دهی و تقویم", "تعریف خدمات", "مدیریت متخصص‌ها", "پروفایل و پرونده‌ی زیبایی مشتری"];
 
 export const MODULES: ModuleDef[] = [
+  { id: "lookbook", name: "گالری مدل‌ها", desc: "نمونه‌کار برای هر خدمت و انتخاب مدل در رزرو", cat: "مشتریان", routes: ["/lookbook"], defaultPrice: 530000 },
   { id: "people", name: "پرسنل و مناسبت‌ها", desc: "پرونده و قرارداد پرسنل، تولدها و مناسبت‌ها", cat: "عملیات", routes: ["/people"], defaultPrice: 0 },
   { id: "cashier", name: "صندوق و درآمد", desc: "فاکتور، پرداخت ترکیبی، هزینه، بدهی و بستن روز", cat: "عملیات", routes: ["/cashier"], defaultPrice: 390_000 },
   { id: "inventory", name: "انبار و تأمین", desc: "موجودی، نقطه سفارش و ورود کالا", cat: "عملیات", routes: ["/procurement"], defaultPrice: 290_000 },
