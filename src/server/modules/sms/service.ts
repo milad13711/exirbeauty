@@ -4,6 +4,10 @@ import { badRequest, conflict, notFound } from "../../http/errors";
 import { assertModuleActive } from "../../platform/modules/service";
 import { smsGateway } from "../../platform/sms";
 import { addDays, instantOf, tehranNow, type Now } from "../calendar/availability";
+import { panelClient } from "../../platform/sms/panel";
+import { unseal } from "../../platform/sms/config";
+import { notify } from "../../platform/notify";
+import { lineSettings, type LineSettings } from "./lines";
 import { MAX_TEXT, SCENARIO_DEFAULTS, SCENARIO_KINDS, dateFa, normalizePhone, packageCredit, parts, render, timeFa, type ScenarioKind } from "./text";
 
 // Every query is scoped by tenantId. Credit is whole toman; a message costs parts × the platform's sell price.
@@ -29,14 +33,52 @@ export async function updatePackage(id: string, d: { name?: string; price?: numb
   return prisma.smsPackage.update({ where: { id }, data: d });
 }
 
-// ───────── credit ─────────
+// ───────── credit and lines ─────────
+
+export type AutoLine = "VIP" | "EVENT" | "PANEL_VIP" | "PANEL_EVENT" | "PANEL_DEDICATED";
+export type ManualLine = "VIP" | "EVENT" | "DEDICATED";
+export type Line = "VIP" | "EVENT" | "DEDICATED";
+
+const ensure = (tenantId: string) => prisma.smsAccount.upsert({ where: { tenantId }, create: { tenantId }, update: {} });
+
+/** Price of one part on a company line: the base tariff plus that line's markup. */
+export const linePrice = (base: number, line: Line, l: LineSettings) => Math.round((base * (100 + (line === "EVENT" ? l.eventPct : line === "VIP" ? l.vipPct : 0))) / 100);
 
 export async function account(tenantId: string) {
-  const a = await prisma.smsAccount.upsert({ where: { tenantId }, create: { tenantId }, update: {} });
-  return { balance: a.balance, lowThreshold: a.lowThreshold, low: a.balance < a.lowThreshold, pricing: await getPricing() };
+  const a = await ensure(tenantId);
+  const [pricing, l] = await Promise.all([getPricing(), lineSettings()]);
+  let panelCredit: { credit: number; tariff: number } | null = null;
+  if (a.panelStatus === "ACTIVE" && a.panelKeyEnc) {
+    // The salon's own credit lives at exirsms; if that can't be reached, the rest of the page still works.
+    panelCredit = await panelClient().credit(unseal(a.panelKeyEnc)).then((c) => (l.creditUnit === "rial" ? { credit: Math.floor(c.credit / 10), tariff: c.tariff / 10 } : c), () => null);
+  }
+  return {
+    balance: a.balance, lowThreshold: a.lowThreshold, low: a.balance < a.lowThreshold, pricing,
+    autoLine: a.autoLine as AutoLine, manualLine: a.manualLine as ManualLine,
+    panel: { status: a.panelStatus as "NONE" | "REQUESTED" | "ACTIVE" | "REJECTED", note: a.panelNote, credit: panelCredit, dedicatedNumber: a.dedicatedNumber },
+    lines: { eventAvailable: !!l.eventSender, vipPrice: linePrice(pricing.sell, "VIP", l), eventPrice: linePrice(pricing.sell, "EVENT", l), basePrice: pricing.sell },
+  };
 }
 export async function setThreshold(tenantId: string, lowThreshold: number) {
   await prisma.smsAccount.upsert({ where: { tenantId }, create: { tenantId, lowThreshold }, update: { lowThreshold } });
+  return account(tenantId);
+}
+
+export async function setLines(tenantId: string, p: { autoLine?: AutoLine; manualLine?: ManualLine }) {
+  const a = await ensure(tenantId), l = await lineSettings(), panel = a.panelStatus === "ACTIVE";
+  const needsPanel = (p.autoLine?.startsWith("PANEL_") ?? false) || p.manualLine !== undefined;
+  if (needsPanel && !panel) throw conflict("ابتدا پنل اختصاصی شما باید فعال شود", "PANEL_REQUIRED");
+  if ([p.autoLine, p.manualLine].some((x) => x?.endsWith("EVENT")) && !l.eventSender) throw badRequest("خط EVENT هنوز فعال نشده است");
+  if ([p.autoLine, p.manualLine].some((x) => x?.endsWith("DEDICATED")) && !a.dedicatedNumber) throw badRequest("هنوز شماره‌ی اختصاصی فعال ندارید");
+  await prisma.smsAccount.update({ where: { tenantId }, data: p });
+  return account(tenantId);
+}
+
+/** «من در exirsms ثبت‌نام و احراز هویت کردم»: support then fetches the salon's key and activates the panel. */
+export async function requestPanel(tenantId: string) {
+  const a = await ensure(tenantId);
+  if (a.panelStatus === "ACTIVE") throw conflict("پنل اختصاصی شما فعال است", "ALREADY_ACTIVE");
+  await prisma.smsAccount.update({ where: { tenantId }, data: { panelStatus: "REQUESTED", panelNote: "", panelRequestedAt: new Date() } });
   return account(tenantId);
 }
 
@@ -92,10 +134,26 @@ export type SendResult = { status: "SENT" | "FAILED" | "BLOCKED" | "DUPLICATE"; 
 /** A gateway that hangs must not hold up a booking request. */
 const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("SMS gateway timeout")), ms))]);
 
+/** Text the salon wrote itself and sends when it likes: never on a company line. */
+const FREE_TEXT: SmsKind[] = ["MANUAL", "CAMPAIGN"];
+
+/** Decides which line and whose account a message uses. */
+async function route(tenantId: string, kind: SmsKind) {
+  const a = await ensure(tenantId), l = await lineSettings();
+  const panelOn = a.panelStatus === "ACTIVE" && !!a.panelKeyEnc;
+  const manual = FREE_TEXT.includes(kind);
+  if (manual && !panelOn) throw conflict("ارسال پیام دلخواه فقط با پنل اختصاصی exirsms ممکن است", "PANEL_REQUIRED");
+  const chosen = manual ? a.manualLine : a.autoLine.replace("PANEL_", "");
+  const viaPanel = manual || (panelOn && a.autoLine.startsWith("PANEL_"));
+  const line: Line = chosen === "DEDICATED" && viaPanel && a.dedicatedNumber ? "DEDICATED" : chosen === "EVENT" && l.eventSender ? "EVENT" : "VIP";
+  const sender = line === "DEDICATED" ? a.dedicatedNumber! : line === "EVENT" ? l.eventSender : l.vipSender;
+  return { viaPanel, line, sender, key: viaPanel ? unseal(a.panelKeyEnc!) : "", l };
+}
+
 /**
  * Reserve → charge → send → settle. The row is created first (a partial unique index makes an automatic message
- * go out at most once per (kind, relatedId)); credit is debited atomically before sending and refunded if the
- * gateway fails, so a failure never costs the salon and a send never overdraws.
+ * go out at most once per (kind, relatedId)); company-line credit is debited atomically before sending and refunded
+ * if the gateway fails. Messages through the salon's own panel are paid there, not from the balance here.
  */
 export async function sendSms(tenantId: string, i: SendInput): Promise<SendResult> {
   const phone = normalizePhone(i.phone);
@@ -103,28 +161,31 @@ export async function sendSms(tenantId: string, i: SendInput): Promise<SendResul
   const text = i.text.trim();
   if (!text || [...text].length > MAX_TEXT) throw badRequest(`متن پیامک باید بین ۱ تا ${MAX_TEXT} کاراکتر باشد`);
   const n = parts(text);
-  const cost = n * (await getPricing()).sell;
+  const r = await route(tenantId, i.kind);
+  const cost = r.viaPanel ? 0 : n * linePrice((await getPricing()).sell, r.line, r.l);
 
   let msg;
   try {
-    msg = await prisma.smsMessage.create({ data: { tenantId, customerId: i.customerId ?? null, phone, text, parts: n, cost, kind: i.kind, status: "QUEUED", relatedId: i.relatedId ?? null } });
+    msg = await prisma.smsMessage.create({ data: { tenantId, customerId: i.customerId ?? null, phone, text, parts: n, cost, kind: i.kind, status: "QUEUED", relatedId: i.relatedId ?? null, line: r.line, viaPanel: r.viaPanel } });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { status: "DUPLICATE" };
     throw e;
   }
-  const charged = await prisma.$transaction(async (tx) => { await tx.smsAccount.upsert({ where: { tenantId }, create: { tenantId }, update: {} }); return debit(tx, tenantId, cost, msg.id); });
-  if (charged === null) {
-    await prisma.smsMessage.update({ where: { id: msg.id }, data: { status: "BLOCKED", cost: 0, reason: "NO_CREDIT" } });
-    return { status: "BLOCKED", id: msg.id };
+  if (!r.viaPanel) {
+    const charged = await prisma.$transaction((tx) => debit(tx, tenantId, cost, msg.id));
+    if (charged === null) {
+      await prisma.smsMessage.update({ where: { id: msg.id }, data: { status: "BLOCKED", cost: 0, reason: "NO_CREDIT" } });
+      return { status: "BLOCKED", id: msg.id };
+    }
   }
   try {
-    await withTimeout(smsGateway().send(phone, text), 8000);
+    await withTimeout(r.viaPanel ? panelClient().send(r.key, r.sender, phone, text) : smsGateway().send(phone, text, r.sender ? { sender: r.sender } : undefined), 8000);
     await prisma.smsMessage.update({ where: { id: msg.id }, data: { status: "SENT" } });
     return { status: "SENT", id: msg.id, cost };
   } catch (e) {
     console.error("[sms] gateway send failed", e);
     await prisma.$transaction(async (tx) => {
-      await addCredit(tx, tenantId, cost, "REFUND", msg.id, "ارسال ناموفق");
+      if (!r.viaPanel) await addCredit(tx, tenantId, cost, "REFUND", msg.id, "ارسال ناموفق");
       await tx.smsMessage.update({ where: { id: msg.id }, data: { status: "FAILED", cost: 0, reason: "GATEWAY" } });
     });
     return { status: "FAILED", id: msg.id };
@@ -140,8 +201,7 @@ export async function sendManual(tenantId: string, b: { customerId?: string | nu
   }
   if (!phone) throw badRequest("مشتری یا شماره را مشخص کنید");
   const r = await sendSms(tenantId, { customerId, phone, text: b.text, kind: "MANUAL" });
-  if (r.status === "BLOCKED") throw conflict("اعتبار پیامک کافی نیست؛ ابتدا شارژ کنید", "NO_CREDIT");
-  if (r.status === "FAILED") throw new (await import("../../http/errors")).HttpError(502, "SMS_FAILED", "ارسال پیامک ناموفق بود؛ اعتباری کسر نشد");
+  if (r.status === "FAILED") throw new (await import("../../http/errors")).HttpError(502, "SMS_FAILED", "ارسال پیامک ناموفق بود؛ اعتبار پنل اختصاصی خود را بررسی کنید");
   return r;
 }
 
@@ -151,17 +211,70 @@ export async function scenarios(tenantId: string) {
   const rows = new Map((await prisma.smsScenario.findMany({ where: { tenantId } })).map((r) => [r.kind, r]));
   return SCENARIO_KINDS.map((kind) => {
     const d = SCENARIO_DEFAULTS[kind], r = rows.get(kind);
-    return { kind, title: d.title, vars: d.vars, enabled: r?.enabled ?? d.enabled, template: r?.template ?? d.template, custom: !!r };
+    return { kind, title: d.title, vars: d.vars, enabled: r?.enabled ?? d.enabled, template: r?.template ?? d.template, pending: r?.pendingTemplate ?? null, reviewNote: r?.reviewNote ?? "", custom: !!r && r.template !== d.template };
   });
 }
+const checkText = (t: string) => {
+  const v = t.trim();
+  if (!v || [...v].length > MAX_TEXT) throw badRequest(`متن پیامک باید بین ۱ تا ${MAX_TEXT} کاراکتر باشد`);
+  return v;
+};
+/** Turning a scenario on or off is immediate; new wording goes out only after support approves it. */
 export async function putScenario(tenantId: string, kind: string, p: { enabled?: boolean; template?: string }) {
   if (!(SCENARIO_KINDS as string[]).includes(kind)) throw notFound("سناریو پیدا نشد");
   const k = kind as ScenarioKind;
   const cur = (await scenarios(tenantId)).find((s) => s.kind === k)!;
-  const template = (p.template ?? cur.template).trim();
-  if (!template || [...template].length > MAX_TEXT) throw badRequest(`متن پیامک باید بین ۱ تا ${MAX_TEXT} کاراکتر باشد`);
-  await prisma.smsScenario.upsert({ where: { tenantId_kind: { tenantId, kind: k } }, create: { tenantId, kind: k, enabled: p.enabled ?? cur.enabled, template }, update: { enabled: p.enabled ?? cur.enabled, template } });
+  const text = p.template === undefined ? undefined : checkText(p.template);
+  // The approved wording and our own default need no review.
+  const ready = text === undefined ? undefined : text === cur.template || text === SCENARIO_DEFAULTS[k].template;
+  const data = { enabled: p.enabled ?? cur.enabled, ...(text === undefined ? {} : ready ? { template: text, pendingTemplate: null, reviewNote: "" } : { pendingTemplate: text, reviewNote: "" }) };
+  await prisma.smsScenario.upsert({ where: { tenantId_kind: { tenantId, kind: k } }, create: { tenantId, kind: k, template: cur.template, ...data }, update: data });
   return (await scenarios(tenantId)).find((s) => s.kind === k)!;
+}
+
+export type Trigger = "AFTER_VISIT" | "BEFORE_APPT" | "INACTIVE";
+export const customScenarios = (tenantId: string) => prisma.smsCustomScenario.findMany({ where: { tenantId }, orderBy: { createdAt: "asc" } });
+export async function createCustom(tenantId: string, b: { title: string; trigger: Trigger; offset: number; template: string }) {
+  if ((await prisma.smsCustomScenario.count({ where: { tenantId } })) >= 20) throw conflict("حداکثر ۲۰ سناریوی دلخواه می‌توانید داشته باشید", "TOO_MANY");
+  return prisma.smsCustomScenario.create({ data: { tenantId, title: b.title, trigger: b.trigger, offset: b.offset, pendingTemplate: checkText(b.template) } });
+}
+export async function patchCustom(tenantId: string, id: string, b: { enabled?: boolean; template?: string }) {
+  const cur = await prisma.smsCustomScenario.findFirst({ where: { id, tenantId } });
+  if (!cur) throw notFound("سناریو پیدا نشد");
+  const text = b.template === undefined ? undefined : checkText(b.template);
+  return prisma.smsCustomScenario.update({ where: { id }, data: { enabled: b.enabled, ...(text === undefined ? {} : text === cur.template ? { pendingTemplate: null, reviewNote: "" } : { pendingTemplate: text, reviewNote: "" }) } });
+}
+export async function deleteCustom(tenantId: string, id: string) {
+  if (!(await prisma.smsCustomScenario.deleteMany({ where: { id, tenantId } })).count) throw notFound("سناریو پیدا نشد");
+}
+
+// ── support review queue ──
+
+export async function reviewQueue() {
+  const [builtIn, custom] = await Promise.all([
+    prisma.smsScenario.findMany({ where: { pendingTemplate: { not: null } } }),
+    prisma.smsCustomScenario.findMany({ where: { pendingTemplate: { not: null } } }),
+  ]);
+  const names = await tenantNames([...builtIn, ...custom].map((x) => x.tenantId));
+  return [
+    ...builtIn.map((x) => ({ id: `${x.tenantId}:${x.kind}`, salon: names.get(x.tenantId) ?? "", title: SCENARIO_DEFAULTS[x.kind as ScenarioKind]?.title ?? x.kind, current: x.template, pending: x.pendingTemplate! })),
+    ...custom.map((x) => ({ id: x.id, salon: names.get(x.tenantId) ?? "", title: `${x.title} (سناریوی دلخواه)`, current: x.template ?? "", pending: x.pendingTemplate! })),
+  ];
+}
+export const tenantNames = async (ids: string[]) => new Map((await prisma.tenant.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })).map((t) => [t.id, t.name]));
+
+/** `expected` is the wording support actually read, so a text changed in the meantime is never approved unseen. */
+export async function review(id: string, approve: boolean, expected: string, note: string) {
+  const [tenantPart, kind] = id.split(":");
+  const builtIn = kind ? await prisma.smsScenario.findUnique({ where: { tenantId_kind: { tenantId: tenantPart, kind: kind as SmsKind } } }) : null;
+  const custom = kind ? null : await prisma.smsCustomScenario.findUnique({ where: { id } });
+  const row = builtIn ?? custom;
+  if (!row?.pendingTemplate) throw notFound("درخواستی برای تأیید پیدا نشد");
+  if (row.pendingTemplate !== expected) throw conflict("متن در این فاصله عوض شده است؛ دوباره بررسی کنید", "TEXT_CHANGED");
+  const data = approve ? { template: row.pendingTemplate, pendingTemplate: null, reviewNote: "" } : { pendingTemplate: null, reviewNote: note || "تأیید نشد" };
+  if (builtIn) await prisma.smsScenario.update({ where: { tenantId_kind: { tenantId: tenantPart, kind: kind as SmsKind } }, data });
+  else await prisma.smsCustomScenario.update({ where: { id }, data });
+  await notify(row.tenantId, { title: approve ? "متن پیامک تأیید شد" : "متن پیامک رد شد", body: approve ? "متن تازه از همین حالا استفاده می‌شود." : note || "برای اصلاح، بخش سناریوها را ببینید.", href: "/sms?tab=scenarios" });
 }
 
 /** Sends a scenario message for an appointment, if the salon has that scenario on. */
@@ -194,6 +307,12 @@ export async function onAppointmentCreated(tenantId: string, p: Record<string, u
   const a = await apptCtx(tenantId, String(p.id));
   if (a?.status === "CONFIRMED") await sendScenario(tenantId, "CONFIRM", a, `${p.id}`);
 }
+/** An online request: tell the salon's owner by SMS, as long as there is credit. */
+export async function onAppointmentRequested(tenantId: string, p: Record<string, unknown>) {
+  const a = await apptCtx(tenantId, String(p.id));
+  const owner = await prisma.user.findFirst({ where: { tenantId, role: "OWNER", active: true }, select: { phone: true } });
+  if (a && owner?.phone) await sendSms(tenantId, { phone: owner.phone, text: `درخواست نوبت تازه: ${a.customerName} — ${a.serviceName}، ${dateFa(a.date)} ساعت ${timeFa(a.startMin)} (${a.staffName})`, kind: "BOOKING_ALERT", relatedId: String(p.id) });
+}
 export async function onAppointmentStatus(tenantId: string, p: Record<string, unknown>) {
   const a = await apptCtx(tenantId, String(p.id));
   if (!a) return;
@@ -210,7 +329,7 @@ export async function onAppointmentMoved(tenantId: string, p: Record<string, unk
 
 /** Reminders for confirmed appointments and birthday greetings. Safe to run as often as you like: each message goes out once. */
 export async function runDue(now: Now = tehranNow(), at: Date = new Date()) {
-  const out = { reminders: 0, birthdays: 0, skipped: 0 };
+  const out = { reminders: 0, birthdays: 0, custom: 0, skipped: 0 };
   const active = async (tenantId: string) => assertModuleActive(tenantId, "sms").then(() => true, () => false);
 
   const appts = await prisma.appointment.findMany({
@@ -244,7 +363,42 @@ export async function runDue(now: Now = tehranNow(), at: Date = new Date()) {
     const r = await sendSms(c.tenantId, { customerId: c.id, phone: c.phone, text: render(s.template, { name: c.name, salon: tenant?.name ?? "" }), kind: "BIRTHDAY", relatedId: `${c.id}:${now.date.slice(0, 4)}` });
     if (r.status === "SENT") out.birthdays++; else out.skipped++;
   }
+  await runCustom(now, at, out, async (tenantId) => { if (!okTenants.has(tenantId)) okTenants.set(tenantId, await active(tenantId)); return okTenants.get(tenantId)!; });
   return out;
+}
+
+/** The salon's own scenarios, once support has approved their wording. Daytime only. */
+async function runCustom(now: Now, at: Date, out: { custom: number; skipped: number }, active: (t: string) => Promise<boolean>) {
+  if (now.minute < 9 * 60 || now.minute > 21 * 60) return;
+  const list = await prisma.smsCustomScenario.findMany({ where: { enabled: true, template: { not: null } } });
+  for (const s of list) {
+    if (!(await active(s.tenantId))) continue;
+    const salon = (await prisma.tenant.findUnique({ where: { id: s.tenantId }, select: { name: true } }))?.name ?? "";
+    const targets: { key: string; customerId: string; phone: string; vars: Record<string, string> }[] = [];
+    if (s.trigger === "INACTIVE") {
+      const from = new Date(`${addDays(now.date, -s.offset)}T00:00:00+03:30`), to = new Date(from.getTime() + 86_400_000);
+      const last = await prisma.customerVisit.groupBy({ by: ["customerId"], where: { tenantId: s.tenantId }, _max: { at: true } });
+      const ids = last.filter((v) => v._max.at && v._max.at >= from && v._max.at < to).map((v) => v.customerId);
+      const customers = await prisma.customer.findMany({ where: { tenantId: s.tenantId, id: { in: ids }, archivedAt: null }, select: { id: true, name: true, phone: true } });
+      for (const c of customers) targets.push({ key: `${s.id}:${c.id}:${now.date}`, customerId: c.id, phone: c.phone, vars: { name: c.name, salon } });
+    } else {
+      const date = s.trigger === "AFTER_VISIT" ? { equals: new Date(`${addDays(now.date, -s.offset)}T00:00:00Z`) } : { gte: new Date(`${now.date}T00:00:00Z`), lte: new Date(`${addDays(now.date, Math.ceil(s.offset / 24))}T00:00:00Z`) };
+      const appts = await prisma.appointment.findMany({ where: { tenantId: s.tenantId, status: s.trigger === "AFTER_VISIT" ? "DONE" : "CONFIRMED", date }, select: { id: true } });
+      for (const { id } of appts) {
+        const a = await apptCtx(s.tenantId, id);
+        if (!a) continue;
+        if (s.trigger === "BEFORE_APPT") {
+          const mins = (instantOf(a.date, a.startMin).getTime() - at.getTime()) / 60_000;
+          if (mins <= 0 || mins > s.offset * 60) continue;
+        }
+        targets.push({ key: `${s.id}:${id}`, customerId: a.customerId, phone: a.phone, vars: { name: a.customerName, salon, service: a.serviceName, staff: a.staffName, date: dateFa(a.date), time: timeFa(a.startMin) } });
+      }
+    }
+    for (const t of targets) {
+      const r = await sendSms(s.tenantId, { customerId: t.customerId, phone: t.phone, text: render(s.template!, t.vars), kind: "CUSTOM", relatedId: t.key });
+      if (r.status === "SENT") out.custom++; else if (r.status !== "DUPLICATE") out.skipped++;
+    }
+  }
 }
 
 // ───────── history & stats ─────────

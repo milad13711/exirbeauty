@@ -1,6 +1,7 @@
 import { compile } from "./http/router";
 import type { Route } from "./http/types";
 import { MODULES } from "./modules";
+import { notifyRoutes } from "./platform/notify.routes";
 import { platformRoutes } from "./platform/routes";
 
 /**
@@ -10,7 +11,7 @@ import { platformRoutes } from "./platform/routes";
  */
 export function allRoutes(): Route[] {
   const fromModules = MODULES.flatMap((m) => (m.routes ?? []).map((r): Route => ({ ...r, module: r.module ?? (m.scope === "TENANT" ? m.id : undefined) })));
-  return [...platformRoutes, ...fromModules];
+  return [...platformRoutes, ...notifyRoutes, ...fromModules];
 }
 
 export const routeTable = compile(allRoutes());

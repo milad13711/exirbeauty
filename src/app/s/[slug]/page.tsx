@@ -7,6 +7,7 @@ import { Button, Card, Field, TextButton, fieldCls } from "@/components/ui";
 import { Chip, ErrorNote, Spinner } from "@/components/live/ui";
 import { ApiError, errorText } from "@/lib/api";
 import { crm, type Receipt } from "@/lib/crmApi";
+import { portal } from "@/lib/portalApi";
 import { addDays, faDate, faNum, fmtMin, todayLocal, toman } from "@/lib/fmt";
 import { digits, isPhone } from "@/lib/validate";
 import { useQuery } from "@/lib/useQuery";
@@ -26,12 +27,17 @@ function Wizard({ slug }: { slug: string }) {
   const [who, setWho] = useState(ANY);
   const [date, setDate] = useState(todayLocal());
   const [time, setTime] = useState<number | null>(null);
-  const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [note, setNote] = useState("");
+  const [typedName, setName] = useState(""); const [typedPhone, setPhone] = useState(""); const [note, setNote] = useState("");
+  const account = useQuery(() => portal.me().catch(() => null), []);
+  const [forOther, setForOther] = useState(false);
+  const self = account.data?.salon.slug === slug ? account.data : null;
+  const name = self && !forOther ? self.name : typedName, phone = self && !forOther ? self.phone : typedPhone;
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Receipt | null>(null);
   const [wait, setWait] = useState<"idle" | "sent">("idle");
   const [styleId, setStyleId] = useState("");
   const [photo, setPhoto] = useState(""); const [link, setLink] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
   const [code, setCode] = useState(""); const [codeSent, setCodeSent] = useState(false);
   const looks = useQuery(() => crm.publicStyles(slug).catch(() => ({ enabled: false, styles: [] })), [slug]);
 
@@ -127,7 +133,9 @@ function Wizard({ slug }: { slug: string }) {
                 ) : (
                   <label className="inline-flex min-h-control-sm cursor-pointer items-center gap-1 text-[13px] font-bold text-rose"><ImagePlus size={15} />افزودن عکس<input type="file" accept="image/*" className="sr-only" onChange={(e) => choosePhoto(e.target.files?.[0])} /></label>
                 )}
-                <input aria-label="لینک نمونه" placeholder="لینک نمونه، مثلاً پینترست" value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} />
+                {linkOpen || link
+                  ? <input aria-label="لینک نمونه" placeholder="لینک نمونه، مثلاً پینترست" value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoFocus />
+                  : <div><TextButton onClick={() => setLinkOpen(true)}>+ افزودن لینک</TextButton></div>}
               </section>
             )}
           </div>
@@ -156,8 +164,8 @@ function Wizard({ slug }: { slug: string }) {
                 <p>در این روز وقت خالی وجود ندارد؛ روز دیگری را انتخاب کنید یا به لیست انتظار بپیوندید.</p>
                 {wait === "sent" ? <p className="rounded-lg bg-sagesoft p-2.5 text-center text-xs text-sage">به لیست انتظار اضافه شدید؛ سالن با شما تماس می‌گیرد.</p> : (
                   <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                    <input aria-label="نام" placeholder="نام و نام خانوادگی" value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} />
-                    <input aria-label="موبایل" placeholder="09123456789" dir="ltr" style={{ textAlign: "right" }} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldCls} />
+                    {!(self && !forOther) && <><input aria-label="نام" placeholder="نام و نام خانوادگی" value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} />
+                    <input aria-label="موبایل" placeholder="09123456789" dir="ltr" style={{ textAlign: "right" }} value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldCls} /></>}
                     <Button onClick={joinWait} disabled={busy}>پیوستن به لیست انتظار</Button>
                   </div>
                 )}
@@ -168,10 +176,16 @@ function Wizard({ slug }: { slug: string }) {
         {step === 3 && (
           <div className="space-y-4">
             <h2 className="font-bold">اطلاعات شما</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {self && (
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="نوبت برای چه کسی است؟">
+                <Chip active={!forOther} onClick={() => { setForOther(false); setCode(""); setCodeSent(false); }}>برای خودم</Chip>
+                <Chip active={forOther} onClick={() => { setForOther(true); setCode(""); setCodeSent(false); }}>برای یک نفر دیگر</Chip>
+              </div>
+            )}
+            {self && !forOther ? <p className="rounded-xl bg-surface2 p-3 text-sm">{self.name} · <bdi dir="ltr">{self.phone}</bdi></p> : <div className="grid gap-3 sm:grid-cols-2">
               <Field label="نام و نام خانوادگی"><input value={name} onChange={(e) => setName(e.target.value)} className={fieldCls} autoComplete="name" /></Field>
               <Field label="شماره موبایل"><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="09123456789" style={{ textAlign: "right" }} className={fieldCls} autoComplete="tel" /></Field>
-            </div>
+            </div>}
             <Field label="توضیحات (اختیاری)"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
             {photo && (
               <div className="space-y-2">

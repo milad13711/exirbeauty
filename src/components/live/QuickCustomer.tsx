@@ -57,10 +57,10 @@ export function QuickCustomer({ onPick }: { onPick: (c: CustomerRow) => void }) 
 
   return (
     <div className="space-y-2 rounded-xl border border-line p-3">
+      <input value={name} onChange={(e) => { setName(e.target.value); setDup(null); setErr(""); }} onKeyDown={enter} aria-label="نام مشتری" placeholder="نام و نام خانوادگی" className={fieldCls} />
       <input value={phone} onChange={(e) => { setPhone(e.target.value); setDup(null); setErr(""); }} onKeyDown={enter} aria-label="شماره موبایل مشتری" placeholder="شماره موبایل" inputMode="tel" dir="ltr" style={{ textAlign: "right" }} className={fieldCls} autoFocus />
       {taken ? <DuplicateCheck matches={taken} onPick={onPick} onNew={() => {}} /> : (
         <>
-          <input value={name} onChange={(e) => { setName(e.target.value); setDup(null); setErr(""); }} onKeyDown={enter} aria-label="نام مشتری" placeholder="نام و نام خانوادگی" className={fieldCls} />
           {dup && <DuplicateCheck matches={dup} onPick={onPick} onNew={() => { setDup(null); void create(true); }} />}
           {err && <p role="alert" className="text-xs text-danger">{err}</p>}
         </>

@@ -52,8 +52,10 @@ const sample = (message: string, name = "سارا") => render(message, { name })
 export async function preview(tenantId: string, seg: Segment, message: string) {
   const people = await audience(tenantId, seg);
   const sell = (await getPricing()).sell, acc = await account(tenantId);
+  // Campaign text is the salon's own, so it goes through its own panel and is paid there.
   const cost = people.length * parts(sample(message, firstName(people[0]?.name ?? "سارا"))) * sell;
-  return { count: people.length, tooMany: people.length > MAX_AUDIENCE, sample: people.slice(0, 5).map((p) => p.name), cost, balance: acc.balance, enough: acc.balance >= cost, text: sample(message, firstName(people[0]?.name ?? "سارا")) };
+  const panelReady = acc.panel.status === "ACTIVE";
+  return { count: people.length, tooMany: people.length > MAX_AUDIENCE, sample: people.slice(0, 5).map((p) => p.name), cost, balance: acc.panel.credit?.credit ?? 0, enough: panelReady, panelReady, text: sample(message, firstName(people[0]?.name ?? "سارا")) };
 }
 
 // ───────── sending ─────────
@@ -77,7 +79,7 @@ export async function create(tenantId: string, b: { name: string; message: strin
   const p = await preview(tenantId, b.segment, b.message);
   if (!p.count) throw badRequest("هیچ مشتری با این شرایط پیدا نشد");
   if (p.tooMany) throw conflict(`مخاطب بیش از ${MAX_AUDIENCE} نفر است؛ شرط‌ها را محدودتر کنید`, "AUDIENCE_TOO_LARGE", { count: p.count });
-  if (!p.enough) throw conflict("اعتبار پیامک برای این کمپین کافی نیست؛ ابتدا شارژ کنید", "NO_CREDIT", { cost: p.cost, balance: p.balance });
+  if (!p.enough) throw conflict("ارسال کمپین با متن دلخواه فقط با پنل اختصاصی exirsms ممکن است", "PANEL_REQUIRED");
 
   if (b.sendAt) {
     const when = instantOf(b.sendAt.date, b.sendAt.minute);

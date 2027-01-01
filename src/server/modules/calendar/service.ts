@@ -4,6 +4,7 @@ import { smsGateway } from "../../platform/sms";
 import { Prisma, type Appointment } from "@prisma/client";
 import { prisma } from "../../db";
 import { badRequest, conflict, forbidden, notFound, tooMany, HttpError } from "../../http/errors";
+import { notify } from "../../platform/notify";
 import { emit } from "../../platform/events";
 import { planLimits } from "../../platform/limits";
 import { assertModuleActive } from "../../platform/modules/service";
@@ -280,9 +281,21 @@ export async function publicBook(slug: string, b: { serviceId: string; staffId?:
 
   const appt = await insertAppointment(tenant.id, { customerId: customer.id, staffId: pick.staffId, serviceId: b.serviceId, date: b.date, startMin: b.startMin, note: b.note, status: settings.autoConfirm && !b.photo && !(b.link && !b.styleId) ? "CONFIRMED" : "PENDING", source: "ONLINE", wanted: { styleId: b.styleId, link: b.link, photo: b.photo } }, { grid: true, leadMin: settings.leadHours * 60 });
   // A friend-referral link (?ref=CODE) is handed to whoever handles referrals; calendar neither knows nor cares who.
+  // The salon and the chosen artist hear about it at once: bell, phone notice and (if they have credit) SMS.
+  await announceBooking(tenant.id, { id: appt.id, staffId: pick.staffId, customer: customer.name, service: appt.serviceName, staff: pick.name, date: b.date, startMin: b.startMin, status: appt.status });
   if (b.ref) await emit("referral.code", tenant.id, { customerId: customer.id, code: b.ref });
   // The public caller gets a receipt, not the salon's internal record.
   return { id: appt.id, status: appt.status, date: appt.date, startMin: appt.startMin, serviceName: appt.serviceName, staffName: pick.name };
+}
+
+async function announceBooking(tenantId: string, a: { id: string; staffId: string; customer: string; service: string; staff: string; date: string; startMin: number; status: string }) {
+  try {
+    const user = (await prisma.staff.findFirst({ where: { id: a.staffId, tenantId }, select: { userId: true } }))?.userId;
+    const when = `${new Date(`${a.date}T12:00:00Z`).toLocaleDateString("fa-IR", { month: "long", day: "numeric" })} ساعت ${String(Math.floor(a.startMin / 60)).padStart(2, "0")}:${String(a.startMin % 60).padStart(2, "0")}`;
+    const title = a.status === "PENDING" ? "درخواست نوبت تازه" : "نوبت آنلاین تازه";
+    await notify(tenantId, { title, body: `${a.customer} · ${a.service} · ${when} · ${a.staff}`, href: "/calendar" }, user ? [user] : []);
+    await emit("appointment.requested", tenantId, { id: a.id });
+  } catch (e) { console.error("[booking] could not announce", a.id, e); }
 }
 
 const bookKey = (tenantId: string, phone: string) => `book:${tenantId}:${phone}`;

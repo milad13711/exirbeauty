@@ -1,5 +1,6 @@
-import { StaffShell } from "@/components/staff/StaffShell";
+import { redirect } from "next/navigation";
 
-export default function MyLayout({ children }: { children: React.ReactNode }) {
-  return <StaffShell>{children}</StaffShell>;
+// The old staff mini-app only ever showed sample data. Staff now sign in to the salon panel like everyone else.
+export default function MyLayout() {
+  redirect("/login");
 }

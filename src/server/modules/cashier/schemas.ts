@@ -42,3 +42,4 @@ export const accountBody = z.object({ kind: z.enum(["CASHBOX", "BANK", "PERSONAL
 export const accountPatch = z.object({ name: text(60).min(2).optional(), active: z.boolean().optional(), cardLast4: last4.optional() });
 export const closeBody = z.object({ countedCash: money, note: text(300).default("") });
 export const refundPayBody = z.object({ method: z.enum(["CASH", "CARD"]), accountId: id.nullish() });
+export const settleBody = z.object({ staffId: id, amount: z.number().int().min(1).max(1_000_000_000), method: z.enum(["CASH", "CARD"]), accountId: id.nullish() });

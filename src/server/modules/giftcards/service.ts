@@ -49,7 +49,7 @@ async function textRecipient(tenantId: string, cardId: string, phone: string, fr
   try {
     await assertModuleActive(tenantId, "sms");
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } });
-    const r = await sendSms(tenantId, { phone, text: `${to} عزیز، ${from} یک کارت هدیه ${amount.toLocaleString("en-US")} تومانی از ${tenant?.name ?? "سالن"} برایتان فرستاده است. کد: ${code}`, kind: "MANUAL", relatedId: `gift:${cardId}` });
+    const r = await sendSms(tenantId, { phone, text: `${to.slice(0, 30)} عزیز، ${from.slice(0, 30)} یک کارت هدیه ${amount.toLocaleString("en-US")} تومانی از ${tenant?.name ?? "سالن"} برایتان فرستاده است. کد: ${code}`, kind: "GIFT", relatedId: `gift:${cardId}` });
     return r.status === "SENT";
   } catch { return false; }
 }

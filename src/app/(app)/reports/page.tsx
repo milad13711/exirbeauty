@@ -1,5 +1,5 @@
-import { ReportsApp } from "@/components/ReportsApp";
+import { LiveReports } from "@/components/live/LiveReports";
 
 export default function Reports() {
-  return <ReportsApp />;
+  return <LiveReports />;
 }

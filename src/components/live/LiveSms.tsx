@@ -8,12 +8,14 @@ import { crm, type SmsKind, type SmsMessage, type SmsScenario } from "@/lib/crmA
 import { errorText } from "@/lib/api";
 import { faDate, faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
+import { smsChanged } from "@/lib/files";
+import { CustomScenarios, DedicatedNumber, LinePrefs, PanelTopup, Review } from "./SmsExtras";
 import { parts, render } from "@/server/modules/sms/text"; // pure helpers, shared so the preview counts exactly like the server
 
-const KIND: Record<SmsKind, string> = { MANUAL: "دستی", CONFIRM: "تأیید نوبت", MOVED: "جابه‌جایی", CANCEL: "لغو نوبت", REMINDER_24: "یادآوری ۲۴ساعته", REMINDER_2: "یادآوری ۲ساعته", THANKS: "تشکر", BIRTHDAY: "تولد", CAMPAIGN: "کمپین", REVIEW: "درخواست نظر" };
+const KIND: Record<SmsKind, string> = { OCCASION: "مناسبت", GIFT: "کارت هدیه", BOOKING_ALERT: "اعلان نوبت", CUSTOM: "سناریوی دلخواه", MANUAL: "دستی", CONFIRM: "تأیید نوبت", MOVED: "جابه‌جایی", CANCEL: "لغو نوبت", REMINDER_24: "یادآوری ۲۴ساعته", REMINDER_2: "یادآوری ۲ساعته", THANKS: "تشکر", BIRTHDAY: "تولد", CAMPAIGN: "کمپین", REVIEW: "درخواست نظر" };
 const STATUS: Record<SmsMessage["status"], { label: string; tone: Tone }> = { SENT: { label: "ارسال‌شده", tone: "sage" }, FAILED: { label: "ناموفق", tone: "danger" }, BLOCKED: { label: "نبود اعتبار", tone: "amber" }, QUEUED: { label: "در صف", tone: "neutral" } };
 const SAMPLE: Record<string, string> = { name: "سارا", salon: "سالن شما", service: "رنگ ریشه", staff: "مریم", date: "۱۵ مهر", time: "۱۰:۳۰" };
-type Tab = "credit" | "scenarios" | "send" | "history";
+type Tab = "credit" | "scenarios" | "send" | "number" | "history";
 
 function Credit() {
   const me = useMe();
@@ -33,14 +35,18 @@ function Credit() {
     <div className="space-y-4">
       {a.low && <p className="flex items-center gap-2 rounded-xl bg-ambersoft p-3 text-sm font-semibold text-amber"><AlertTriangle size={16} />اعتبار پیامک رو به پایان است؛ با اتمام آن، پیام‌های خودکار ارسال نمی‌شوند.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="اعتبار فعلی" value={toman(a.balance)} icon={<Wallet size={16} />} tone={a.low ? "amber" : "sage"} />
-        <Stat label="هزینه هر پیامک" value={toman(a.pricing.sell)} sub="برای هر ۷۰ کاراکتر" />
+        <Stat label="اعتبار خط شرکت" value={toman(a.balance)} sub="فقط پیام‌های خودکار" icon={<Wallet size={16} />} tone={a.low ? "amber" : "sage"} />
+        {a.panel.status === "ACTIVE"
+          ? <Stat label="اعتبار پنل اختصاصی" value={a.panel.credit ? toman(a.panel.credit.credit) : "—"} sub={a.panel.credit ? "حساب شما در exirsms" : "اکنون در دسترس نیست"} icon={<Wallet size={16} />} tone="sage" />
+          : <Stat label="هزینه هر پیامک" value={toman(a.lines.vipPrice)} sub="خط VIP · هر ۷۰ کاراکتر" />}
         <Stat label="ارسال ۳۰ روز اخیر" value={faNum(st.data?.sent ?? 0)} sub={st.data ? `${faNum(st.data.failed)} ناموفق · ${faNum(st.data.blocked)} بدون اعتبار` : undefined} />
         <Stat label="هزینه ۳۰ روز اخیر" value={toman(st.data?.spend ?? 0)} />
       </div>
+      {canManage(me) && <LinePrefs a={a} onSaved={acc.reload} />}
+      {canManage(me) && a.panel.status === "ACTIVE" && <PanelTopup />}
       {canManage(me) && (
         <Card className="p-5">
-          <CardHead title="شارژ اعتبار" hint="پرداخت امن با درگاه؛ اعتبار بلافاصله اضافه می‌شود" />
+          <CardHead title="شارژ اعتبار خط شرکت" hint="پرداخت امن با درگاه؛ اعتبار بلافاصله اضافه می‌شود" />
           {err && <div className="mb-3"><ErrorNote message={err} /></div>}
           <div className="grid gap-3 sm:grid-cols-3">
             {pk.data?.map((p) => (
@@ -75,8 +81,8 @@ function Credit() {
 }
 
 function ScenarioCard({ s, canEdit, onSaved }: { s: SmsScenario; canEdit: boolean; onSaved: () => void }) {
-  const [text, setText] = useState(s.template); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const dirty = text.trim() !== s.template;
+  const [text, setText] = useState(s.pending ?? s.template); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const dirty = text.trim() !== (s.pending ?? s.template);
   const preview = render(text, SAMPLE);
   async function save(p: { enabled?: boolean; template?: string }) {
     setErr(""); setBusy(true);
@@ -88,11 +94,12 @@ function ScenarioCard({ s, canEdit, onSaved }: { s: SmsScenario; canEdit: boolea
         <div><p className="font-extrabold text-ink">{s.title}</p><p className="text-xs text-ink3">متغیرها: {s.vars.map((v) => `{${v}}`).join("  ")}</p></div>
         <Toggle on={s.enabled} onChange={(v) => canEdit && save({ enabled: v })} label={`فعال‌سازی ${s.title}`} />
       </div>
+      <Review pending={s.pending} note={s.reviewNote} />
       <textarea className={`${fieldCls} mt-3 min-h-24`} value={text} onChange={(e) => setText(e.target.value)} readOnly={!canEdit} maxLength={500} />
       <p className="mt-2 rounded-xl bg-surface2 p-3 text-[13px] leading-6 text-ink2">{preview}</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink3">
         <span>{faNum([...preview].length)} کاراکتر · {faNum(parts(preview))} پیامک</span>
-        {canEdit && dirty && <Button disabled={busy} onClick={() => save({ template: text })}>ذخیره متن</Button>}
+        {canEdit && dirty && <Button disabled={busy} onClick={() => save({ template: text })}>ارسال برای تأیید</Button>}
       </div>
       {err && <div className="mt-2"><ErrorNote message={err} /></div>}
     </Card>
@@ -104,8 +111,12 @@ function Scenarios() {
   if (sc.loading && !sc.data) return <Spinner />;
   if (!sc.data) return <ErrorNote message={errorText(sc.error)} onRetry={sc.reload} />;
   return (
+    <div className="space-y-4">
+    <p className="rounded-xl bg-surface2 p-3 text-[13px] leading-6 text-ink2">متن تازه پس از تأیید پشتیبانی فعال می‌شود؛ تا آن موقع متن قبلی ارسال می‌شود.</p>
+    <CustomScenarios canEdit={canManage(me)} />
     <div className="grid gap-3 lg:grid-cols-2">
-      {sc.data.map((s) => <ScenarioCard key={`${s.kind}-${s.template}-${s.enabled}`} s={s} canEdit={canManage(me)} onSaved={sc.reload} />)}
+      {sc.data.map((s) => <ScenarioCard key={`${s.kind}-${s.template}-${s.pending}-${s.enabled}`} s={s} canEdit={canManage(me)} onSaved={sc.reload} />)}
+    </div>
     </div>
   );
 }
@@ -119,12 +130,13 @@ function SendManual({ onSent }: { onSent: () => void }) {
     setMsg(null); setBusy(true);
     try {
       await crm.smsSend(pick ? { customerId: pick.id, text } : { phone, text });
+      smsChanged();
       setMsg({ ok: true, text: "پیامک ارسال شد." }); setText(""); onSent();
     } catch (e) { setMsg({ ok: false, text: errorText(e) }); } finally { setBusy(false); }
   }
   return (
     <Card className="max-w-xl space-y-3 p-5">
-      <CardHead title="ارسال پیامک تکی" hint="هزینه از اعتبار شما کسر می‌شود" />
+      <CardHead title="ارسال پیامک تکی" hint="با پنل اختصاصی شما ارسال و از حساب exirsms کسر می‌شود" />
       {pick ? (
         <p className="flex items-center justify-between rounded-xl bg-surface2 p-3 text-sm"><span>به: <b>{pick.name}</b></span><button className="cursor-pointer text-xs font-bold text-rose" onClick={() => setPick(null)}>تغییر</button></p>
       ) : (
@@ -165,17 +177,54 @@ function History({ tick }: { tick: number }) {
   );
 }
 
+/** Free text is only ever sent through the salon's own panel. */
+function NeedsPanel({ onChanged }: { onChanged: () => void }) {
+  const me = useMe();
+  const acc = useQuery(crm.smsAccount, []);
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  if (!acc.data) return acc.loading ? <Spinner /> : <ErrorNote message={errorText(acc.error)} onRetry={acc.reload} />;
+  const p = acc.data.panel;
+  async function done() {
+    setErr(""); setBusy(true);
+    try { await crm.smsPanelRequest(); await acc.reload(); onChanged(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Card className="max-w-xl space-y-3 p-5">
+      <CardHead title="پنل اختصاصی لازم است" hint="پیام دلخواه با خط شرکت ارسال نمی‌شود" />
+      {p.status === "REQUESTED" ? <p className="rounded-xl bg-ambersoft p-3 text-sm leading-7 text-amber">درخواست شما ثبت شد. پشتیبانی پنل را بررسی و فعال می‌کند و خبرتان می‌دهیم.</p> : (
+        <>
+          <ol className="list-inside list-decimal space-y-1 text-sm leading-7 text-ink2">
+            <li>در سامانه‌ی <a className="font-bold underline" href="https://exirsms.ir" target="_blank" rel="noreferrer">exirsms.ir</a> ثبت‌نام و احراز هویت کنید.</li>
+            <li>سپس دکمه‌ی زیر را بزنید تا پشتیبانی پنل شما را وصل کند.</li>
+          </ol>
+          {p.status === "REJECTED" && <ErrorNote message={p.note} />}
+          {err && <ErrorNote message={err} />}
+          {canManage(me) && <Button disabled={busy} onClick={done}>ثبت‌نام و احراز هویت را انجام دادم</Button>}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function SendGate({ onSent }: { onSent: () => void }) {
+  const acc = useQuery(crm.smsAccount, []);
+  if (!acc.data) return acc.loading ? <Spinner /> : <ErrorNote message={errorText(acc.error)} onRetry={acc.reload} />;
+  return acc.data.panel.status === "ACTIVE" ? <SendManual onSent={onSent} /> : <NeedsPanel onChanged={acc.reload} />;
+}
+
 function Hub({ initialTab }: { initialTab?: string }) {
-  const [tab, setTab] = useState<Tab>((["credit", "scenarios", "send", "history"] as const).find((t) => t === initialTab) ?? "credit");
+  const me = useMe();
+  const [tab, setTab] = useState<Tab>((["credit", "scenarios", "send", "number", "history"] as const).find((t) => t === initialTab) ?? "credit");
   const [tick, setTick] = useState(0);
-  const tabs: [Tab, string][] = [["credit", "اعتبار و شارژ"], ["scenarios", "سناریوهای خودکار"], ["send", "ارسال دستی"], ["history", "تاریخچه"]];
+  const tabs: [Tab, string][] = [["credit", "اعتبار و شارژ"], ["scenarios", "سناریوهای خودکار"], ["send", "ارسال دستی"], ...(canManage(me) ? [["number", "شماره‌ی اختصاصی"] as [Tab, string]] : []), ["history", "تاریخچه"]];
   return (
     <div className="space-y-4">
-      <PageTitle title="پیامک" sub="اعتبار پیش‌پرداخت، پیام‌های خودکار نوبت و ارسال دستی" />
+      <PageTitle title="پیامک" sub="پیام‌های خودکار با خط شرکت؛ پیام دلخواه با پنل اختصاصی شما" />
       <Tabs items={tabs} value={tab} onChange={setTab} className="!mb-0" />
       {tab === "credit" && <Credit />}
       {tab === "scenarios" && <Scenarios />}
-      {tab === "send" && <SendManual onSent={() => setTick((n) => n + 1)} />}
+      {tab === "send" && <SendGate onSent={() => setTick((n) => n + 1)} />}
+      {tab === "number" && <DedicatedNumber />}
       {tab === "history" && <History tick={tick} />}
     </div>
   );

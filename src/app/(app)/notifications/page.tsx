@@ -1,6 +1,5 @@
-import { NotificationList } from "@/components/NotificationList";
-import { PageTitle } from "@/components/ui";
+import { LiveNotifications } from "@/components/live/LiveNotifications";
 
 export default function Notifications() {
-  return (<><PageTitle title="اعلان‌ها" sub="نوبت‌های جدید، لغوها، بازخوردها و پاسخ پشتیبانی" /><NotificationList aud="salon" /></>);
+  return <LiveNotifications />;
 }

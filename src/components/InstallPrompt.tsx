@@ -20,7 +20,7 @@ export function InstallPrompt({ link }: { link?: string }) {
       {ev ? (
         <Button onClick={async () => { await ev.prompt(); installState.ev = null; window.dispatchEvent(new Event("exir-install")); }}><Download size={16} />نصب روی این گوشی</Button>
       ) : ios ? (
-        <p className="flex items-start gap-2 text-sm leading-7 text-ink2"><Share size={16} className="mt-1.5 shrink-0 text-rose" />در Safari دکمه‌ی <b>اشتراک‌گذاری</b> را بزنید و «<b>Add to Home Screen</b>» را انتخاب کنید.</p>
+        <p className="flex items-start gap-2 text-sm leading-7 text-ink2"><Share size={16} className="mt-1.5 shrink-0 text-rose" /><span>در Safari دکمه‌ی <b>اشتراک‌گذاری</b> را بزنید و «<b><bdi>Add to Home Screen</bdi></b>» را انتخاب کنید.</span></p>
       ) : (
         <p className="text-sm leading-7 text-ink2">در Chrome از منوی سه‌نقطه «<b>Install app</b>» یا «<b>Add to Home screen</b>» را بزنید.</p>
       )}

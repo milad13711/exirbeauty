@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Toggle, fieldCls } from "@/components/ui";
 import { AdminGate } from "@/components/live/AdminGate";
 import { ErrorNote, Spinner } from "@/components/live/ui";
+import { AdminSmsSupport } from "@/components/live/AdminSmsSupport";
 import { SmsProviderCard } from "@/components/live/SmsProviderCard";
 import { errorText } from "@/lib/api";
 import { crm } from "@/lib/crmApi";
@@ -23,11 +24,12 @@ function Board() {
   return (
     <>
       <PageTitle title="پیامک و درآمد" sub="قیمت هر پیامک، بسته‌های شارژ و اصلاح دستی اعتبار سالن‌ها" />
+      <AdminSmsSupport />
       <SmsProviderCard />
       {msg && <p role="status" className={`mb-4 rounded-xl p-3 text-sm ${msg.ok ? "bg-sagesoft text-sage" : "bg-dangersoft text-danger"}`}>{msg.t}</p>}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="space-y-3 p-5">
-          <CardHead title="قیمت فروش هر پیامک" hint="برای هر ۷۰ کاراکتر؛ از پیام‌های بعدی اعمال می‌شود" />
+          <CardHead title="تعرفه‌ی پایه‌ی هر پیامک" hint="برای هر ۷۰ کاراکتر؛ از پیام‌های بعدی اعمال می‌شود" />
           <p className="text-sm">قیمت فعلی: <b>{toman(q.data.pricing.sell)}</b></p>
           <div className="flex gap-2"><input dir="ltr" inputMode="numeric" className={fieldCls} value={sell} onChange={(e) => setSell(e.target.value)} placeholder="قیمت جدید (تومان)" /><Button disabled={!n(sell)} onClick={() => run(() => crm.adminSmsPricing(n(sell)), "قیمت به‌روز شد.")}>ثبت</Button></div>
         </Card>

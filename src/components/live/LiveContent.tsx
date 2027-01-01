@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- uploaded salon images are small and already resized */
 import { useState } from "react";
-import { Camera, Download, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDown, Camera, Download, RefreshCw, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, fieldCls, type Tone, EmptyState } from "@/components/ui";
 import { LiveGate } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
@@ -49,13 +49,13 @@ function Board() {
     setBusy(true);
     try {
       const scheduledFor = status === "SCHEDULED" ? addDays(todayLocal(), when) : null;
-      if (editId) await crm.updatePost(editId, { caption: cap, tags: gen.tags, status, scheduledFor }); else await crm.createPost({ kind, caption: cap, tags: gen.tags, service: kind === "SERVICE" || kind === "OFFER" ? svc?.name ?? null : null, ...(needPhotos ? { beforeMediaId: photos.before!.id, afterMediaId: photos.after!.id } : {}), status, scheduledFor });
+      if (editId) await crm.updatePost(editId, { caption: cap, tags: [], status, scheduledFor }); else await crm.createPost({ kind, caption: cap, tags: [], service: kind === "SERVICE" || kind === "OFFER" ? svc?.name ?? null : null, ...(needPhotos ? { beforeMediaId: photos.before!.id, afterMediaId: photos.after!.id } : {}), status, scheduledFor });
       setMsg({ ok: true, t: note }); reset(); await posts.reload();
     } catch (e) { setMsg({ ok: false, t: errorText(e) }); } finally { setBusy(false); }
   }
   async function download() {
     setBusy(true); setMsg(null);
-    try { const b = await renderStory({ salon: c.salon, caption: cap.replace(/\n/g, " "), tags: gen.tags, ...(needPhotos ? { before: photos.before?.url, after: photos.after?.url } : {}), cta: "برای رزرو نوبت، لینک پروفایل", kind: k.gen }); const url = URL.createObjectURL(b); const a = document.createElement("a"); a.href = url; a.download = "story.png"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); setMsg({ ok: true, t: "کارت استوری دانلود شد." }); }
+    try { const b = await renderStory({ salon: c.salon, caption: cap.replace(/(^|\s)#\S+/g, " ").replace(/\n/g, " ").trim(), ...(needPhotos ? { before: photos.before?.url, after: photos.after?.url } : {}), cta: "ثبت درخواست", kind: k.gen }); const url = URL.createObjectURL(b); const a = document.createElement("a"); a.href = url; a.download = "story.png"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1500); setMsg({ ok: true, t: "کارت استوری دانلود شد." }); }
     catch { setMsg({ ok: false, t: "ساخت تصویر ممکن نشد." }); }
     setBusy(false);
   }
@@ -88,7 +88,6 @@ function Board() {
           )}
           {kind === "BIRTHDAY" && <p className="rounded-xl bg-surface2 p-3 text-sm text-ink2">{faNum(c.birthdaysThisMonth)} مشتری شما در این ماه ({monthName()}) تولد دارند. متن عمومی است و نام کسی ذکر نمی‌شود.</p>}
           <Field label="کپشن"><textarea rows={5} maxLength={2200} value={cap} onChange={(e) => setText(e.target.value)} className={`${fieldCls} leading-7`} /></Field>
-          <p className="text-xs text-ink3">{gen.tags.join(" ")}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => { setVariant(variant + 1); setText(null); }}><RefreshCw size={14} />کپشن دیگر</Button>
             <Button variant="ghost" onClick={download} disabled={busy}><Download size={14} />{busy ? "در حال ساخت…" : "دانلود کارت استوری"}</Button>
@@ -108,7 +107,7 @@ function Board() {
             <p className="text-[11px] font-extrabold text-rosedeep">{c.salon}</p>
             {needPhotos && <div className="mt-2 grid grid-cols-2 gap-1.5">{(["before", "after"] as const).map((w) => photos[w] ? <img key={w} src={photos[w]!.url} alt="" className="aspect-[4/5] w-full rounded-lg object-cover" /> : <span key={w} className="aspect-[4/5] rounded-lg bg-white/50" />)}</div>}
             <p className="mt-6 line-clamp-[10] whitespace-pre-line text-[11px] leading-5 text-ink">{cap}</p>
-            <p className="mt-auto rounded-full bg-plum py-1.5 text-center text-[10px] font-bold text-white">برای رزرو نوبت، لینک پروفایل</p>
+            <p className="mt-auto grid justify-items-center gap-0.5 pb-1 text-[11px] font-extrabold text-plum">ثبت درخواست<ArrowDown size={20} strokeWidth={2.5} /></p>
           </div>
         </Card>
       </div>

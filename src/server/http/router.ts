@@ -86,9 +86,10 @@ export async function dispatch(req: Request, segments: string[], table: Compiled
       req, params: hit.params!, query: new URL(req.url).searchParams, session, tenantId, ip: clientIp(req), headers,
       body: async () => {
         if (cachedBody !== undefined) return cachedBody;
-        if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) throw new HttpError(413, "TOO_LARGE", "حجم درخواست زیاد است");
+        const max = route.maxBody ?? MAX_BODY;
+        if (Number(req.headers.get("content-length") ?? 0) > max) throw new HttpError(413, "TOO_LARGE", "حجم درخواست زیاد است");
         const text = await req.text();
-        if (text.length > MAX_BODY) throw new HttpError(413, "TOO_LARGE", "حجم درخواست زیاد است");
+        if (text.length > max) throw new HttpError(413, "TOO_LARGE", "حجم درخواست زیاد است");
         if (!text) return (cachedBody = {});
         try { return (cachedBody = JSON.parse(text)); } catch { throw new HttpError(400, "BAD_JSON", "بدنه‌ی درخواست JSON معتبر نیست"); }
       },

@@ -1,4 +1,4 @@
-export type StoryOpts = { salon: string; caption: string; tags: string[]; before?: string; after?: string; cta: string; kind: string };
+export type StoryOpts = { salon: string; caption: string; before?: string; after?: string; cta: string; kind: string };
 
 const load = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
@@ -37,9 +37,9 @@ export async function renderStory(o: StoryOpts): Promise<Blob> {
   } else y = 520;
   ctx.fillStyle = "#2b1f25"; ctx.font = font(52, 600);
   for (const line of wrap(ctx, o.caption, W - 180).slice(0, 9)) { ctx.fillText(line, W - 90, y); y += 92; }
-  ctx.fillStyle = "#b4536f"; ctx.font = font(40, 600); y += 20;
-  ctx.fillText(o.tags.slice(0, 5).join("  "), W - 90, y);
-  ctx.fillStyle = "#3a2431"; ctx.beginPath(); ctx.roundRect(90, H - 260, W - 180, 130, 65); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.font = font(46, 700); ctx.textAlign = "center"; ctx.fillText(o.cta, W / 2, H - 178);
+  // A title and a down arrow, leaving room below for the link sticker added in Instagram.
+  ctx.fillStyle = "#3a2431"; ctx.font = font(54, 800); ctx.textAlign = "center"; ctx.fillText(o.cta, W / 2, H - 290);
+  ctx.strokeStyle = "#3a2431"; ctx.lineWidth = 12; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(W / 2, H - 250); ctx.lineTo(W / 2, H - 150); ctx.moveTo(W / 2 - 40, H - 190); ctx.lineTo(W / 2, H - 150); ctx.lineTo(W / 2 + 40, H - 190); ctx.stroke();
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("render"))), "image/png"));
 }

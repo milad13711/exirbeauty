@@ -19,6 +19,7 @@ import { crm } from "@/lib/crmApi";
 import { useEntitlements } from "@/lib/entitlements";
 import { OccasionTheme } from "@/components/live/Occasions";
 import { SimpleShell } from "./SimpleShell";
+import { PushButton } from "./live/PushButton";
 import { Spinner } from "./live/ui";
 import { useQuery } from "@/lib/useQuery";
 import { MessageSquareText } from "lucide-react";
@@ -38,7 +39,17 @@ export function Shell({ children }: { children: ReactNode }) {
   const modActive = (id: string) => (ent.live ? ent.isActive(id) || !ent.get(id) : moduleActive(db, id));
   const moreCount = ent.live ? ent.data!.modules.filter((m) => m.available && !m.installed).length : MODULES.filter((m) => moduleAvailable(db, m.id) && !db.modules.installed.includes(m.id)).length;
   // Real SMS credit; null when signed out or the salon has no SMS module (the chip then simply doesn't show).
-  const sms = useQuery(() => crm.smsAccount().catch(() => null), []).data;
+  // Re-read on every page change and after anything that spends or adds credit, so the chip never shows a stale figure.
+  const smsQ = useQuery(() => crm.smsAccount().catch(() => null), [path]);
+  const sms = smsQ.data;
+  const notices = useQuery(() => (ent.live ? crm.notifications().catch(() => null) : Promise.resolve(null)), [path, ent.live]);
+  const reloadSms = smsQ.reload, reloadNotices = notices.reload;
+  useEffect(() => {
+    const onSms = () => void reloadSms();
+    window.addEventListener("sms-changed", onSms);
+    const t = setInterval(() => { void reloadNotices(); void reloadSms(); }, 60_000);
+    return () => { window.removeEventListener("sms-changed", onSms); clearInterval(t); };
+  }, [reloadSms, reloadNotices]);
   const smsOn = !!sms;
   const acc = { balance: sms?.balance ?? 0 };
   const low = !!sms?.low;
@@ -57,6 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
     alerts.opportunities.inactiveCustomers ? { id: "inactive", title: "مشتریان غیرفعال", body: `${fa(alerts.opportunities.inactiveCustomers)} مشتری بیش از ۴۵ روز مراجعه نکرده‌اند`, href: "/campaigns", read: false, when: "امروز" } : null,
     low ? { id: "sms", title: "اعتبار پیامک کم است", body: "یادآوری‌ها و پیام‌های خودکار با اتمام اعتبار متوقف می‌شوند", href: "/sms", read: false, when: "امروز" } : null,
   ].filter((n): n is Note => !!n) : [];
+  for (const n of notices.data?.items.slice(0, 5) ?? []) liveNotes.unshift({ id: n.id, title: n.title, body: n.body, href: n.href || "/notifications", read: !!n.readAt, when: faDate.full(n.createdAt.slice(0, 10)) });
   const notifs: Note[] = live ? liveNotes : db.notifications.filter((n) => n.audience === "salon").map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: n.read, when: n.day === 0 ? "امروز" : dayInfo(n.day).short }));
   const unread = notifs.filter((n) => !n.read).length;
   const [q, setQ] = useState("");
@@ -173,7 +185,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <span className="hidden text-xs text-ink2 md:block">{faDate.full(todayLocal())}</span>
           <div className="relative">
-            <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { setBell(!bell); setMenu(false); }} className="icon-btn relative grid size-11 cursor-pointer place-items-center rounded-full">
+            <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { if (!bell && notices.data?.unread) void crm.notificationsRead().then(() => reloadNotices()).catch(() => {}); setBell(!bell); setMenu(false); }} className="icon-btn relative grid size-11 cursor-pointer place-items-center rounded-full">
               <Bell size={19} className="text-ink2" />
               {unread > 0 && <span className="absolute -left-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-rose px-1 text-[10px] font-bold text-white">{fa(unread)}</span>}
             </button>
@@ -184,7 +196,8 @@ export function Shell({ children }: { children: ReactNode }) {
                   {notifs.slice(0, 6).map((n) => <li key={n.id}><Link href={n.href} onClick={() => { if (!live) ops.markRead(n.id); setBell(false); }} className="flex items-start gap-2.5 px-4 py-3 hover:bg-surface2"><span className={clsx("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-line" : "bg-rose")} /><span className="min-w-0 flex-1"><b className="block text-[13px]">{n.title}</b><span className="line-clamp-2 text-xs text-ink2">{n.body}</span></span><span className="shrink-0 text-[10px] text-ink3">{n.when}</span></Link></li>)}
                   {!notifs.length && <li className="px-4 py-8 text-center text-xs text-ink3">اعلانی وجود ندارد.</li>}
                 </ul>
-                {!live && <Link href="/notifications" onClick={() => setBell(false)} className="block border-t border-line px-4 py-2.5 text-center text-xs font-semibold text-rose">همه‌ی اعلان‌ها</Link>}
+                <div className="border-t border-line px-4 py-2.5"><PushButton /></div>
+                <Link href="/notifications" onClick={() => setBell(false)} className="block border-t border-line px-4 py-2.5 text-center text-xs font-semibold text-rose">همه‌ی اعلان‌ها</Link>
               </div>
             )}
           </div>
