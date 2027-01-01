@@ -286,3 +286,20 @@ describe("expenses, report and day closing", () => {
     await prisma.finAccount.deleteMany({ where: { tenantId: A.tenantId! } });
   });
 });
+
+describe("settling with staff", () => {
+  it("starts from this salon's own invoices only, never pays more than is owed, and is owner-only", async () => {
+    const stamp = Date.now();
+    const t = await prisma.tenant.create({ data: { name: "settle", slug: `settle-${stamp}`, subscription: { create: { planId: (await prisma.plan.findUniqueOrThrow({ where: { code: "salon" } })).id, status: "ACTIVE" } } } });
+    const owner = { role: "OWNER" as const, tenantId: t.id };
+    await call(owner, "POST", "/tenant/modules/cashier/install", {});
+    const p = await prisma.staff.create({ data: { tenantId: t.id, name: "نگار" } });
+    const empty = (await call(owner, "GET", "/cashier/settlements")).body.data;
+    expect(empty.staff).toMatchObject([{ staffId: p.id, commission: 0, payable: 0 }]);
+    expect(empty.history).toEqual([]);
+    expect((await call(owner, "POST", "/cashier/settlements", { staffId: p.id, amount: 1, method: "CASH" })).status).toBe(400);
+    expect((await call({ role: "STAFF", tenantId: t.id }, "GET", "/cashier/settlements")).status).toBe(403);
+    await prisma.staff.delete({ where: { id: p.id } });
+    await prisma.tenant.delete({ where: { id: t.id } });
+  });
+});

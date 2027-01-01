@@ -6,6 +6,8 @@ import { resetRateLimits } from "../../http/ratelimit";
 import { routeTable } from "../../routes";
 import { signSession } from "../../platform/auth/session";
 import { setSmsGateway } from "../../platform/sms";
+import { seal } from "../../platform/sms/config";
+import { setPanelClient } from "../../platform/sms/panel";
 import { addDays, tehranNow } from "../calendar/availability";
 import { runScheduled } from "./service";
 
@@ -42,7 +44,7 @@ beforeAll(async () => {
   await prisma.platformSetting.deleteMany({ where: { key: "sms.pricing" } });
 });
 afterAll(async () => {
-  setSmsGateway(null);
+  setSmsGateway(null); setPanelClient(null);
   const tenants = [T.a, T.b, T.free];
   await prisma.campaign.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.smsMessage.deleteMany({ where: { tenantId: { in: tenants } } });
@@ -55,7 +57,7 @@ afterAll(async () => {
   await prisma.auditLog.deleteMany({ where: { action: { startsWith: "campaign." } } });
   await prisma.tenant.deleteMany({ where: { id: { in: tenants } } });
 });
-beforeEach(() => { resetRateLimits(); sent = []; setSmsGateway({ send: async (to, text) => { sent.push({ to, text }); } }); });
+beforeEach(() => { resetRateLimits(); sent = []; setPanelClient({ send: async (_k, _s, to, text) => { sent.push({ to, text }); }, credit: async () => ({ credit: 5000, tariff: 180 }) }); });
 
 describe("access & validation", () => {
   it("is gated by plan/install and owner-only", async () => {
@@ -75,7 +77,7 @@ describe("access & validation", () => {
 describe("preview", () => {
   it("counts the audience, prices it and shows whether credit covers it", async () => {
     const p = (await call(A, "POST", "/campaigns/preview", { message: MSG, segment: { inactiveDays: 45 } })).body.data;
-    expect(p).toMatchObject({ count: 1, sample: ["سارا محمدی"], cost: 190, balance: 0, enough: false });
+    expect(p).toMatchObject({ count: 1, sample: ["سارا محمدی"], cost: 190, balance: 0, enough: false, panelReady: false });
     expect(p.text).toContain("سارا جان");
     expect((await call(A, "POST", "/campaigns/preview", { message: MSG, segment: { service: "فیشال" } })).body.data.sample).toEqual(["نیلوفر صادقی"]);
     expect((await call(A, "POST", "/campaigns/preview", { message: MSG, segment: { minSpend: 1 } })).body.data.count).toBe(0);
@@ -83,19 +85,20 @@ describe("preview", () => {
 });
 
 describe("sending", () => {
-  it("refuses without enough credit (nothing sent or charged)", async () => {
+  it("refuses free text until the salon has its own panel (nothing sent or charged)", async () => {
     const r = await call(A, "POST", "/campaigns", { name: "بازگشت", message: MSG, segment: { inactiveDays: 45 } });
     expect(r.status).toBe(409);
-    expect(r.body.error.code).toBe("NO_CREDIT");
+    expect(r.body.error.code).toBe("PANEL_REQUIRED");
     expect(sent).toHaveLength(0);
   });
-  it("sends to exactly the audience, personalised, charging per part; refuses an empty audience", async () => {
+  it("sends to exactly the audience through the salon's panel, without touching company credit; refuses an empty audience", async () => {
     await credit(T.a, 10_000);
+    await prisma.smsAccount.update({ where: { tenantId: T.a }, data: { panelStatus: "ACTIVE", panelKeyEnc: seal("test-panel-key") } });
     const r = await call(A, "POST", "/campaigns", { name: "بازگشت مشتریان", message: MSG, segment: { inactiveDays: 45 } });
     expect(r.status).toBe(200);
     expect(r.body.data).toMatchObject({ status: "SENT", audienceCount: 1, sentCount: 1, failedCount: 0 });
     expect(sent).toEqual([{ to: "09161110001", text: "سارا جان، دلتنگت شدیم؛ یک پیشنهاد ویژه داریم." }]);
-    expect(await balance()).toBe(10_000 - 190);
+    expect(await balance()).toBe(10_000);
     expect((await call(A, "POST", "/campaigns", { name: "هیچ‌کس", message: MSG, segment: { minSpend: 999_999_999 } })).status).toBe(400);
   });
   it("won't message the same customer more than twice in 30 days", async () => {

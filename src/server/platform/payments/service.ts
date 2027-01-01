@@ -4,6 +4,8 @@ import { provisionFromListing } from "../../modules/finder/provision";
 import { createEnrollment, quoteCourse } from "../../modules/academy/service";
 import { creditBack, debitUpTo, markPaid, orderForPayment, releaseOrder } from "../../modules/shop/service";
 import { applyTopup, quoteTopup } from "../../modules/sms/service";
+import { markNumberPaid, quoteNumber } from "../../modules/sms/numbers";
+import { createPanelOrder, panelActive } from "../../modules/sms/panelAdmin";
 import { assertModuleActive, changePlan, getTenantEntitlements, purchaseAddon } from "../modules/service";
 import { vatPercent, withVat } from "./vat";
 import { zarinpal } from "./zarinpal";
@@ -28,7 +30,7 @@ async function quote(tenantId: string, i: PayInput) {
   return { amount: price.total, vat: price.vat, description: `خرید ماژول ${m.name} — ${i.months} ماه (با ${vatPercent()}٪ مالیات)`, moduleId: m.id };
 }
 
-type Begin = { walletUsed?: number; tenantId: string | null; listingId?: string; userId?: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; planCode?: string | null; moduleId?: string | null; packageId?: string | null; months: number; amount: number; vat?: number; description: string };
+type Begin = { walletUsed?: number; tenantId: string | null; listingId?: string; userId?: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER" | "PANEL_TOPUP" | "SMS_NUMBER"; planCode?: string | null; moduleId?: string | null; packageId?: string | null; months: number; amount: number; vat?: number; description: string };
 
 /** Records the payment, asks the gateway for an authority, and returns the URL the customer pays at. */
 async function begin(d: Begin) {
@@ -57,6 +59,22 @@ export async function startSmsTopup(tenantId: string, userId: string | null, pac
   await assertModuleActive(tenantId, "sms");
   const pkg = await quoteTopup(packageId);
   return begin({ tenantId, userId, kind: "SMS_TOPUP", packageId: pkg.id, months: 1, amount: pkg.price, description: `شارژ پیامک — بسته ${pkg.name}` });
+}
+
+/** Credit for the salon's own exirsms panel: VAT on top, and support transfers the credit by hand. */
+export async function startPanelTopup(tenantId: string, userId: string | null, packageId: string) {
+  await assertModuleActive(tenantId, "sms");
+  await panelActive(tenantId);
+  const pkg = await quoteTopup(packageId);
+  const price = withVat(pkg.price);
+  return begin({ tenantId, userId, kind: "PANEL_TOPUP", packageId: pkg.id, months: 1, amount: price.total, vat: price.vat, description: `شارژ پنل اختصاصی پیامک — بسته ${pkg.name} (با ${vatPercent()}٪ مالیات)` });
+}
+
+export async function startNumberPayment(tenantId: string, userId: string | null, requestId: string, number: string) {
+  await assertModuleActive(tenantId, "sms");
+  const q = await quoteNumber(tenantId, requestId, number);
+  const price = withVat(q.price);
+  return begin({ tenantId, userId, kind: "SMS_NUMBER", packageId: requestId, months: 1, amount: price.total, vat: price.vat, description: `خرید شماره‌ی اختصاصی ${number} (با ${vatPercent()}٪ مالیات)` });
 }
 
 /**
@@ -104,10 +122,12 @@ export async function startCoursePayment(who: { userId: string; role: string; te
 export const startListingPayment = (listing: { id: string }, plan: { code: string; title: string; priceMonthly: number }, months: number) =>
   begin({ tenantId: null, listingId: listing.id, kind: "LISTING_PLAN", planCode: plan.code, months, amount: withVat(plan.priceMonthly * months).total, vat: withVat(plan.priceMonthly * months).vat, description: `فعال‌سازی پنل ${plan.title} — ${months} ماه (با ${vatPercent()}٪ مالیات)` });
 
-async function applyEntitlement(p: { id: string; tenantId: string | null; listingId: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER"; userId: string | null; planCode: string | null; moduleId: string | null; packageId: string | null; amount: number; months: number }) {
+async function applyEntitlement(p: { id: string; tenantId: string | null; listingId: string | null; kind: "PLAN" | "ADDON" | "LISTING_PLAN" | "SMS_TOPUP" | "COURSE" | "STORE_ORDER" | "PANEL_TOPUP" | "SMS_NUMBER"; userId: string | null; planCode: string | null; moduleId: string | null; packageId: string | null; amount: number; months: number }) {
   if (p.kind === "PLAN" && p.planCode && p.tenantId) await changePlan(p.tenantId, p.planCode, p.months);
   else if (p.kind === "ADDON" && p.moduleId && p.tenantId) await purchaseAddon(p.tenantId, p.moduleId, p.months);
   else if (p.kind === "SMS_TOPUP" && p.packageId && p.tenantId) await applyTopup(p.tenantId, p.packageId, p.id);
+  else if (p.kind === "PANEL_TOPUP" && p.packageId && p.tenantId) await createPanelOrder(p.tenantId, p.packageId, p.id, p.amount);
+  else if (p.kind === "SMS_NUMBER" && p.packageId && p.tenantId) await markNumberPaid(p.tenantId, p.packageId, p.amount);
   else if (p.kind === "STORE_ORDER" && p.packageId) await markPaid(p.packageId);
   else if (p.kind === "COURSE" && p.packageId && p.tenantId && p.userId) await createEnrollment(p.tenantId, p.userId, p.packageId, p.amount);
   else if (p.kind === "LISTING_PLAN" && p.listingId) await provisionFromListing(p.listingId, p.months);

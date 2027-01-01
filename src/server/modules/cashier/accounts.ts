@@ -1,3 +1,5 @@
+import { commissions } from "./money";
+import { addExpense } from "./service";
 // Cash boxes and bank accounts. Money a specialist takes into their own account is set against their commission.
 import { prisma } from "../../db";
 import { badRequest, conflict, notFound } from "../../http/errors";
@@ -87,4 +89,41 @@ export async function payRefund(tenantId: string, id: string, b: { method: "CASH
   const r = await prisma.refund.updateMany({ where: { id, tenantId, paidDate: null }, data: { paidDate: day(date), method: b.method, paidAccountId: b.accountId ?? null } });
   if (!r.count) throw conflict("این مبلغ قبلاً برگردانده شده یا پیدا نشد", "ALREADY_REFUNDED");
   return { ok: true };
+}
+
+/** What the salon owes each person since the start: their commission, plus what they paid out of pocket, minus what already reached them. */
+export async function settlements(tenantId: string) {
+  const [staff, sales, own, paid] = await Promise.all([
+    prisma.staff.findMany({ where: { tenantId }, select: { id: true, name: true, active: true } }),
+    prisma.sale.findMany({ where: { tenantId, status: { not: "VOID" } }, select: { discountPct: true, lines: { select: { kind: true, qty: true, price: true, staffId: true, commissionPct: true } } } }),
+    prisma.finAccount.findMany({ where: { tenantId, kind: "PERSONAL", staffId: { not: null } }, select: { id: true, staffId: true } }),
+    prisma.expense.findMany({ where: { tenantId, payeeStaffId: { not: null } }, orderBy: { createdAt: "desc" }, select: { id: true, date: true, amount: true, method: true, payeeStaffId: true } }),
+  ]);
+  const ids = own.map((a) => a.id);
+  const [salePays, debtPays, spent] = await Promise.all([
+    prisma.salePayment.groupBy({ by: ["accountId"], where: { accountId: { in: ids }, sale: { tenantId, status: { not: "VOID" } } }, _sum: { amount: true } }),
+    prisma.debtPayment.groupBy({ by: ["accountId"], where: { tenantId, accountId: { in: ids } }, _sum: { amount: true } }),
+    prisma.expense.groupBy({ by: ["accountId"], where: { tenantId, accountId: { in: ids } }, _sum: { amount: true } }),
+  ]);
+  const com = new Map(commissions(sales).map((c) => [c.staffId, c.commission]));
+  const sumFor = (rows: { accountId: string | null; _sum: { amount: number | null } }[], staffId: string) => rows.filter((r) => own.some((a) => a.id === r.accountId && a.staffId === staffId)).reduce((n, r) => n + (r._sum.amount ?? 0), 0);
+  return {
+    staff: staff.map((p) => {
+      const commission = com.get(p.id) ?? 0, received = sumFor(salePays, p.id) + sumFor(debtPays, p.id), pocket = sumFor(spent, p.id);
+      const settled = paid.filter((x) => x.payeeStaffId === p.id).reduce((n, x) => n + x.amount, 0);
+      return { staffId: p.id, name: p.name, active: p.active, commission, received, spent: pocket, settled, payable: commission + pocket - received - settled };
+    }).filter((x) => x.active || x.payable !== 0),
+    history: paid.slice(0, 30).map((x) => ({ id: x.id, staffId: x.payeeStaffId!, amount: x.amount, method: x.method, date: x.date.toISOString().slice(0, 10) })),
+  };
+}
+
+export async function pay(tenantId: string, b: { staffId: string; amount: number; method: "CASH" | "CARD"; accountId?: string | null }) {
+  const p = await prisma.staff.findFirst({ where: { id: b.staffId, tenantId }, select: { id: true, name: true } });
+  if (!p) throw badRequest("متخصص پیدا نشد");
+  if (b.accountId && !(await prisma.finAccount.count({ where: { id: b.accountId, tenantId, kind: { not: "PERSONAL" } } }))) throw badRequest("حساب پرداخت معتبر نیست");
+  const owed = (await settlements(tenantId)).staff.find((x) => x.staffId === p.id)?.payable ?? 0;
+  if (b.amount > owed) throw badRequest("مبلغ از طلب این متخصص بیشتر است");
+  const { id } = await addExpense(tenantId, { title: `تسویه با ${p.name}`, amount: b.amount, method: b.method, category: "تسویه پرسنل", accountId: b.accountId });
+  await prisma.expense.update({ where: { id }, data: { payeeStaffId: p.id } });
+  return settlements(tenantId);
 }

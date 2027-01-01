@@ -4,7 +4,7 @@ import { parse } from "../../http/validate";
 import { audit } from "../../platform/audit";
 import { tehranNow } from "../calendar/availability";
 import * as acc from "./accounts";
-import { accountBody, accountPatch, closeBody, dateStr, debtPayBody, expenseBody, rangeQuery, refundPayBody, saleBody, salesQuery, voidBody } from "./schemas";
+import { accountBody, accountPatch, closeBody, dateStr, debtPayBody, expenseBody, rangeQuery, refundPayBody, saleBody, salesQuery, settleBody, voidBody } from "./schemas";
 import * as svc from "./service";
 
 // Cashiers (staff) can issue invoices and see them; money totals, voids, expenses and closing are owner-level.
@@ -28,6 +28,13 @@ export const cashierRoutes: Route[] = [
       return r;
     } },
 
+  { method: "GET", path: "/cashier/settlements", auth: OWNER_UP, handler: async (c) => acc.settlements(tid(c.tenantId)) },
+  { method: "POST", path: "/cashier/settlements", auth: OWNER_UP, handler: async (c) => {
+      const b = parse(settleBody, await c.body());
+      const r = await acc.pay(tid(c.tenantId), b);
+      await audit(c.session, "cashier.settle", "Staff", b.staffId, { tenantId: c.tenantId, amount: b.amount });
+      return r;
+    } },
   { method: "GET", path: "/cashier/accounts", auth: STAFF_UP, handler: async (c) => acc.list(tid(c.tenantId)) },
   { method: "POST", path: "/cashier/accounts", auth: OWNER_UP, handler: async (c) => acc.create(tid(c.tenantId), parse(accountBody, await c.body())) },
   { method: "GET", path: "/cashier/accounts/report", auth: OWNER_UP, handler: async (c) => { const q = parse(rangeQuery, Object.fromEntries(c.query)); return acc.report(tid(c.tenantId), q.from, q.to ?? q.from); } },

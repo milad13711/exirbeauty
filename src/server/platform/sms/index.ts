@@ -1,7 +1,8 @@
 import { smsConfig, type SmsConfig } from "./config";
 
 export interface SmsGateway {
-  send(to: string, text: string): Promise<void>;
+  /** `sender` picks a company line other than the default one. */
+  send(to: string, text: string, opts?: { sender?: string }): Promise<void>;
 }
 
 let override: SmsGateway | null = null;
@@ -22,7 +23,7 @@ async function limoSend(cfg: SmsConfig, to: string, text: string): Promise<void>
   if (!res.ok || !ok) throw new Error(`LimoSMS send failed (${res.status}): ${String(body?.message ?? body?.Message ?? "no body")}`);
 }
 
-const limoSms: SmsGateway = { send: async (to, text) => limoSend(await smsConfig(), to, text) };
+const limoSms: SmsGateway = { send: async (to, text, opts) => { const c = await smsConfig(); return limoSend(opts?.sender ? { ...c, sender: opts.sender } : c, to, text); } };
 
 /** Dev only: prints the message in the server log instead of sending (no credit spent). */
 const consoleSms: SmsGateway = {

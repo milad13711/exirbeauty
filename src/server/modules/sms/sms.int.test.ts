@@ -9,7 +9,9 @@ import { signSession } from "../../platform/auth/session";
 import { setSmsGateway } from "../../platform/sms";
 import { setZarinpalClient } from "../../platform/payments/zarinpal";
 import { addDays, tehranNow, weekdayOf } from "../calendar/availability";
-import { runDue } from "./service";
+import { setPanelClient } from "../../platform/sms/panel";
+import { seal } from "../../platform/sms/config";
+import { runDue, sendSms } from "./service";
 
 type Who = { role: "OWNER" | "STAFF" | "SUPER_ADMIN"; tenantId: string | null };
 const call = async (who: Who | null, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
@@ -23,7 +25,10 @@ const T: Record<string, string> = {};
 let A: Who, AS: Who, B: Who, FREE: Who, ADMIN: Who;
 let sent: { to: string; text: string }[] = [], failNext = false;
 let staffId: string, svcId: string, cust: string, pkgId: string;
-const SELL = 190;
+const BASE_SELL = 190, SELL = 219; // company VIP line: base + 15%
+/** An automatic message, the only kind that may use a company line. */
+const auto = (w: Who, phone: string, text: string) => sendSms(w.tenantId!, { phone, text, kind: "THANKS" });
+const review = async (w: Who) => { for (const r of (await call(ADMIN, "GET", "/admin/sms/review")).body.data as { id: string; pending: string }[]) if (r.id.startsWith(w.tenantId!)) await call(ADMIN, "POST", "/admin/sms/review", { id: r.id, approve: true, expected: r.pending }); };
 const balance = async (w: Who) => (await call(w, "GET", "/sms/account")).body.data.balance as number;
 const nextOpenDay = (n: number) => { let d = addDays(tehranNow().date, n); while (weekdayOf(d) === 6) d = addDays(d, 1); return d; };
 const give = (tenantId: string, delta: number) => call(ADMIN, "POST", "/admin/sms/adjust", { tenantId, delta, note: "test" });
@@ -43,12 +48,15 @@ beforeAll(async () => {
   pkgId = (await call(ADMIN, "POST", "/admin/sms/packages", { name: "تست", price: 100_000, bonusPct: 10 })).body.data.id;
 });
 afterAll(async () => {
-  setSmsGateway(null); setZarinpalClient(null);
+  setSmsGateway(null); setZarinpalClient(null); setPanelClient(null);
   const tenants = [T.a, T.b, T.free];
   await prisma.smsMessage.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.smsTx.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.smsAccount.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.smsScenario.deleteMany({ where: { tenantId: { in: tenants } } });
+  await prisma.smsCustomScenario.deleteMany({ where: { tenantId: { in: tenants } } });
+  await prisma.smsNumberRequest.deleteMany({ where: { tenantId: { in: tenants } } });
+  await prisma.notification.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.payment.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.appointment.deleteMany({ where: { tenantId: { in: tenants } } });
   await prisma.customer.deleteMany({ where: { tenantId: { in: tenants } } });
@@ -61,6 +69,7 @@ afterAll(async () => {
 beforeEach(() => {
   resetRateLimits(); sent = []; failNext = false;
   setSmsGateway({ send: async (to, text) => { if (failNext) throw new Error("boom"); sent.push({ to, text }); } });
+  setPanelClient({ send: async (_k, _s, to, text) => { if (failNext) throw new Error("boom"); sent.push({ to, text }); }, credit: async () => ({ credit: 9000, tariff: 180 }) });
 });
 
 describe("access", () => {
@@ -103,14 +112,18 @@ describe("credit", () => {
 
 describe("sending", () => {
   beforeAll(async () => { await give(T.a, 100_000 - (await balance(A))); });
+  it("refuses free text without the salon's own panel", async () => {
+    const r = await call(AS, "POST", "/sms/send", { customerId: cust, text: "سلام" });
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe("PANEL_REQUIRED");
+    expect(sent).toHaveLength(0);
+  });
   it("charges parts × price and records the message and the transaction", async () => {
     const b0 = await balance(A);
-    const r = await call(AS, "POST", "/sms/send", { customerId: cust, text: "سلام" });
-    expect(r.status).toBe(200);
+    expect((await auto(A, "09121110001", "سلام")).status).toBe("SENT");
     expect(sent).toEqual([{ to: "09121110001", text: "سلام" }]);
     expect(await balance(A)).toBe(b0 - SELL);
-    const long = "ب".repeat(100); // 2 parts
-    await call(A, "POST", "/sms/send", { phone: "۰۹۱۲۱۱۱۰۰۰۹", text: long });
+    await auto(A, "۰۹۱۲۱۱۱۰۰۰۹", "ب".repeat(100)); // 2 parts
     expect(await balance(A)).toBe(b0 - SELL * 3);
     const msgs = (await call(A, "GET", "/sms/messages")).body.data;
     expect(msgs[0]).toMatchObject({ parts: 2, cost: SELL * 2, status: "SENT", phone: "09121110009" });
@@ -118,13 +131,13 @@ describe("sending", () => {
   it("refunds when the gateway fails — the salon pays nothing", async () => {
     const b0 = await balance(A);
     failNext = true;
-    expect((await call(A, "POST", "/sms/send", { phone: "09121110009", text: "x" })).status).toBe(502);
+    expect((await auto(A, "09121110009", "x")).status).toBe("FAILED");
     expect(await balance(A)).toBe(b0);
     expect((await call(A, "GET", "/sms/messages?status=FAILED")).body.data.length).toBeGreaterThan(0);
   });
   it("blocks (and doesn't charge or send) when credit runs out", async () => {
     await give(T.b, 100);
-    expect((await call(B, "POST", "/sms/send", { phone: "09121110009", text: "x" })).status).toBe(409);
+    expect((await auto(B, "09121110009", "x")).status).toBe("BLOCKED");
     expect(sent).toHaveLength(0);
     expect(await balance(B)).toBe(100);
     expect((await call(B, "GET", "/sms/messages?status=BLOCKED")).body.data).toHaveLength(1);
@@ -132,10 +145,17 @@ describe("sending", () => {
   });
   it("concurrent sends never overdraw", async () => {
     await give(T.b, SELL * 3 + 50);
-    const rs = await Promise.all(Array.from({ length: 8 }, () => call(B, "POST", "/sms/send", { phone: "09121110009", text: "x" })));
-    expect(rs.filter((r) => r.status === 200)).toHaveLength(3);
+    const rs = await Promise.all(Array.from({ length: 8 }, () => auto(B, "09121110009", "x")));
+    expect(rs.filter((r) => r.status === "SENT")).toHaveLength(3);
     expect(await balance(B)).toBe(50);
     await give(T.b, -50);
+  });
+  it("sends free text through an active panel without touching company credit", async () => {
+    await prisma.smsAccount.update({ where: { tenantId: T.a }, data: { panelStatus: "ACTIVE", panelKeyEnc: seal("test-panel-key") } });
+    const b0 = await balance(A);
+    expect((await call(A, "POST", "/sms/send", { customerId: cust, text: "سلام" })).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(await balance(A)).toBe(b0);
   });
   it("validates input", async () => {
     expect((await call(A, "POST", "/sms/send", { phone: "123", text: "x" })).status).toBe(400);
@@ -144,6 +164,7 @@ describe("sending", () => {
     expect((await call(A, "POST", "/sms/send", { customerId: "nope", text: "x" })).status).toBe(400);
   });
   it("is tenant-isolated", async () => {
+    await prisma.smsAccount.update({ where: { tenantId: T.b }, data: { panelStatus: "ACTIVE", panelKeyEnc: seal("b-panel-key") } });
     const otherCust = (await call(B, "POST", "/customers", { name: "مشتری ب", phone: "09121110077" })).body.data.id;
     expect((await call(A, "POST", "/sms/send", { customerId: otherCust, text: "x" })).status).toBe(400);
     const bMsgs = (await call(B, "GET", "/sms/messages")).body.data as { phone: string }[];
@@ -158,7 +179,10 @@ describe("scenarios & events", () => {
     expect(list.find((s: { kind: string }) => s.kind === "CONFIRM").enabled).toBe(true);
     expect(list.find((s: { kind: string }) => s.kind === "BIRTHDAY").enabled).toBe(false);
     const r = await call(A, "PUT", "/sms/scenarios/thanks", { enabled: true, template: "ممنون {name}!" });
-    expect(r.body.data).toMatchObject({ kind: "THANKS", enabled: true, template: "ممنون {name}!", custom: true });
+    // New wording waits for support; the approved text stays in use until then.
+    expect(r.body.data).toMatchObject({ kind: "THANKS", enabled: true, pending: "ممنون {name}!", custom: false });
+    await review(A);
+    expect((await call(A, "GET", "/sms/scenarios")).body.data.find((s: { kind: string }) => s.kind === "THANKS")).toMatchObject({ template: "ممنون {name}!", pending: null, custom: true });
     expect((await call(A, "PUT", "/sms/scenarios/nope", { enabled: true })).status).toBe(404);
     expect((await call(A, "PUT", "/sms/scenarios/thanks", {})).status).toBe(422);
   });
@@ -239,22 +263,61 @@ describe("admin pricing & stats", () => {
   it("a new sell price applies to later messages", async () => {
     expect((await call(ADMIN, "PUT", "/admin/sms/pricing", { sell: 250 })).status).toBe(200);
     const b0 = await balance(A);
-    await call(A, "POST", "/sms/send", { phone: "09121110009", text: "x" });
-    expect(await balance(A)).toBe(b0 - 250);
-    await call(ADMIN, "PUT", "/admin/sms/pricing", { sell: SELL });
+    await auto(A, "09121110009", "x");
+    expect(await balance(A)).toBe(b0 - Math.round(250 * 1.15));
+    await call(ADMIN, "PUT", "/admin/sms/pricing", { sell: BASE_SELL });
   });
   it("reports sent/failed/blocked and spend", async () => {
     failNext = true;
-    await call(A, "POST", "/sms/send", { phone: "09121110009", text: "x" });
+    await auto(A, "09121110009", "x");
     failNext = false;
     const keep = await balance(A);
     await give(T.a, -keep);
-    await call(A, "POST", "/sms/send", { phone: "09121110009", text: "x" });
+    await auto(A, "09121110009", "x");
     await give(T.a, keep);
     const s = (await call(A, "GET", "/sms/stats?days=7")).body.data;
     expect(s.sent).toBeGreaterThan(0);
     expect(s.spend).toBeGreaterThan(0);
     expect(s.failed).toBeGreaterThan(0);
     expect(s.blocked).toBeGreaterThan(0);
+  });
+});
+
+describe("support approval, own panel and dedicated number", () => {
+  beforeAll(async () => { await call(B, "POST", "/tenant/modules/sms/install", {}); });
+  it("a salon's own scenario does nothing until approved, and a stale approval is refused", async () => {
+    const made = await call(A, "POST", "/sms/custom", { title: "پیگیری", trigger: "AFTER_VISIT", offset: 10, template: "{name} عزیز، منتظرتان هستیم" });
+    expect(made.status).toBe(200);
+    expect(made.body.data.template).toBeNull();
+    const item = (await call(ADMIN, "GET", "/admin/sms/review")).body.data.find((r: { id: string }) => r.id === made.body.data.id);
+    expect(item).toBeTruthy();
+    expect((await call(A, "GET", "/admin/sms/review")).status).toBe(403);
+    expect((await call(ADMIN, "POST", "/admin/sms/review", { id: item.id, approve: true, expected: "متن دیگر" })).status).toBe(409);
+    expect((await call(ADMIN, "POST", "/admin/sms/review", { id: item.id, approve: true, expected: item.pending })).status).toBe(200);
+    expect((await call(A, "GET", "/sms/custom")).body.data[0]).toMatchObject({ template: item.pending, pendingTemplate: null });
+    expect((await call(B, "DELETE", `/sms/custom/${made.body.data.id}`)).status).toBe(404);
+    expect((await call(A, "GET", "/notifications")).body.data.unread).toBeGreaterThan(0);
+    await prisma.smsCustomScenario.deleteMany({ where: { tenantId: T.a } });
+  });
+  it("support activates a requested panel; the key is never stored in clear or returned", async () => {
+    await prisma.smsAccount.update({ where: { tenantId: T.a }, data: { panelStatus: "NONE", panelKeyEnc: null } });
+    expect((await call(ADMIN, "POST", `/admin/sms/panels/${T.a}`, { action: "activate", apiKey: "k-123456789" })).status).toBe(404);
+    expect((await call(A, "POST", "/sms/panel/request", {})).body.data.panel.status).toBe("REQUESTED");
+    expect((await call(A, "POST", `/admin/sms/panels/${T.a}`, { action: "activate", apiKey: "k-123456789" })).status).toBe(403);
+    expect((await call(ADMIN, "POST", `/admin/sms/panels/${T.a}`, { action: "activate", apiKey: "k-123456789" })).status).toBe(200);
+    const row = await prisma.smsAccount.findUniqueOrThrow({ where: { tenantId: T.a } });
+    expect(row.panelKeyEnc).not.toContain("k-123456789");
+    const acc = (await call(A, "GET", "/sms/account")).body.data;
+    expect(acc.panel).toMatchObject({ status: "ACTIVE", credit: { credit: 9000 } });
+    expect(JSON.stringify(acc)).not.toContain("k-123456789");
+  });
+  it("a number goes from request to offer, and only its salon can see it", async () => {
+    const r = await call(A, "POST", "/sms/number", { digits: "1234" });
+    expect(r.status).toBe(200);
+    expect((await call(ADMIN, "POST", `/admin/sms/numbers/${r.body.data.id}/offers`, { offers: [{ number: "30001234", price: 2_000_000 }] })).status).toBe(200);
+    expect((await call(A, "GET", "/sms/number")).body.data).toMatchObject({ status: "OFFERED", digits: "1234" });
+    expect((await call(B, "GET", "/sms/number")).body.data).toBeFalsy();
+    expect((await call(B, "POST", `/sms/number/${r.body.data.id}/pay`, { number: "30001234" })).status).toBeGreaterThanOrEqual(400);
+    await prisma.smsNumberRequest.deleteMany({ where: { tenantId: T.a } });
   });
 });

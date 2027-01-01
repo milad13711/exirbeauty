@@ -195,7 +195,8 @@ export async function runDue(now = tehranNow()) {
       if (born.length && cfg.birthdayOwner) await send(owner?.phone, `امروز تولد ${born.map((x) => x.title).slice(0, 5).join("، ")}${born.length > 5 ? " و دیگران" : ""} از مشتریان است.`, "bdc");
       for (const e of today.filter((x) => x.kind === "occasion")) {
         const o = src.list.find((x) => x.id === e.id)!;
-        const text = o.message || `${o.title} مبارک! ${salon}`;
+        // A wording the salon wrote has not been reviewed, so the company line only carries the standard greeting.
+        const text = `${o.title} مبارک! ${salon}`;
         if (o.smsOwner) await send(owner?.phone, text, `oc:${o.id}`);
         if (o.smsStaff) for (const s of src.staff) await send(phoneOf(s), text, `oc:${o.id}`);
         if (o.smsCustomers) {

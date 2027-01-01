@@ -5,8 +5,8 @@ import { seedOccasions } from "./service";
 /** پرسنل و مناسبت‌ها — staff files and private documents, e-signed contracts, birthdays and occasions on the calendar, theme of the day and SMS triggers. Team and salon plans only. */
 export const peopleModule = defineModule({
   id: "people",
-  version: "1.1.0",
-  changelog: "Customers' dated occasions on the calendar",
+  version: "1.2.0",
+  changelog: "پیامک مناسبت با متن استاندارد",
   name: "پرسنل و مناسبت‌ها",
   description: "پرونده و قرارداد پرسنل، تولدها و مناسبت‌ها روی تقویم",
   category: "عملیات",
