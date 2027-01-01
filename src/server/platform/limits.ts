@@ -1,12 +1,13 @@
 import { prisma } from "../db";
 import { conflict } from "../http/errors";
-import { effectiveSubscription } from "./modules/subscription";
+import { isLapsed } from "./modules/subscription";
 
 type Limits = Record<string, number | boolean | undefined>;
 
-/** The numeric/boolean limits of the tenant's current plan (Plan.limits). Empty when there is no active subscription. */
+/** The numeric/boolean limits of the tenant's current plan (Plan.limits). A lapsed salon gets no more than the free plan's. */
 export async function planLimits(tenantId: string): Promise<Limits> {
-  const sub = await effectiveSubscription(await prisma.subscription.findUnique({ where: { tenantId }, include: { plan: true } }));
+  const sub = await prisma.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
+  if (isLapsed(sub)) return ((await prisma.plan.findUnique({ where: { code: "free" } }))?.limits ?? {}) as Limits;
   return sub && (sub.status === "ACTIVE" || sub.status === "TRIAL") ? ((sub.plan.limits ?? {}) as Limits) : {};
 }
 

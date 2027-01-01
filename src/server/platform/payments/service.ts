@@ -7,6 +7,8 @@ import { applyTopup, quoteTopup } from "../../modules/sms/service";
 import { markNumberPaid, quoteNumber } from "../../modules/sms/numbers";
 import { createPanelOrder, panelActive } from "../../modules/sms/panelAdmin";
 import { assertModuleActive, changePlan, getTenantEntitlements, purchaseAddon } from "../modules/service";
+import { tagPayment } from "./tag";
+import { afterPurchase } from "../lifecycle/service";
 import { vatPercent, withVat } from "./vat";
 import { zarinpal } from "./zarinpal";
 
@@ -87,7 +89,7 @@ export async function startPlanWithWallet(tenantId: string, userId: string | nul
   if (plan.priceMonthly <= 0) throw badRequest("این پلن رایگان است و پرداخت ندارد");
   const { total, vat } = withVat(plan.priceMonthly * months);
   const used = await prisma.$transaction((tx) => debitUpTo(tx, tenantId, total, `اشتراک ${plan.title} — ${months} ماه (بخشی از مبلغ)`));
-  if (used >= total) { await changePlan(tenantId, planCode, months); return { paid: true as const, walletUsed: used }; }
+  if (used >= total) { await changePlan(tenantId, planCode, months); await afterPurchase(tenantId, `wallet:${tenantId}:${Date.now()}`, "PLAN", "RENEWAL"); return { paid: true as const, walletUsed: used }; }
   try {
     const pay = await begin({ tenantId, userId, kind: "PLAN", planCode, months, amount: total - used, vat, description: `اشتراک پلن ${plan.title} — ${months} ماه (با ${vatPercent()}٪ مالیات)`, walletUsed: used });
     return { paid: false as const, walletUsed: used, ...pay };
@@ -166,6 +168,10 @@ export async function handleCallback(authority: string, status: string): Promise
   if (claimed.count === 1) {
     try {
       await applyEntitlement(p);
+      // A finder listing gets its salon only now, so the row is read again.
+      const done = await prisma.payment.findUniqueOrThrow({ where: { id: p.id }, select: { tenantId: true, kind: true } });
+      const tag = await tagPayment(p.id);
+      if (done.tenantId) await afterPurchase(done.tenantId, p.id, done.kind, tag);
     } catch (e) {
       // Money was taken but the purchase couldn't be applied — keep PAID and flag it for manual reconciliation.
       console.error("[payments] APPLY FAILED for paid payment", p.id, e);

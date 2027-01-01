@@ -91,13 +91,19 @@ describe("booking by staff", () => {
     expect(a).not.toContain(600); expect(a).not.toContain(570); expect(a).toContain(540); expect(a).toContain(660);
   });
 
-  it("refuses overlaps, breaks, closed hours and Fridays (and says why)", async () => {
-    for (const startMin of [600, 630, 570]) expect((await book(SAL, { startMin })).body.error.code).toBe("SLOT_UNAVAILABLE");
-    expect((await book(SAL, { startMin: 700 })).status).toBe(409); // runs into lunch
-    expect((await book(SAL, { startMin: 480 })).status).toBe(409); // before opening
-    expect((await book(SAL, { startMin: 1110 })).status).toBe(409); // ends after closing
+  it("never books over another appointment, even when asked to", async () => {
+    for (const startMin of [600, 630, 570]) expect((await book(SAL, { startMin, offHours: true })).body.error.code).toBe("SLOT_TAKEN");
+  });
+
+  it("asks before going outside the timetable, then lets staff book anyway", async () => {
     const friday = (() => { let d = addDays(tehranNow().date, 2); while (weekdayOf(d) !== 6) d = addDays(d, 1); return d; })();
-    expect((await book(SAL, { date: friday })).status).toBe(409);
+    // lunch, before opening, after closing, a closed day
+    for (const over of [{ startMin: 700 }, { startMin: 480 }, { startMin: 1110 }, { date: friday }]) {
+      expect((await book(SAL, over)).body.error.code).toBe("OFF_SCHEDULE");
+    }
+    const ok = await book(SAL, { date: friday, startMin: 600, offHours: true });
+    expect(ok.status).toBe(200);
+    await prisma.appointment.delete({ where: { id: ok.body.data.id } });
   });
 
   it("allows an off-grid minute for walk-ins when it fits", async () => {

@@ -5,20 +5,30 @@ import type { ReactNode } from "react";
 import clsx from "clsx";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { actions, useDB } from "@/lib/db";
+import { actions } from "@/lib/db";
+import { useQuery } from "@/lib/useQuery";
 import { crm } from "@/lib/crmApi";
 import { ThemeToggle } from "./ThemeToggle";
-import { BadgePercent, Blocks, MessageSquareText, Building2, Boxes, FileText, MapPin, Network, ShieldCheck, LogOut, Coins, GraduationCap, LayoutDashboard, LayoutGrid, Package, Receipt, Store, Tags, Users, X } from "lucide-react";
+import { BadgePercent, Blocks, MessageSquareText, Building2, Boxes, FileText, MapPin, Network, ShieldCheck, LogOut, Coins, LifeBuoy, Megaphone, BellRing, ChartColumn, CreditCard, History, GraduationCap, LayoutDashboard, LayoutGrid, Package, Receipt, Store, Tags, Users, X } from "lucide-react";
 
 const groups = [
   { title: "", items: [{ href: "/admin", label: "نمای کلی", icon: LayoutDashboard }] },
-  { title: "مشتریان پلتفرم", items: [
+  { title: "مشتریان", items: [
     { href: "/admin/tenants", label: "سالن‌ها", icon: Building2 },
-    { href: "/admin/finder-listings", label: "ثبت‌نام‌های سالن‌یاب", icon: MapPin },
-    { href: "/admin/network", label: "درخواست‌های شبکه خدمات", icon: Network },
+    { href: "/admin/tickets", label: "پشتیبانی", icon: LifeBuoy },
+    { href: "/admin/announcements", label: "اعلان به مدیران", icon: Megaphone },
+    { href: "/admin/messages", label: "پیام‌های خودکار", icon: BellRing },
+  ]},
+  { title: "مالی و گزارش", items: [
+    { href: "/admin/reports", label: "گزارش‌ها", icon: ChartColumn },
+    { href: "/admin/payments", label: "پرداخت‌ها", icon: CreditCard },
     { href: "/admin/plans", label: "تعرفه پلن‌ها", icon: Tags },
     { href: "/admin/modules", label: "ماژول‌ها و دسترسی پلن‌ها", icon: Blocks },
-    { href: "/admin/sms", label: "پیامک و درآمد", icon: MessageSquareText },
+  ]},
+  { title: "سرویس‌ها", items: [
+    { href: "/admin/sms", label: "پیامک", icon: MessageSquareText },
+    { href: "/admin/finder-listings", label: "ثبت‌نام‌های سالن‌یاب", icon: MapPin },
+    { href: "/admin/network", label: "درخواست‌های شبکه خدمات", icon: Network },
     { href: "/admin/courses", label: "دوره‌های آموزشی", icon: GraduationCap },
   ]},
   { title: "فروشگاه", items: [
@@ -30,7 +40,7 @@ const groups = [
     { href: "/admin/commissions", label: "پورسانت‌ها", icon: Coins },
     { href: "/admin/referral-marketing", label: "ریفرال مارکتینگ", icon: BadgePercent },
   ]},
-  { title: "مدیریت", items: [{ href: "/admin/users", label: "حساب من", icon: ShieldCheck }] },
+  { title: "مدیریت", items: [{ href: "/admin/audit", label: "گزارش فعالیت", icon: History }, { href: "/admin/users", label: "حساب من", icon: ShieldCheck }] },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -38,7 +48,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   // Ends the real session (HttpOnly cookie) as well as the prototype's local one.
   const logout = async () => { await crm.logout().catch(() => {}); actions.logout(); router.push("/admin/login"); };
-  const db = useDB();
+  const who = useQuery(() => crm.me().catch(() => null), [path === "/admin/login"]).data?.name ?? "وارد نشده‌اید";
   const [open, setOpen] = useState(false);
   const on = (h: string) => (h === "/admin" ? path === h : path.startsWith(h));
   const links = (
@@ -56,17 +66,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen lg:flex">
       <aside className="hidden w-64 shrink-0 bg-[image:var(--grad-plum)] p-4 text-white lg:block">
-        <div className="mb-6 flex items-center gap-2 px-2 py-3"><Store size={20} className="text-gold" /><div className="leading-tight"><p className="font-extrabold">پنل ادمین اکس بیوتی</p><p className="text-[11px] text-white/50">پلتفرم، فروشگاه و پورسانت‌ها</p></div></div>
+        <div className="mb-6 flex items-center gap-2 px-2 py-3"><Store size={20} className="text-gold" /><div className="leading-tight"><p className="font-extrabold">پنل ادمین اکس بیوتی</p><p className="text-[11px] text-white/50">مشتریان، مالی و سرویس‌ها</p></div></div>
         {links}
         <div className="mt-6 border-t border-white/10 pt-4">
           <div className="mb-3 px-1"><ThemeToggle compact /></div>
-          <p className="truncate px-3 text-xs text-white/50">{db.session?.role === "admin" ? db.session.name : "وارد نشده‌اید"}</p>
+          <p className="truncate px-3 text-xs text-white/50">{who}</p>
           <button onClick={logout} className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/10"><LogOut size={16} />خروج</button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="glass sticky top-0 z-30 flex items-center justify-between border-b border-line/70 px-4 pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] lg:hidden">
-          <div className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-[image:var(--grad-plum)] text-[#e6c88e]"><Store size={17} /></span><div className="leading-tight"><p className="text-[14px] font-extrabold">پنل ادمین اکس بیوتی</p><p className="text-[10.5px] text-ink3">{db.session?.role === "admin" ? db.session.name : "وارد نشده‌اید"}</p></div></div>
+          <div className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-[image:var(--grad-plum)] text-[#e6c88e]"><Store size={17} /></span><div className="leading-tight"><p className="text-[14px] font-extrabold">پنل ادمین اکس بیوتی</p><p className="text-[10.5px] text-ink3">{who}</p></div></div>
         </header>
         {open && (
           <div className="fixed inset-0 z-50 lg:hidden">
@@ -97,7 +107,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <main className="mx-auto max-w-[1300px] px-4 pt-5 pb-[calc(6.5rem+var(--safe-b))] lg:px-8 lg:py-6"><div key={path} className="page-in">{children}</div></main>
         <nav aria-label="ناوبری ادمین" className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line/70 pb-[var(--safe-b)] lg:hidden">
           <ul className="mx-auto grid max-w-lg grid-cols-4 px-2 py-1.5">
-            {[{ h: "/admin", l: "نمای کلی", I: LayoutDashboard }, { h: "/admin/tenants", l: "سالن‌ها", I: Building2 }, { h: "/admin/orders", l: "سفارش‌ها", I: Receipt }].map((t) => (
+            {[{ h: "/admin", l: "نمای کلی", I: LayoutDashboard }, { h: "/admin/tenants", l: "سالن‌ها", I: Building2 }, { h: "/admin/tickets", l: "پشتیبانی", I: LifeBuoy }].map((t) => (
               <li key={t.h}><Link href={t.h} className={clsx("press flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-bold", on(t.h) ? "text-rosedeep" : "text-ink3")}><span className={clsx("grid h-7 w-12 place-items-center rounded-full", on(t.h) && "bg-rosesoft")}><t.I size={20} /></span>{t.l}</Link></li>
             ))}
             <li><button onClick={() => setOpen(true)} className="press flex min-h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold text-ink3"><span className="grid h-7 w-12 place-items-center"><LayoutGrid size={20} /></span>بیشتر</button></li>

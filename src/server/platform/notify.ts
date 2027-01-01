@@ -42,10 +42,10 @@ let override: PushSender | null = null;
 export const setPushSender = (p: PushSender | null) => { override = p; };
 
 /** One row for the salon's managers and one per named user (the artist who was asked), then a push to their devices. */
-export async function notify(tenantId: string, n: { title: string; body: string; href?: string }, userIds: string[] = []): Promise<void> {
+export async function notify(tenantId: string, n: { title: string; body: string; href?: string; announcementId?: string }, userIds: string[] = []): Promise<void> {
   const owners = await prisma.user.findMany({ where: { tenantId, role: { in: [...MANAGERS] }, active: true }, select: { id: true } });
   const extra = userIds.filter((id) => !owners.some((o) => o.id === id));
-  await prisma.notification.createMany({ data: [null, ...extra].map((userId) => ({ tenantId, userId, title: n.title, body: n.body, href: n.href ?? "" })) });
+  await prisma.notification.createMany({ data: [null, ...extra].map((userId) => ({ tenantId, userId, title: n.title, body: n.body, href: n.href ?? "", announcementId: n.announcementId }))  });
   const subs = await prisma.pushSubscription.findMany({ where: { tenantId, userId: { in: [...owners.map((o) => o.id), ...extra] } } });
   if (!subs.length) return;
   // Never make the customer's request wait for a push service.

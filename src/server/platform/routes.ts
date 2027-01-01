@@ -8,10 +8,14 @@ import { prisma } from "../db";
 import { audit } from "./audit";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "./auth/password";
 import { clearedSessionCookie, sessionCookie, signSession } from "./auth/session";
-import { adminEditModule, adminListModules, changePlan, moduleVersions, getTenantEntitlements, installModule, purchaseAddon, setPlanModules, uninstallModule } from "./modules/service";
+import { adminEditModule, adminListModules, moduleVersions, getTenantEntitlements, installModule, purchaseAddon, setPlanModules, uninstallModule } from "./modules/service";
 import { deleteMedia, ownsMedia, readMedia, saveMedia } from "./media";
 import { createTenant, tenantProfile, updateTenantProfile } from "./tenants";
 import { paymentRoutes } from "./payments/routes";
+import { adminRoutes } from "./admin/routes";
+import { supportRoutes } from "./admin/support";
+import { lifecycleRoutes } from "./lifecycle/routes";
+import { chooseFree, lapseSummary } from "./lapse";
 import { adminKey, checkCode, requestOtp, requestSignupOtp, sendAdminCode, verifyOtp } from "./auth/otp";
 import { signup } from "./signup";
 import { sendTest } from "./sms";
@@ -35,6 +39,19 @@ const phoneField = z.string().transform((s) => digits(s).replace(/[\s-]/g, "")).
 
 export const platformRoutes: Route[] = [
   ...paymentRoutes,
+  ...adminRoutes,
+  ...lifecycleRoutes,
+  { method: "GET", path: "/tenant/subscription/lapse", auth: TENANT_MANAGER, whileExpired: true, handler: async (c) => lapseSummary(needTenant(c.tenantId)) },
+  {
+    method: "POST", path: "/tenant/subscription/free", auth: TENANT_MANAGER, whileExpired: true,
+    handler: async (c) => {
+      const id = needTenant(c.tenantId);
+      await chooseFree(id);
+      await audit(c.session, "tenant.subscription.free", "Tenant", id);
+      return { ok: true };
+    },
+  },
+  ...supportRoutes,
   // ── auth
   // ── platform admins: email + password, then a code on their phone. Both are required.
   {
@@ -115,13 +132,6 @@ export const platformRoutes: Route[] = [
     },
   },
   {
-    method: "GET", path: "/admin/tenants", auth: ADMIN,
-    handler: async () => (await prisma.tenant.findMany({
-      orderBy: { createdAt: "desc" }, take: 500,
-      select: { id: true, name: true, slug: true, city: true, createdAt: true, subscription: { select: { status: true, plan: { select: { code: true, title: true } } } }, users: { where: { role: "OWNER" }, take: 1, select: { name: true, phone: true } } },
-    })).map(({ subscription, users, ...t }) => ({ ...t, plan: subscription?.plan ?? null, status: subscription?.status ?? null, owner: users[0] ?? null })),
-  },
-  {
     method: "POST", path: "/auth/otp/request",
     handler: async (c) => {
       const { phone } = parse(z.object({ phone: phoneField }), await c.body());
@@ -166,10 +176,10 @@ export const platformRoutes: Route[] = [
     },
   },
   {
-    method: "POST", path: "/auth/logout", auth: "user",
+    method: "POST", path: "/auth/logout", auth: "user", whileSuspended: true,
     handler: async (c) => { c.headers.append("set-cookie", clearedSessionCookie()); return { ok: true }; },
   },
-  { method: "GET", path: "/auth/me", auth: "user", handler: async (c) => c.session },
+  { method: "GET", path: "/auth/me", auth: "user", whileSuspended: true, handler: async (c) => c.session },
   {
     method: "PATCH", path: "/auth/me", auth: "user",
     handler: async (c) => {
@@ -195,7 +205,7 @@ export const platformRoutes: Route[] = [
   },
 
   // ── the salon's own profile & subscription
-  { method: "GET", path: "/tenant", auth: "user", handler: async (c) => tenantProfile(needTenant(c.tenantId)) },
+  { method: "GET", path: "/tenant", auth: "user", whileSuspended: true, handler: async (c) => tenantProfile(needTenant(c.tenantId)) },
   {
     method: "PATCH", path: "/tenant", auth: TENANT_MANAGER,
     handler: async (c) => {
@@ -247,7 +257,7 @@ export const platformRoutes: Route[] = [
   { method: "DELETE", path: "/media/:id", auth: TENANT_MANAGER, handler: async (c) => { await deleteMedia(needTenant(c.tenantId), c.params.id); return { ok: true }; } },
 
   // ── tenant entitlements
-  { method: "GET", path: "/tenant/modules", auth: "user", handler: async (c) => getTenantEntitlements(needTenant(c.tenantId)) },
+  { method: "GET", path: "/tenant/modules", auth: "user", whileSuspended: true, handler: async (c) => getTenantEntitlements(needTenant(c.tenantId)) },
   {
     method: "POST", path: "/tenant/modules/:id/install", auth: TENANT_MANAGER,
     handler: async (c) => { await installModule(needTenant(c.tenantId), c.params.id); await audit(c.session, "module.install", "Tenant", c.tenantId!, { moduleId: c.params.id }); return { ok: true }; },
@@ -301,15 +311,6 @@ export const platformRoutes: Route[] = [
     },
   },
   {
-    method: "POST", path: "/admin/tenants/:id/plan", auth: ADMIN,
-    handler: async (c) => {
-      const { planCode } = parse(z.object({ planCode: z.string().min(1) }), await c.body());
-      await changePlan(c.params.id, planCode);
-      await audit(c.session, "tenant.plan.change", "Tenant", c.params.id, { planCode });
-      return { ok: true };
-    },
-  },
-  {
     method: "POST", path: "/admin/users", auth: ADMIN,
     handler: async (c) => {
       const b = parse(z.object({ name: z.string().trim().min(2).max(60), phone: phoneField, role: z.enum(["OWNER", "STAFF"]), tenantId: z.string().min(1) }), await c.body());
@@ -318,14 +319,6 @@ export const platformRoutes: Route[] = [
       const u = await prisma.user.create({ data: b, select: { id: true, name: true, phone: true, role: true, tenantId: true } });
       await audit(c.session, "user.create", "User", u.id, { role: b.role, tenantId: b.tenantId });
       return u;
-    },
-  },
-  {
-    method: "GET", path: "/admin/audit", auth: ADMIN,
-    handler: async (c) => {
-      const entity = c.query.get("entity") ?? undefined;
-      if (entity && entity.length > 40) throw badRequest("entity نامعتبر");
-      return prisma.auditLog.findMany({ where: { entity }, orderBy: { at: "desc" }, take: 100 });
     },
   },
 ];

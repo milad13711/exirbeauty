@@ -27,6 +27,10 @@ export type Route = {
   auth?: AuthRule; // default "public"
   /** Module that must be active for the acting tenant. Tenant-scoped modules get theirs automatically; `false` opts a public route out (it must then resolve the tenant and check entitlement itself). */
   module?: string | false;
+  /** Still reachable by a suspended salon (so it can see why and contact support). */
+  whileSuspended?: boolean;
+  /** Also reachable while the salon's paid period is over (paying again, choosing the free plan). */
+  whileExpired?: boolean;
   /** Larger than the default body cap, for routes that take a file. */
   maxBody?: number;
   handler: (c: Ctx) => Promise<unknown>;

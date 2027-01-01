@@ -90,7 +90,7 @@ export type RefundDue = { id: string; code: string; customerName: string; amount
 export type AccountKind = "CASHBOX" | "BANK" | "PERSONAL";
 export type FinAccount = { id: string; kind: AccountKind; name: string; staffId: string | null; cardLast4: string; active: boolean };
 export type AccountReport = { from: string; to: string; mainCash: number; unassigned: number; accounts: (FinAccount & { received: number; spent: number })[]; settlements: { staffId: string; name: string; commission: number; received: number; spent: number; payable: number }[] };
-export type TenantProfile = { id: string; name: string; slug: string; city: string; brandColor: string | null; logoUrl: string | null; logoMediaId: string | null; subscription: { planCode: string; planTitle: string; priceMonthly: number; status: "TRIAL" | "ACTIVE" | "EXPIRED" | "CANCELED"; startedAt: string; expiresAt: string | null } | null };
+export type TenantProfile = { id: string; suspended?: boolean; name: string; slug: string; city: string; brandColor: string | null; logoUrl: string | null; logoMediaId: string | null; subscription: { planCode: string; planTitle: string; priceMonthly: number; status: "TRIAL" | "ACTIVE" | "EXPIRED" | "CANCELED"; startedAt: string; expiresAt: string | null } | null };
 export type PlanInfo = { code: string; title: string; tagline: string; priceMonthly: number; vatPercent: number; limits: Record<string, number | boolean>; moduleIds: string[] };
 export type PaymentRow = { id: string; kind: string; planCode: string | null; moduleId: string | null; months: number; amount: number; status: "PENDING" | "PAID" | "FAILED" | "CANCELED"; refId: string | null; description: string; createdAt: string; paidAt: string | null };
 export type SalonUser = { id: string; name: string; phone: string | null; role: Role; active: boolean; createdAt: string; staff: { id: string; name: string } | null };
@@ -201,15 +201,15 @@ export const crm = {
   availability: (q: { serviceId: string; date: string; staffId?: string; styleId?: string }) => api<Availability>("GET", `/calendar/availability${qs(q)}`),
   appointment: (id: string) => api<Appt>("GET", `/calendar/appointments/${id}`),
   appointments: (q: { date?: string; from?: string; to?: string; staffId?: string; status?: ApptStatus; customerId?: string }) => api<Appt[]>("GET", `/calendar/appointments${qs(q)}`),
-  createAppt: (b: { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note?: string; status?: "PENDING" | "CONFIRMED"; styleId?: string }) => api<Appt>("POST", "/calendar/appointments", b),
+  createAppt: (b: { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note?: string; status?: "PENDING" | "CONFIRMED"; styleId?: string; offHours?: boolean }) => api<Appt>("POST", "/calendar/appointments", b),
   confirmAppt: (id: string) => api<Appt>("POST", `/calendar/appointments/${id}/confirm`, {}),
   setApptStatus: (id: string, status: "CONFIRMED" | "IN_SERVICE" | "DONE" | "NO_SHOW") => api<Appt>("POST", `/calendar/appointments/${id}/status`, { status }),
   cancelAppt: (id: string, reason = "") => api<Appt>("POST", `/calendar/appointments/${id}/cancel`, { reason }),
-  moveAppt: (id: string, to: { date: string; startMin: number; staffId?: string }) => api<Appt>("POST", `/calendar/appointments/${id}/move`, to),
+  moveAppt: (id: string, to: { date: string; startMin: number; staffId?: string; offHours?: boolean }) => api<Appt>("POST", `/calendar/appointments/${id}/move`, to),
   waitlist: () => api<WaitEntry[]>("GET", "/calendar/waitlist"),
   addWait: (w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note?: string }) => api<WaitEntry>("POST", "/calendar/waitlist", w),
   cancelWait: (id: string) => api<{ ok: true }>("DELETE", `/calendar/waitlist/${id}`),
-  bookFromWait: (id: string, s: { staffId: string; date: string; startMin: number }) => api<Appt>("POST", `/calendar/waitlist/${id}/book`, s),
+  bookFromWait: (id: string, s: { staffId: string; date: string; startMin: number; offHours?: boolean }) => api<Appt>("POST", `/calendar/waitlist/${id}/book`, s),
 
   // cashier
   refunds: () => api<RefundDue[]>("GET", "/cashier/refunds"),
@@ -239,6 +239,8 @@ export const crm = {
   plans: () => api<PlanInfo[]>("GET", "/platform/plans"),
   payPlan: (planCode: string, months: number) => api<{ paymentUrl: string }>("POST", "/tenant/payments", { kind: "plan", planCode, months }),
   payments: () => api<PaymentRow[]>("GET", "/tenant/payments"),
+  lapse: () => api<LapseSummary>("GET", "/tenant/subscription/lapse"),
+  chooseFree: () => api<{ ok: true }>("POST", "/tenant/subscription/free"),
 
   tenantUsers: () => api<SalonUser[]>("GET", "/tenant/users"),
   setUserActive: (id: string, active: boolean) => api<{ id: string; active: boolean }>("PATCH", `/tenant/users/${id}`, { active }),
@@ -432,3 +434,5 @@ export const crm = {
 };
 
 export type AdminTenant = { id: string; name: string; slug: string; city: string | null; createdAt: string; plan: { code: string; title: string } | null; status: string | null; owner: { name: string; phone: string | null } | null };
+
+export type LapseSummary = { planCode: string; planTitle: string; expiredAt: string | null; losesModules: string[]; losesOnlineBooking: boolean; staffLogins: number; customers: number; appointments: number };

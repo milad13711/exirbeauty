@@ -1,6 +1,5 @@
-import { NotificationList } from "@/components/NotificationList";
-import { PageTitle } from "@/components/ui";
+import { redirect } from "next/navigation";
 
 export default function AdminNotifications() {
-  return (<><PageTitle title="اعلان‌ها" sub="سفارش‌های جدید، تیکت‌ها، ثبت‌نام سالن‌ها و پورسانت‌ها" /><NotificationList aud="admin" /></>);
+  redirect("/admin/announcements");
 }

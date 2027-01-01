@@ -24,18 +24,45 @@ const addon = async (role: "OWNER" | "SUPER_ADMIN") => {
   return dispatch(new Request(`http://localhost/api/v1${path}`, { method: "POST", body: "{}", headers: { cookie, "x-tenant-id": tenantId } }), path.split("/").filter(Boolean), table);
 };
 
+const as = async (method: string, path: string, body?: unknown) => {
+  const owner = await prisma.user.findFirstOrThrow({ where: { tenantId, role: "OWNER" } });
+  const cookie = `exir_session=${await signSession({ userId: owner.id, name: "t", role: "OWNER", tenantId })}`;
+  const res = await dispatch(new Request(`http://localhost/api/v1${path}`, { method, body: body ? JSON.stringify(body) : undefined, headers: { cookie } }), path.split("/").filter(Boolean), table);
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+
 describe("a lapsed paid subscription", () => {
-  it("keeps the free modules and limits, and drops the paid ones", async () => {
+  it("is not moved to the free plan: everything waits for the owner to decide", async () => {
     const e = await getTenantEntitlements(tenantId);
-    expect(e.subscriptionActive).toBe(true);
+    expect(e.subscriptionActive).toBe(false);
+    expect(e.plan?.code).toBe("salon");
+    expect(e.modules.some((m) => m.active)).toBe(false);
+    expect(await planLimits(tenantId)).toMatchObject({ staff: 1, directBooking: false });
+    expect((await tenantProfile(tenantId)).subscription).toMatchObject({ planCode: "salon", status: "EXPIRED" });
+  });
+
+  it("closes the panel but leaves paying, support and the summary open", async () => {
+    await prisma.user.createMany({ data: [
+      { tenantId, role: "OWNER", name: "o", phone: `0939${Date.now() % 10_000_000}` },
+      { tenantId, role: "STAFF", name: "s", phone: `0938${Date.now() % 10_000_000}` },
+    ] });
+    expect((await as("GET", "/tenant/users")).body.error.code).toBe("SUBSCRIPTION_EXPIRED");
+    expect((await as("GET", "/tenant/payments")).status).toBe(200);
+    expect((await as("GET", "/support/tickets")).status).toBe(200);
+    const summary = await as("GET", "/tenant/subscription/lapse");
+    expect(summary.body.data).toMatchObject({ planCode: "salon", staffLogins: 1, losesOnlineBooking: true });
+    expect(summary.body.data.losesModules.length).toBeGreaterThan(3);
+  });
+
+  it("switches to free only when the owner chooses it, and turns other logins off", async () => {
+    expect((await as("POST", "/tenant/subscription/free")).status).toBe(200);
+    const e = await getTenantEntitlements(tenantId);
     expect(e.plan?.code).toBe("free");
     expect(e.modules.find((m) => m.id === "calendar")?.active).toBe(true);
     expect(e.modules.find((m) => m.id === "cashier")?.active).toBe(false);
-    expect(await planLimits(tenantId)).toMatchObject({ staff: 1, directBooking: false });
-  });
-
-  it("is still reported as expired on the salon profile", async () => {
-    expect((await tenantProfile(tenantId)).subscription).toMatchObject({ planCode: "salon", status: "EXPIRED" });
+    expect(await prisma.subscription.findUnique({ where: { tenantId }, select: { expiresAt: true } })).toEqual({ expiresAt: null });
+    expect(await prisma.user.count({ where: { tenantId, role: "STAFF", active: true } })).toBe(0);
+    expect((await as("POST", "/tenant/subscription/free")).body.error.code).toBe("NOT_EXPIRED");
   });
 
   it("stays blocked when it was canceled rather than expired", async () => {

@@ -123,6 +123,8 @@ model Tenant {
   modules       TenantModule[]
   users         User[]
   finderListing FinderListing?
+  tickets       SupportTicket[]
+  notes         TenantNote[]
 }
 
 model Subscription {
@@ -306,6 +308,7 @@ model Payment {
   failReason  String?
   createdAt   DateTime      @default(now())
   paidAt      DateTime?
+  tag         String? // set when paid: FIRST | RENEWAL | SWITCH | REPEAT (see payments/tag.ts)
 
   @@index([tenantId, createdAt])
 }
@@ -876,7 +879,68 @@ model Notification {
   body      String
   href      String    @default("")
   readAt    DateTime?
+  announcementId String? // set when the platform sent it, so reads can be counted
   createdAt DateTime  @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([announcementId])
+}
+
+// ───────── Platform ↔ salon: announcements, support tickets, internal notes ─────────
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  href        String   @default("")
+  audience    String // human-readable description of who it went to
+  recipients  Int
+  sms         Boolean  @default(false)
+  smsSent     Int      @default(0)
+  smsFailed   Int      @default(0)
+  authorName  String
+  createdAt   DateTime @default(now())
+}
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String? // who opened it; null when support started the conversation
+  subject   String
+  status    String   @default("OPEN") // OPEN (waiting for support) | ANSWERED | CLOSED
+  urgent    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+
+  @@index([tenantId, updatedAt])
+  @@index([status, updatedAt])
+}
+
+model SupportMessage {
+  id         String   @id @default(cuid())
+  ticketId   String
+  fromAdmin  Boolean
+  authorName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+// Private notes the platform team keeps about a salon; never shown to the salon.
+model TenantNote {
+  id         String   @id @default(cuid())
+  tenantId   String
+  authorName String
+  body       String
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, createdAt])
 }
@@ -1538,4 +1602,34 @@ model BookingImage {
   createdAt DateTime @default(now())
 
   @@index([tenantId, createdAt])
+}
+
+// Automatic messages the platform sends to salon managers; super admins edit them.
+model LifecycleMessage {
+  id        String   @id @default(cuid())
+  name      String
+  trigger   String // EXPIRING | EXPIRED | FIRST_PURCHASE | RENEWAL | EXTRA_PURCHASE | TIPS_FREE | TIPS_PAID
+  days      Int      @default(0) // days before the end, days after it, or the gap between tips
+  title     String
+  body      String
+  href      String   @default("")
+  sms       Boolean  @default(false)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model LifecycleSend {
+  id          String   @id @default(cuid())
+  messageId   String
+  messageName String
+  trigger     String
+  tenantId    String
+  dedupeKey   String   @unique
+  title       String
+  body        String
+  sms         String   @default("NONE") // NONE | SENT | FAILED
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([tenantId, trigger, createdAt])
 }

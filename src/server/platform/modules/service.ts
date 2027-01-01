@@ -2,7 +2,6 @@ import { prisma } from "../../db";
 import { conflict, forbidden, notFound } from "../../http/errors";
 import { MODULES } from "../../modules";
 import { afterPlanChange, minPlanFor, resolveEntitlements, type CatalogEntry, type ModuleState } from "./entitlements";
-import { effectiveSubscription } from "./subscription";
 
 type PlanRow = { id: string; code: string; title: string; sortOrder: number; modules: { moduleId: string }[] };
 
@@ -35,8 +34,8 @@ export type TenantEntitlements = {
 
 export async function getTenantEntitlements(tenantId: string): Promise<TenantEntitlements> {
   const [tenant, cat, plans] = await Promise.all([loadTenant(tenantId), catalog(), allPlans()]);
-  const subscription = await effectiveSubscription(tenant.subscription);
-  const active = subscriptionActive(subscription);
+  const subscription = tenant.subscription;
+  const active = tenant.status === "ACTIVE" && subscriptionActive(subscription);
   const now = Date.now();
   const states = resolveEntitlements({
     catalog: cat,
@@ -113,7 +112,8 @@ export async function changePlan(tenantId: string, planCode: string, months?: nu
   const old = tenant.subscription?.plan.modules.map((m) => m.moduleId) ?? [];
   const sub = tenant.subscription;
   const base = sub && sub.planId === newPlan.id && sub.expiresAt && sub.expiresAt.getTime() > Date.now() ? sub.expiresAt.getTime() : Date.now();
-  const expiresAt = months ? new Date(base + months * 30 * 86_400_000) : undefined;
+  // The free plan never ends, so moving to it clears whatever end date the salon had.
+  const expiresAt = newPlan.priceMonthly === 0 ? null : months ? new Date(base + months * 30 * 86_400_000) : undefined;
   const result = afterPlanChange({
     oldPlanModuleIds: old,
     newPlanModuleIds: newPlan.modules.map((m) => m.moduleId),
@@ -121,7 +121,7 @@ export async function changePlan(tenantId: string, planCode: string, months?: nu
     installedIds: tenant.modules.filter((m) => m.installed).map((m) => m.moduleId),
   });
   await prisma.$transaction([
-    prisma.subscription.upsert({ where: { tenantId }, create: { tenantId, planId: newPlan.id, status: "ACTIVE", expiresAt }, update: { planId: newPlan.id, status: "ACTIVE", ...(expiresAt ? { expiresAt } : {}) } }),
+    prisma.subscription.upsert({ where: { tenantId }, create: { tenantId, planId: newPlan.id, status: "ACTIVE", expiresAt }, update: { planId: newPlan.id, status: "ACTIVE", ...(expiresAt !== undefined ? { expiresAt } : {}) } }),
     prisma.tenantModule.deleteMany({ where: { tenantId } }),
     prisma.tenantModule.createMany({
       data: [...new Set([...result.installedIds, ...result.addonIds])].map((moduleId) => ({

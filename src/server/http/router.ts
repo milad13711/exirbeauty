@@ -5,6 +5,7 @@ import type { Ctx, Method, Route } from "./types";
 import { readSession } from "../platform/auth/session";
 import { prisma } from "../db";
 import { assertModuleActive } from "../platform/modules/service";
+import { isLapsed } from "../platform/modules/subscription";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const MAX_BODY = 1_000_000;
@@ -75,6 +76,13 @@ export async function dispatch(req: Request, segments: string[], table: Compiled
     const isAdmin = session?.role === "ADMIN" || session?.role === "SUPER_ADMIN";
     const asked = req.headers.get("x-tenant-id");
     if (isAdmin && asked) tenantId = asked;
+
+    // A suspended salon (and its customers) keeps only the routes that let it find out why and ask for help.
+    if (rule !== "public" && !isAdmin && tenantId && !route.whileSuspended) {
+      const t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { status: true, subscription: { select: { status: true, expiresAt: true } } } });
+      if (t?.status === "SUSPENDED") throw forbidden("حساب سالن موقتاً تعلیق شده است؛ از بخش پشتیبانی پیگیری کنید", "TENANT_SUSPENDED");
+      if (!route.whileExpired && isLapsed(t?.subscription)) throw forbidden("اشتراک سالن تمام شده است", "SUBSCRIPTION_EXPIRED");
+    }
 
     if (route.module) {
       if (!tenantId) throw forbidden("برای این بخش باید سالن مشخص باشد", "TENANT_REQUIRED");
