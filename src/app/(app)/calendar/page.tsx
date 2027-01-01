@@ -16,6 +16,8 @@ import { useQuery } from "@/lib/useQuery";
 import { JDate } from "@/components/JDate";
 import { DateField, MonthGrid, monthOf, monthRange } from "@/components/JalaliCalendar";
 import { QuickCustomer } from "@/components/live/QuickCustomer";
+import { StylePicker } from "@/components/StylePicker";
+import { BookedLook } from "@/components/live/BookedLook";
 import { DayBanner, eventText, useDayEvents } from "@/components/live/Occasions";
 
 const STATUS: Record<ApptStatus, { label: string; tone: Tone }> = {
@@ -36,12 +38,16 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
   const [day, setDay] = useState(date);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [note, setNote] = useState("");
+  const [styleId, setStyleId] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  // A salon without the gallery module simply gets no looks to choose from.
+  const looks = useQuery(() => crm.styles().catch(() => []), []);
+  const mine = (looks.data ?? []).filter((s) => s.serviceId === serviceId);
 
   async function save() {
     if (!customer || !serviceId || !slot) return;
     setBusy(true); setErr("");
-    try { await crm.createAppt({ customerId: customer.id, serviceId, staffId: slot.staffId, date: day, startMin: slot.startMin, note: note.trim() }); onDone(); onClose(); }
+    try { await crm.createAppt({ customerId: customer.id, serviceId, staffId: slot.staffId, date: day, startMin: slot.startMin, note: note.trim(), styleId: styleId || undefined }); onDone(); onClose(); }
     catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   return (
@@ -55,9 +61,10 @@ function NewAppt({ date, preCustomer, services, onClose, onDone }: { date: strin
             <QuickCustomer onPick={setCustomer} />
           )}
         </div>
-        <div><p className="mb-1.5 text-xs font-bold text-ink2">خدمت</p><Picker label="خدمت" icon={Scissors} value={serviceId} onChange={(v) => { setServiceId(v); setSlot(null); }} options={serviceOptions(services.filter((s) => s.active && s.staffIds.length))} empty="خدمتی با متخصص تعریف نشده است." /></div>
+        <div><p className="mb-1.5 text-xs font-bold text-ink2">خدمت</p><Picker label="خدمت" icon={Scissors} value={serviceId} onChange={(v) => { setServiceId(v); setSlot(null); setStyleId(""); }} options={serviceOptions(services.filter((s) => s.active && s.staffIds.length))} empty="خدمتی با متخصص تعریف نشده است." /></div>
+        {mine.length > 0 && <div><p className="mb-1.5 text-xs font-bold text-ink2">مدل (اختیاری)</p><StylePicker styles={mine} value={styleId} onChange={(v) => { setStyleId(v); setSlot(null); }} /></div>}
         <div><p className="mb-1.5 text-xs font-bold text-ink2">تاریخ</p><DateField value={day} onChange={(v) => { setDay(v); setSlot(null); }} min={todayLocal()} /></div>
-        {serviceId && day && <div><p className="mb-1.5 text-xs font-bold text-ink2">ساعت</p><SlotPicker manual load={() => crm.availability({ serviceId, date: day })} deps={[serviceId, day]} value={slot} onChange={setSlot} /></div>}
+        {serviceId && day && <div><p className="mb-1.5 text-xs font-bold text-ink2">ساعت</p><SlotPicker manual load={() => crm.availability({ serviceId, date: day, styleId: styleId || undefined })} deps={[serviceId, day, styleId]} value={slot} onChange={setSlot} /></div>}
         <Field label="یادداشت (اختیاری)"><input value={note} onChange={(e) => setNote(e.target.value)} className={fieldCls} /></Field>
         {err && <ErrorNote message={err} />}
         <div className="flex gap-2"><Button onClick={save} disabled={busy || !customer || !serviceId || !slot}>{busy ? "در حال ثبت…" : "ثبت نوبت"}</Button><Button variant="ghost" onClick={onClose}>انصراف</Button></div>
@@ -186,6 +193,9 @@ function CalendarPage() {
   const apptIds = (appts.data ?? []).map((a) => a.id).join(",");
   const invoices = useQuery(() => (apptIds ? crm.sales({ apptIds }).catch(() => []) : Promise.resolve([])), [apptIds]);
   const saleOf = new Map((invoices.data ?? []).map((s) => [s.apptId, s]));
+  // The looks customers asked for, so the artist sees them before confirming.
+  const booked = useQuery(() => (apptIds ? crm.bookedStyles(apptIds).catch(() => []) : Promise.resolve([])), [apptIds]);
+  const lookOf = new Map((booked.data ?? []).map((b) => [b.appointmentId, b]));
   const act = async (fn: () => Promise<unknown>) => { setErr(""); try { await fn(); await appts.reload(); } catch (e) { setErr(errorText(e)); } };
   const rows = appts.data ?? [];
   const byStaff = (staff.data ?? []).filter((s) => !staffId || s.id === staffId).map((s) => ({ s, items: rows.filter((a) => a.staffId === s.id) }));
@@ -247,13 +257,14 @@ function CalendarPage() {
                         <li key={a.id}>
                           <button onClick={() => setOpen(open === a.id ? null : a.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-3 text-right hover:bg-surface2/50">
                             <span className="w-24 shrink-0 text-sm font-bold tabular-nums">{fmtMin(a.startMin)}–{fmtMin(a.startMin + a.durationMin)}</span>
-                            <span className="min-w-0 flex-1"><b className={clsx("block truncate text-sm", (a.status === "CANCELED" || a.status === "NO_SHOW") && "line-through opacity-60")}>{a.customerName}</b><span className="text-xs text-ink3">{a.serviceName}</span></span>
+                            <span className="min-w-0 flex-1"><b className={clsx("block truncate text-sm", (a.status === "CANCELED" || a.status === "NO_SHOW") && "line-through opacity-60")}>{a.customerName}</b><span className="text-xs text-ink3">{a.serviceName}{lookOf.has(a.id) && ` · ${lookOf.get(a.id)!.title}`}</span></span>
                             {a.source === "ONLINE" && <span title="رزرو آنلاین" className="text-ink3"><Globe size={14} /></span>}
                             <Badge tone={STATUS[a.status].tone}>{STATUS[a.status].label}</Badge>
                           </button>
                           {open === a.id && (
                             <div className="space-y-2.5 bg-surface2/40 px-5 pb-4 pt-1 text-sm">
                               <p className="text-xs text-ink2"><bdi dir="ltr">{a.customerPhone}</bdi>{a.note && ` · ${a.note}`}{a.cancelReason && ` · دلیل لغو: ${a.cancelReason}`}</p>
+                              {lookOf.has(a.id) && <BookedLook look={lookOf.get(a.id)!} price={a.price} locked={saleOf.has(a.id) || a.status === "DONE" || a.status === "CANCELED" || a.status === "NO_SHOW"} onChanged={async () => { await appts.reload(); await booked.reload(); }} />}
                               <div className="flex flex-wrap gap-2">
                                 {actions(a).map(([l, fn, v]) => <Button key={l} variant={v === "primary" ? "soft" : "ghost"} className={clsx("!min-h-control-sm", l.includes("لغو") || l.includes("رد") ? "!text-danger" : "")} onClick={fn}>{l}</Button>)}
                                 {(saleOf.has(a.id) || a.status === "CONFIRMED" || a.status === "IN_SERVICE" || a.status === "DONE") && <a href={saleOf.has(a.id) ? `/cashier?sale=${saleOf.get(a.id)!.id}` : `/cashier?appt=${a.id}`} className="press inline-flex min-h-control-sm items-center rounded-control bg-rosesoft px-3 text-[13px] font-bold text-rosedeep">{saleOf.has(a.id) ? "نمایش فاکتور" : "صدور فاکتور"}</a>}

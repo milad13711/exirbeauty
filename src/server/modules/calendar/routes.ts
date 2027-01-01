@@ -3,7 +3,7 @@ import { badRequest } from "../../http/errors";
 import { clientIp, rateLimit } from "../../http/ratelimit";
 import { parse } from "../../http/validate";
 import { audit } from "../../platform/audit";
-import { availabilityQuery, cancelBody, createBody, listQuery, moveBody, notePatch, publicBook, settingsBody, statusBody, waitBody, waitBook } from "./schemas";
+import { bookCodeBody, availabilityQuery, cancelBody, createBody, listQuery, moveBody, notePatch, publicBook, settingsBody, statusBody, waitBody, waitBook } from "./schemas";
 import * as svc from "./service";
 
 // Staff routes get the "calendar" entitlement guard from the registry; public routes opt out (module: false)
@@ -41,6 +41,13 @@ export const calendarRoutes: Route[] = [
   { method: "GET", path: "/public/salons/:slug/availability", ...pub, handler: async (c) => {
       rateLimit(`pub:avail:${c.ip}`, 120, 10 * 60_000);
       return svc.publicAvailability(c.params.slug, parse(availabilityQuery, Object.fromEntries(c.query)));
+    } },
+  { method: "GET", path: "/public/salons/:slug/styles", ...pub, handler: async (c) => svc.publicStyles(c.params.slug) },
+  { method: "POST", path: "/public/salons/:slug/book-code", ...pub, handler: async (c) => {
+      const { phone } = parse(bookCodeBody, await c.body());
+      rateLimit(`pub:code:ip:${clientIp(c.req)}`, 5, 60 * 60_000);
+      rateLimit(`pub:code:phone:${phone}`, 5, 24 * 60 * 60_000);
+      return svc.publicBookCode(c.params.slug, phone);
     } },
   { method: "POST", path: "/public/salons/:slug/appointments", ...pub, handler: async (c) => {
       const b = parse(publicBook, await c.body());

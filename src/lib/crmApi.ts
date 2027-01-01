@@ -33,6 +33,8 @@ export type Availability = { date: string; durationMin: number; staff: { staffId
 export type WaitEntry = { id: string; name: string; phone: string; serviceId: string; staffId: string | null; fromDate: string; toDate: string; note: string; status: string; createdAt: string };
 
 export type PublicSalon = { name: string; city: string; services: { id: string; category: string; name: string; price: number; durationMin: number; staffIds: string[] }[]; staff: { id: string; name: string; title: string; color: string; bio: string }[] };
+export type Style = { id: string; serviceId: string; title: string; priceDelta: number; durationDelta: number; url: string };
+export type BookedStyle = { appointmentId: string; title: string; extra: number; link: string; url: string | null; photoUrl: string | null };
 export type Receipt = { id: string; status: ApptStatus; date: string; startMin: number; serviceName: string; staffName: string };
 
 export type RealMethod = "CASH" | "CARD" | "ONLINE";
@@ -174,13 +176,21 @@ export const crm = {
   updateService: (id: string, b: ServiceInput) => api<Service>("PATCH", `/services/${id}`, b),
   archiveService: (id: string) => api<{ ok: true }>("DELETE", `/services/${id}`),
 
+  // lookbook
+  styles: () => api<Style[]>("GET", "/lookbook/styles"),
+  createStyle: (b: { serviceId: string; title: string; mediaId: string; priceDelta: number; durationDelta: number }) => api<Style>("POST", "/lookbook/styles", b),
+  updateStyle: (id: string, b: { title?: string; priceDelta?: number; durationDelta?: number }) => api<Style>("PATCH", `/lookbook/styles/${id}`, b),
+  deleteStyle: (id: string) => api<{ ok: true }>("DELETE", `/lookbook/styles/${id}`),
+  bookedStyles: (ids: string) => api<BookedStyle[]>("GET", `/lookbook/appointments${qs({ ids })}`),
+  setStyleExtra: (apptId: string, extra: number) => api<{ ok: true }>("PUT", `/lookbook/appointments/${apptId}/price`, { extra }),
+
   // calendar
   calSettings: () => api<CalSettings>("GET", "/calendar/settings"),
   saveCalSettings: (b: Partial<CalSettings>) => api<CalSettings>("PUT", "/calendar/settings", b),
-  availability: (q: { serviceId: string; date: string; staffId?: string }) => api<Availability>("GET", `/calendar/availability${qs(q)}`),
+  availability: (q: { serviceId: string; date: string; staffId?: string; styleId?: string }) => api<Availability>("GET", `/calendar/availability${qs(q)}`),
   appointment: (id: string) => api<Appt>("GET", `/calendar/appointments/${id}`),
   appointments: (q: { date?: string; from?: string; to?: string; staffId?: string; status?: ApptStatus; customerId?: string }) => api<Appt[]>("GET", `/calendar/appointments${qs(q)}`),
-  createAppt: (b: { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note?: string; status?: "PENDING" | "CONFIRMED" }) => api<Appt>("POST", "/calendar/appointments", b),
+  createAppt: (b: { customerId: string; staffId: string; serviceId: string; date: string; startMin: number; note?: string; status?: "PENDING" | "CONFIRMED"; styleId?: string }) => api<Appt>("POST", "/calendar/appointments", b),
   confirmAppt: (id: string) => api<Appt>("POST", `/calendar/appointments/${id}/confirm`, {}),
   setApptStatus: (id: string, status: "CONFIRMED" | "IN_SERVICE" | "DONE" | "NO_SHOW") => api<Appt>("POST", `/calendar/appointments/${id}/status`, { status }),
   cancelAppt: (id: string, reason = "") => api<Appt>("POST", `/calendar/appointments/${id}/cancel`, { reason }),
@@ -370,8 +380,10 @@ export const crm = {
 
   // public booking (no login)
   publicSalon: (slug: string) => api<PublicSalon>("GET", `/public/salons/${encodeURIComponent(slug)}`),
-  publicAvailability: (slug: string, q: { serviceId: string; date: string; staffId?: string }) => api<Availability>("GET", `/public/salons/${encodeURIComponent(slug)}/availability${qs(q)}`),
-  publicBook: (slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note?: string; ref?: string }) => api<Receipt>("POST", `/public/salons/${encodeURIComponent(slug)}/appointments`, b),
+  publicStyles: (slug: string) => api<{ enabled: boolean; styles: Style[] }>("GET", `/public/salons/${encodeURIComponent(slug)}/styles`),
+  publicBookCode: (slug: string, phone: string) => api<{ ok: true }>("POST", `/public/salons/${encodeURIComponent(slug)}/book-code`, { phone }),
+  publicAvailability: (slug: string, q: { serviceId: string; date: string; staffId?: string; styleId?: string }) => api<Availability>("GET", `/public/salons/${encodeURIComponent(slug)}/availability${qs(q)}`),
+  publicBook: (slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note?: string; ref?: string; styleId?: string; link?: string; photo?: string; code?: string }) => api<Receipt>("POST", `/public/salons/${encodeURIComponent(slug)}/appointments`, b),
   publicWait: (slug: string, w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note?: string }) => api<{ id: string }>("POST", `/public/salons/${encodeURIComponent(slug)}/waitlist`, w),
 };
 

@@ -1400,3 +1400,43 @@ model PeopleConfig {
   birthdayStaff Boolean @default(false) // greet the person
   birthdayOwner Boolean @default(false) // tell the manager
 }
+
+// ── module: lookbook ── sample looks per service; the customer picks one (or sends their own photo) when booking.
+model ServiceStyle {
+  id            String    @id @default(cuid())
+  tenantId      String
+  serviceId     String
+  title         String
+  mediaId       String
+  priceDelta    Int       @default(0)
+  durationDelta Int       @default(0)
+  archivedAt    DateTime? // archived, not deleted: past bookings still show the picture
+  createdAt     DateTime  @default(now())
+
+  @@index([tenantId, serviceId])
+}
+
+// What the customer asked for on one appointment (a snapshot, like the price).
+model AppointmentStyle {
+  appointmentId String   @id
+  tenantId      String
+  title         String   @default("")
+  priceDelta    Int      @default(0)
+  mediaId       String?  // the gallery picture (public)
+  imageId       String?  // the customer's own photo (private, see BookingImage)
+  link          String   @default("")
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId])
+}
+
+// A customer's own reference photo. Unlike Media it is never public: only the salon's signed-in people can read it.
+model BookingImage {
+  id        String   @id @default(cuid())
+  tenantId  String
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
