@@ -39,7 +39,7 @@
   --r-sm: 0.75rem;      /* small chips, icon buttons */
   --r-md: 1rem;     /* list rows, inner boxes */
   --r-lg: 1.25rem;        /* panels */
-  --r-control: 999px;   /* buttons and fields */
+  --r-control: 22px;    /* buttons and fields: a full pill at control height, ordinary corners on a box that grows (an open list or calendar) */
   --r-card: 28px;      /* cards */
   --r-sheet: 32px;     /* dialogs and bottom sheets */
 
