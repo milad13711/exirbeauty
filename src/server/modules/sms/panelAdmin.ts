@@ -22,7 +22,7 @@ export async function transferred(id: string) {
   const o = await prisma.smsPanelOrder.findUnique({ where: { id } });
   if (!o || o.transferredAt) throw notFound("سفارش باز پیدا نشد");
   await prisma.smsPanelOrder.update({ where: { id }, data: { transferredAt: new Date() } });
-  await notify(o.tenantId, { title: "پنل اختصاصی شارژ شد", body: `${o.credit.toLocaleString("en-US")} تومان به حساب exirsms شما منتقل شد.`, href: "/sms" });
+  await notify(o.tenantId, { title: "پنل اختصاصی شارژ شد", body: `${o.credit.toLocaleString("en-US")} تومان به حساب exirsms شما منتقل شد.`, href: "/sms?tab=credit" });
 }
 
 /** What support has to act on: panel activations and credit transfers. */

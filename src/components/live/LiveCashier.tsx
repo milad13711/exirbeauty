@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Ban, Plus, Receipt, Trash2 } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, fieldCls, type Tone, Tabs, DataTable } from "@/components/ui";
+import { useDeepLink } from "@/lib/useDeepLink";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Modal, Spinner } from "./ui";
 import { crm, type Appt, type CustomerRow, type DebtRow, type PayMethod, type Product, type RealMethod, type RefundDue, type SaleLineIn, type SaleView, type Service, type Staff } from "@/lib/crmApi";
@@ -428,6 +429,7 @@ function Page({ preAppt, preSale }: { preAppt: string | null; preSale: string | 
   const me = useMe();
   const owner = canManage(me);
   const [tab, setTab] = useState<"sales" | "debts" | "expenses" | "accounts" | "report">("sales");
+  useDeepLink((p) => { if (p.get("tab") === "debts") setTab("debts"); });
   const services = useQuery(() => crm.services(), []);
   const staff = useQuery(() => crm.staff(), []);
   const tabs = [["sales", "فاکتورها"], ["debts", "بدهکار و بستانکار"], ...(owner ? [["expenses", "هزینه‌ها"], ["accounts", "حساب‌ها"], ["report", "گزارش و بستن روز"]] : [])] as [typeof tab, string][];
@@ -445,5 +447,5 @@ function Page({ preAppt, preSale }: { preAppt: string | null; preSale: string | 
 }
 
 export function LiveCashier({ apptId, saleId }: { apptId: string | null; saleId?: string | null }) {
-  return <LiveGate><Page preAppt={apptId} preSale={saleId ?? null} /></LiveGate>;
+  return <LiveGate><Suspense fallback={<Spinner />}><Page preAppt={apptId} preSale={saleId ?? null} /></Suspense></LiveGate>;
 }

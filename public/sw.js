@@ -5,5 +5,7 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", (e) => e.waitUntil(self.registration.showNotification("اکس بیوتی", { body: "درخواست یا پیام تازه دارید", icon: "brand/icon-192.png", tag: "exbeauty", renotify: true })));
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window" }).then((w) => (w.length ? w[0].focus() : self.clients.openWindow(self.registration.scope))));
+  // The push carries no detail, so land on the list, where each item opens its own page.
+  const url = new URL("notifications", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window" }).then((w) => (w.length ? w[0].focus().then((c) => c.navigate(url)) : self.clients.openWindow(url))));
 });

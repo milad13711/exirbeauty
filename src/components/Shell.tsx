@@ -34,6 +34,16 @@ export function Shell({ children }: { children: ReactNode }) {
   const [find, setFind] = useState(false);
   const [menu, setMenu] = useState(false);
   const [bell, setBell] = useState(false);
+  // A tap or Escape anywhere outside closes the open header list.
+  useEffect(() => {
+    if (!bell && !menu) return;
+    const close = () => { setBell(false); setMenu(false); };
+    const down = (e: PointerEvent) => { if (!(e.target as Element).closest("[data-pop]")) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [bell, menu]);
   const ent = useEntitlements();
   // Real entitlements when signed in to a salon; the prototype's local state otherwise.
   const modActive = (id: string) => (ent.live ? ent.isActive(id) || !ent.get(id) : moduleActive(db, id));
@@ -63,10 +73,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const noServices = useQuery(() => (live && ent.me?.role === "OWNER" ? crm.services().then((r) => r.length === 0).catch(() => false) : Promise.resolve(false)), [live, ent.me?.role, path === "/services"]).data;
   type Note = { id: string; title: string; body: string; href: string; read: boolean; when: string };
   const liveNotes: Note[] = alerts ? [
-    alerts.opportunities.pendingAppointments ? { id: "pending", title: "نوبت منتظر تأیید", body: `${fa(alerts.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, href: "/calendar", read: false, when: "امروز" } : null,
-    alerts.opportunities.debt ? { id: "debt", title: "بدهی وصول‌نشده", body: `${fa(alerts.opportunities.debt.toLocaleString("en-US"))} تومان بدهی مشتریان`, href: "/cashier", read: false, when: "امروز" } : null,
+    alerts.opportunities.pendingAppointments ? { id: "pending", title: "نوبت منتظر تأیید", body: `${fa(alerts.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, href: "/calendar?pending=1", read: false, when: "امروز" } : null,
+    alerts.opportunities.debt ? { id: "debt", title: "بدهی وصول‌نشده", body: `${fa(alerts.opportunities.debt.toLocaleString("en-US"))} تومان بدهی مشتریان`, href: "/cashier?tab=debts", read: false, when: "امروز" } : null,
     alerts.opportunities.inactiveCustomers ? { id: "inactive", title: "مشتریان غیرفعال", body: `${fa(alerts.opportunities.inactiveCustomers)} مشتری بیش از ۴۵ روز مراجعه نکرده‌اند`, href: "/campaigns", read: false, when: "امروز" } : null,
-    low ? { id: "sms", title: "اعتبار پیامک کم است", body: "یادآوری‌ها و پیام‌های خودکار با اتمام اعتبار متوقف می‌شوند", href: "/sms", read: false, when: "امروز" } : null,
+    low ? { id: "sms", title: "اعتبار پیامک کم است", body: "یادآوری‌ها و پیام‌های خودکار با اتمام اعتبار متوقف می‌شوند", href: "/sms?tab=credit", read: false, when: "امروز" } : null,
   ].filter((n): n is Note => !!n) : [];
   for (const n of notices.data?.items.slice(0, 5) ?? []) liveNotes.unshift({ id: n.id, title: n.title, body: n.body, href: n.href || "/notifications", read: !!n.readAt, when: faDate.full(n.createdAt.slice(0, 10)) });
   const notifs: Note[] = live ? liveNotes : db.notifications.filter((n) => n.audience === "salon").map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: n.read, when: n.day === 0 ? "امروز" : dayInfo(n.day).short }));
@@ -179,12 +189,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </label>
           <button aria-label="جستجو" className="icon-btn grid size-11 cursor-pointer place-items-center rounded-full text-ink2 lg:hidden" onClick={() => setFind(!find)}><Search size={19} /></button>
           {smsOn && (
-            <Link href="/sms" aria-label={`اعتبار پیامک: ${fa(acc.balance)}`} className={clsx("press flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold", acc.balance <= 0 ? "border-danger/40 bg-dangersoft text-danger" : low ? "border-amber/40 bg-ambersoft text-amber" : "border-line bg-surface text-ink2 hover:bg-surface2")}>
+            <Link href="/sms?tab=credit" aria-label={`اعتبار پیامک: ${fa(acc.balance)}`} className={clsx("press flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-bold", acc.balance <= 0 ? "border-danger/40 bg-dangersoft text-danger" : low ? "border-amber/40 bg-ambersoft text-amber" : "border-line bg-surface text-ink2 hover:bg-surface2")}>
               <MessageSquareText size={15} /><span>{fa(acc.balance.toLocaleString("en-US").replace(/,/g, "٬"))}</span><span className="hidden font-medium sm:inline">پیامک</span>
             </Link>
           )}
           <span className="hidden text-xs text-ink2 md:block">{faDate.full(todayLocal())}</span>
-          <div className="relative">
+          <div className="relative" data-pop>
             <button aria-label={`اعلان‌ها${unread ? `، ${fa(unread)} خوانده‌نشده` : ""}`} aria-expanded={bell} onClick={() => { if (!bell && notices.data?.unread) void crm.notificationsRead().then(() => reloadNotices()).catch(() => {}); setBell(!bell); setMenu(false); }} className="icon-btn relative grid size-11 cursor-pointer place-items-center rounded-full">
               <Bell size={19} className="text-ink2" />
               {unread > 0 && <span className="absolute -left-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-rose px-1 text-[10px] font-bold text-white">{fa(unread)}</span>}
@@ -201,14 +211,14 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             )}
           </div>
-          <div className="relative">
+          <div className="relative" data-pop>
             <button aria-label="منوی کاربر" aria-expanded={menu} onClick={() => { setMenu(!menu); setBell(false); }} className="orb cursor-pointer rounded-full p-[3px]"><Avatar name={userName} /></button>
             {menu && (
               <div className="absolute left-0 top-11 z-50 w-64 rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
                 <p className="truncate px-3 py-2 text-xs text-ink3">{live || db.session ? userName : "وارد نشده‌اید"}</p>
                 <div className="px-1.5 pb-1.5"><ThemeToggle compact /></div>
                 <Link href={live ? "/settings?tab=me" : "/settings?tab=پروفایل من"} onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />پروفایل من</Link>
-                <Link href="/settings" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />تنظیمات</Link>
+                <Link href="/settings?tab=profile" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm hover:bg-surface2"><Settings size={15} />تنظیمات</Link>
                 {live || db.session ? (
                   <button onClick={() => void logout()} className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm text-danger hover:bg-dangersoft"><LogOut size={15} />خروج</button>
                 ) : (

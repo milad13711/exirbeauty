@@ -293,7 +293,7 @@ async function announceBooking(tenantId: string, a: { id: string; staffId: strin
     const user = (await prisma.staff.findFirst({ where: { id: a.staffId, tenantId }, select: { userId: true } }))?.userId;
     const when = `${new Date(`${a.date}T12:00:00Z`).toLocaleDateString("fa-IR", { month: "long", day: "numeric" })} ساعت ${String(Math.floor(a.startMin / 60)).padStart(2, "0")}:${String(a.startMin % 60).padStart(2, "0")}`;
     const title = a.status === "PENDING" ? "درخواست نوبت تازه" : "نوبت آنلاین تازه";
-    await notify(tenantId, { title, body: `${a.customer} · ${a.service} · ${when} · ${a.staff}`, href: "/calendar" }, user ? [user] : []);
+    await notify(tenantId, { title, body: `${a.customer} · ${a.service} · ${when} · ${a.staff}`, href: `/calendar?appt=${a.id}&date=${a.date}` }, user ? [user] : []);
     await emit("appointment.requested", tenantId, { id: a.id });
   } catch (e) { console.error("[booking] could not announce", a.id, e); }
 }
@@ -320,6 +320,19 @@ export async function publicWait(slug: string, w: { name: string; phone: string;
   const { tenant } = await publicTenant(slug);
   if ((await prisma.waitlistEntry.count({ where: { tenantId: tenant.id, phone: w.phone, status: "WAITING" } })) >= 3) throw tooMany("حداکثر ۳ درخواست لیست انتظار برای هر شماره مجاز است");
   const e = await addWait(tenant.id, w);
+  await announceWait(tenant.id, e);
   return { id: e.id };
+}
+
+/** A waitlist request is not a booking, so somebody has to hear about it: the salon, and who could serve it. */
+async function announceWait(tenantId: string, e: { id: string; name: string; serviceId: string; staffId: string | null; fromDate: Date }) {
+  try {
+    const svc = await prisma.service.findFirst({ where: { id: e.serviceId, tenantId }, select: { name: true, staff: { select: { staffId: true } } } });
+    const ids = e.staffId ? [e.staffId] : svc?.staff.map((s) => s.staffId) ?? [];
+    const users = (await prisma.staff.findMany({ where: { tenantId, id: { in: ids }, active: true }, select: { userId: true } })).map((s) => s.userId).filter((u): u is string => !!u);
+    const from = e.fromDate.toLocaleDateString("fa-IR", { month: "long", day: "numeric", timeZone: "UTC" });
+    await notify(tenantId, { title: "درخواست تازه در لیست انتظار", body: `${e.name} · ${svc?.name ?? ""} · از ${from}`, href: "/calendar?tab=wait" }, users);
+    await emit("waitlist.joined", tenantId, { id: e.id });
+  } catch (err) { console.error("[waitlist] could not announce", e.id, err); }
 }
 

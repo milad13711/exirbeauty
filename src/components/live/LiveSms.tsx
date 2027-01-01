@@ -1,14 +1,16 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import clsx from "clsx";
 import { AlertTriangle, Send, Wallet } from "lucide-react";
-import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, Tabs, EmptyState } from "@/components/ui";
+import { Badge, Button, Card, CardHead, Field, PageTitle, Stat, Toggle, fieldCls, type Tone, Tabs, EmptyState, btn } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
 import { Chip, ErrorNote, Spinner } from "./ui";
 import { crm, type SmsKind, type SmsMessage, type SmsScenario } from "@/lib/crmApi";
 import { errorText } from "@/lib/api";
-import { faDate, faNum, toman } from "@/lib/fmt";
+import { faDate, faNum, ltr, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 import { smsChanged } from "@/lib/files";
+import { useDeepLink } from "@/lib/useDeepLink";
 import { CustomScenarios, DedicatedNumber, LinePrefs, PanelTopup, Review } from "./SmsExtras";
 import { parts, render } from "@/server/modules/sms/text"; // pure helpers, shared so the preview counts exactly like the server
 
@@ -38,7 +40,7 @@ function Credit() {
         <Stat label="اعتبار خط شرکت" value={toman(a.balance)} sub="فقط پیام‌های خودکار" icon={<Wallet size={16} />} tone={a.low ? "amber" : "sage"} />
         {a.panel.status === "ACTIVE"
           ? <Stat label="اعتبار پنل اختصاصی" value={a.panel.credit ? toman(a.panel.credit.credit) : "—"} sub={a.panel.credit ? "حساب شما در exirsms" : "اکنون در دسترس نیست"} icon={<Wallet size={16} />} tone="sage" />
-          : <Stat label="هزینه هر پیامک" value={toman(a.lines.vipPrice)} sub="خط VIP · هر ۷۰ کاراکتر" />}
+          : <Stat label="هزینه هر پیامک" value={toman(a.lines.vipPrice)} sub={`خط ${ltr("VIP")} · هر ۷۰ کاراکتر`} />}
         <Stat label="ارسال ۳۰ روز اخیر" value={faNum(st.data?.sent ?? 0)} sub={st.data ? `${faNum(st.data.failed)} ناموفق · ${faNum(st.data.blocked)} بدون اعتبار` : undefined} />
         <Stat label="هزینه ۳۰ روز اخیر" value={toman(st.data?.spend ?? 0)} />
       </div>
@@ -177,6 +179,8 @@ function History({ tick }: { tick: number }) {
   );
 }
 
+const EXIRSMS_SIGNUP = "https://sms.eta.co.ir/Login?ReturnUrl=%2F";
+
 /** Free text is only ever sent through the salon's own panel. */
 function NeedsPanel({ onChanged }: { onChanged: () => void }) {
   const me = useMe();
@@ -194,12 +198,15 @@ function NeedsPanel({ onChanged }: { onChanged: () => void }) {
       {p.status === "REQUESTED" ? <p className="rounded-xl bg-ambersoft p-3 text-sm leading-7 text-amber">درخواست شما ثبت شد. پشتیبانی پنل را بررسی و فعال می‌کند و خبرتان می‌دهیم.</p> : (
         <>
           <ol className="list-inside list-decimal space-y-1 text-sm leading-7 text-ink2">
-            <li>در سامانه‌ی <a className="font-bold underline" href="https://exirsms.ir" target="_blank" rel="noreferrer">exirsms.ir</a> ثبت‌نام و احراز هویت کنید.</li>
+            <li>دکمه‌ی «ثبت‌نام» را بزنید و در سامانه‌ی {ltr("exirsms")} ثبت‌نام و احراز هویت کنید.</li>
             <li>سپس دکمه‌ی زیر را بزنید تا پشتیبانی پنل شما را وصل کند.</li>
           </ol>
           {p.status === "REJECTED" && <ErrorNote message={p.note} />}
           {err && <ErrorNote message={err} />}
-          {canManage(me) && <Button disabled={busy} onClick={done}>ثبت‌نام و احراز هویت را انجام دادم</Button>}
+          <div className="flex flex-wrap items-center gap-3">
+            <a href={EXIRSMS_SIGNUP} target="_blank" rel="noreferrer" className={clsx(btn.base, btn.primary)}>ثبت‌نام</a>
+            {canManage(me) && <Button variant="ghost" disabled={busy} onClick={done}>ثبت‌نام و احراز هویت را انجام دادم</Button>}
+          </div>
         </>
       )}
     </Card>
@@ -212,9 +219,10 @@ function SendGate({ onSent }: { onSent: () => void }) {
   return acc.data.panel.status === "ACTIVE" ? <SendManual onSent={onSent} /> : <NeedsPanel onChanged={acc.reload} />;
 }
 
-function Hub({ initialTab }: { initialTab?: string }) {
+function Hub() {
   const me = useMe();
-  const [tab, setTab] = useState<Tab>((["credit", "scenarios", "send", "number", "history"] as const).find((t) => t === initialTab) ?? "credit");
+  const [tab, setTab] = useState<Tab>("credit");
+  useDeepLink((p) => { const t = (["credit", "scenarios", "send", "number", "history"] as const).find((x) => x === p.get("tab")); if (t) setTab(t); });
   const [tick, setTick] = useState(0);
   const tabs: [Tab, string][] = [["credit", "اعتبار و شارژ"], ["scenarios", "سناریوهای خودکار"], ["send", "ارسال دستی"], ...(canManage(me) ? [["number", "شماره‌ی اختصاصی"] as [Tab, string]] : []), ["history", "تاریخچه"]];
   return (
@@ -230,6 +238,6 @@ function Hub({ initialTab }: { initialTab?: string }) {
   );
 }
 
-export function LiveSms({ initialTab }: { initialTab?: string }) {
-  return <LiveGate><Hub initialTab={initialTab} /></LiveGate>;
+export function LiveSms() {
+  return <LiveGate><Suspense fallback={<Spinner />}><Hub /></Suspense></LiveGate>;
 }

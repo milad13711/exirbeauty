@@ -13,7 +13,7 @@ export type BeautyProfile = {
 };
 export type CustomerRow = { id: string; name: string; phone: string; gender: Gender; tags: string[]; source: string; createdAt: string; birthDate: string | null };
 export type Visit = { id: string; at: string; service: string; category: string; staffName: string; price: number; note: string };
-export type CustomerFull = CustomerRow & { note: string; allergies: string[]; occasions: string[]; beauty: BeautyProfile; referredById: string | null; visits: Visit[]; stats: { visitCount: number; totalSpent: number; lastVisitAt: string | null } };
+export type CustomerFull = CustomerRow & { note: string; allergies: string[]; occasions: string[]; beauty: BeautyProfile; referredById: string | null; visits: Visit[]; stats: { visitCount: number; billing: boolean; totalSpent: number; debt: number; unbilled: number; lastVisitAt: string | null } };
 export type CustomerInput = Partial<Pick<CustomerFull, "name" | "phone" | "gender" | "note" | "tags" | "allergies" | "occasions" | "beauty" | "source">> & { birthDate?: string | null };
 
 export type Break = { s: number; e: number; label: string };

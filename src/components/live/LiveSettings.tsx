@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- uploaded salon images are small and already resized */
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Check } from "lucide-react";
 import { Badge, Button, Card, CardHead, Field, PageTitle, Toggle, fieldCls, type Tone, Tabs } from "@/components/ui";
 import { LiveGate, canManage, useMe } from "./LiveGate";
@@ -12,6 +12,7 @@ import { DAY_NAMES, faDate, faNum, parseTime, timeValue, toman } from "@/lib/fmt
 import { useQuery } from "@/lib/useQuery";
 import { ThemePicker } from "./ThemePicker";
 import { uploadImage } from "@/lib/media";
+import { useDeepLink } from "@/lib/useDeepLink";
 
 const TABS = [["profile", "پروفایل سالن"], ["me", "پروفایل من"], ["brand", "برند و ظاهر"], ["hours", "ساعت کاری"], ["online", "رزرو آنلاین"], ["notify", "اعلان‌ها"], ["users", "کاربران"], ["plan", "اشتراک و پلن"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -260,7 +261,8 @@ function Hub() {
   const me = useMe();
   const t = useQuery(crm.tenant, []);
   const cal = useQuery(() => crm.calSettings().catch(() => null), []);
-  const [tab, setTab] = useState<Tab>(() => { const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null; return TABS.find(([k]) => k === q)?.[0] ?? "profile"; });
+  const [tab, setTab] = useState<Tab>("profile");
+  useDeepLink((p) => { const t = TABS.find(([k]) => k === p.get("tab")); if (t) setTab(t[0]); });
   const canEdit = canManage(me);
   if (t.loading && !t.data) return <Spinner />;
   if (!t.data) return <ErrorNote message={errorText(t.error)} onRetry={t.reload} />;
@@ -285,4 +287,4 @@ function Hub() {
   );
 }
 
-export function LiveSettings() { return <LiveGate><Hub /></LiveGate>; }
+export function LiveSettings() { return <LiveGate><Suspense fallback={<Spinner />}><Hub /></Suspense></LiveGate>; }

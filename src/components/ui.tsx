@@ -42,7 +42,7 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
   );
 }
 
-const btn = {
+export const btn = {
   base: "press inline-flex min-h-control cursor-pointer items-center justify-center gap-1.5 rounded-control px-5 py-2 text-[13.5px] font-bold disabled:cursor-not-allowed disabled:opacity-50",
   primary: "btn-primary",
   soft: "bg-rosesoft text-rosedeep hover:brightness-95",

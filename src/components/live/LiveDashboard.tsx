@@ -70,7 +70,7 @@ function Board() {
   const d = q.data;
   const opps: { icon: typeof Clock; text: string; cta: string; href: string; tone: Tone }[] = [
     d.opportunities.inactiveCustomers ? { icon: AlertTriangle, text: `${faNum(d.opportunities.inactiveCustomers)} مشتری بیش از ۴۵ روز است مراجعه نکرده‌اند`, cta: "دیدن مشتریان", href: "/customers", tone: "danger" as Tone } : null,
-    d.opportunities.pendingAppointments ? { icon: CalendarX, text: `${faNum(d.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, cta: "بررسی نوبت‌ها", href: "/calendar", tone: "amber" as Tone } : null,
+    d.opportunities.pendingAppointments ? { icon: CalendarX, text: `${faNum(d.opportunities.pendingAppointments)} نوبت منتظر تأیید شماست`, cta: "بررسی نوبت‌ها", href: "/calendar?pending=1", tone: "amber" as Tone } : null,
     d.load.freeHours > 0 ? { icon: Clock, text: `${faNum(d.load.freeHours)} ساعت ظرفیت خالی برای امروز`, cta: "دیدن تقویم", href: "/calendar", tone: "amber" as Tone } : null,
     d.opportunities.debt > 0 ? { icon: HandCoins, text: `${shortToman(d.opportunities.debt)} تومان بدهی مشتریان وصول نشده`, cta: "دریافت بدهی", href: "/cashier", tone: "danger" as Tone } : null,
   ].filter((x): x is NonNullable<typeof x> => !!x);

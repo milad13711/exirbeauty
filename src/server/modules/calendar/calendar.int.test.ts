@@ -273,7 +273,10 @@ describe("public online booking", () => {
 
   it("public waitlist works and is capped per phone", async () => {
     const body = { name: "منتظر", phone: "09131118888", serviceId: svc60, fromDate: PD, toDate: PD };
+    const alerts = () => prisma.notification.count({ where: { tenantId: T.sal, title: "درخواست تازه در لیست انتظار" } });
+    const before = await alerts();
     for (let i = 0; i < 3; i++) expect((await pub("POST", "/waitlist", body)).status).toBe(200);
+    expect(await alerts()).toBeGreaterThanOrEqual(before + 3); // joining is heard by the salon
     expect((await pub("POST", "/waitlist", body)).status).toBe(429);
   });
 });
