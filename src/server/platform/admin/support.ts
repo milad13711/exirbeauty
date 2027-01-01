@@ -46,7 +46,7 @@ export const supportRoutes: Route[] = [
   // ── the platform team's side
   {
     method: "GET", path: "/admin/tickets", auth: ADMIN,
-    handler: async () => prisma.supportTicket.findMany({ orderBy: { updatedAt: "desc" }, take: 300, include: { messages, tenant: { select: { id: true, name: true } } } }),
+    handler: async () => prisma.supportTicket.findMany({ orderBy: { updatedAt: "desc" }, take: 300, include: { messages, tenant: { select: { id: true, name: true, subscription: { select: { plan: { select: { code: true } } } } } } } }),
   },
   // Support may start the conversation too.
   {

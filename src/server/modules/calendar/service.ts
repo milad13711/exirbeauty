@@ -321,7 +321,8 @@ export async function publicBookCode(slug: string, phone: string) {
 export async function publicStyles(slug: string) {
   const { tenant } = await publicTenant(slug);
   const enabled = await looks.isOn(tenant.id);
-  return { enabled, styles: enabled ? await looks.listStyles(tenant.id) : [] };
+  const tryOn = await assertModuleActive(tenant.id, "tryon").then(() => true, () => false);
+  return { enabled, tryOn, styles: enabled ? await looks.listStyles(tenant.id) : [] };
 }
 
 export async function publicWait(slug: string, w: { name: string; phone: string; serviceId: string; staffId?: string | null; fromDate: string; toDate: string; note: string }) {

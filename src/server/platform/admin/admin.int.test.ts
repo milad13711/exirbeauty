@@ -139,3 +139,42 @@ describe("admin console", () => {
     await prisma.payment.deleteMany({ where: { tenantId: T.a } });
   });
 });
+
+describe("team and reminders", () => {
+  it("lets only a super admin add a support user, who then has no password yet", async () => {
+    const body = { name: "پشتیبان", email: `help-${stamp}@test.local`, phone: `0934${tail}`, role: "ADMIN", supportPlans: ["team"] };
+    expect((await call(adm(), "POST", "/admin/team", body)).status).toBe(403);
+    expect((await call(sup(), "POST", "/admin/team", body)).status).toBe(200);
+    expect((await call(sup(), "POST", "/admin/team", body)).status).toBe(409);
+    const m = (await call(sup(), "GET", "/admin/team")).body.data.find((x: { email: string }) => x.email === body.email);
+    expect(m).toMatchObject({ role: "ADMIN", hasPassword: false, supportPlans: ["team"] });
+    expect(m.passwordHash).toBeUndefined();
+    U.help = m.id;
+  });
+
+  it("applies a demotion at once and never lets an admin lock themself out", async () => {
+    expect((await call(sup(), "PATCH", `/admin/team/${U.help}`, { role: "SUPER_ADMIN" })).status).toBe(200);
+    expect((await call({ userId: U.help, role: "SUPER_ADMIN", tenantId: null }, "GET", "/admin/team")).status).toBe(200);
+    await call(sup(), "PATCH", `/admin/team/${U.help}`, { role: "ADMIN" });
+    // the old cookie still says SUPER_ADMIN
+    expect((await call({ userId: U.help, role: "SUPER_ADMIN", tenantId: null }, "GET", "/admin/team")).status).toBe(403);
+    expect((await call(sup(), "PATCH", `/admin/team/${U.sup}`, { active: false })).status).toBe(400);
+    expect((await call(sup(), "PATCH", `/admin/team/${U.owner}`, { role: "SUPER_ADMIN" })).status).toBe(404);
+  });
+
+  it("keeps a reminder tied to the salon's real name and texts its owner once when due", async () => {
+    const sent: string[] = [];
+    setSmsGateway({ send: async (to) => { sent.push(to); } });
+    const r = await call(adm(), "POST", "/admin/reminders", { title: "پیگیری تمدید", dueAt: new Date(Date.now() - 60_000).toISOString(), sms: true, assigneeId: U.help, about: { type: "tenant", id: T.a, label: "ساختگی" } });
+    expect(r.status).toBe(200);
+    const row = (await call(adm(), "GET", "/admin/reminders")).body.data.find((x: { id: string }) => x.id === r.body.data.id);
+    expect(row).toMatchObject({ aboutLabel: "adm-a", href: `/admin/tenants/${T.a}` });
+    const { sendDueReminders } = await import("./team");
+    await sendDueReminders();
+    await sendDueReminders();
+    expect(sent.filter((p) => p === `0934${tail}`)).toHaveLength(1);
+    expect((await call(adm(), "PATCH", `/admin/reminders/${r.body.data.id}`, { done: true })).status).toBe(200);
+    expect((await call(owner(), "GET", "/admin/reminders")).status).toBe(403);
+    await prisma.adminReminder.delete({ where: { id: r.body.data.id } });
+  });
+});

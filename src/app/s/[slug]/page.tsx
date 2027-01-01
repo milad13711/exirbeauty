@@ -1,8 +1,9 @@
 "use client";
 import { Suspense, use, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { CalendarCheck, Check, ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
+import { CalendarCheck, Check, ChevronLeft, ChevronRight, ImagePlus, ScanFace } from "lucide-react";
 import { Button, Card, Field, TextButton, fieldCls } from "@/components/ui";
 import { Chip, ErrorNote, Spinner } from "@/components/live/ui";
 import { ApiError, errorText } from "@/lib/api";
@@ -36,10 +37,11 @@ function Wizard({ slug }: { slug: string }) {
   const [done, setDone] = useState<Receipt | null>(null);
   const [waitFor, setWaitFor] = useState(""); // the "service + day" already asked for
   const [styleId, setStyleId] = useState("");
-  const [photo, setPhoto] = useState(""); const [link, setLink] = useState("");
+  // A picture taken on the try-on page comes along to the booking.
+  const [photo, setPhoto] = useState(() => (typeof window === "undefined" ? "" : sessionStorage.getItem(`tryon-photo:${slug}`) ?? "")); const [link, setLink] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const [code, setCode] = useState(""); const [codeSent, setCodeSent] = useState(false);
-  const looks = useQuery(() => crm.publicStyles(slug).catch(() => ({ enabled: false, styles: [] })), [slug]);
+  const looks = useQuery(() => crm.publicStyles(slug).catch(() => ({ enabled: false, tryOn: false, styles: [] })), [slug]);
 
   const data = salon.data;
   const svc = data?.services.find((s) => s.id === serviceId);
@@ -65,7 +67,7 @@ function Wizard({ slug }: { slug: string }) {
     if (link.trim() && !/^https?:\/\//i.test(link.trim())) return setErr("لینک باید با http شروع شود.");
     if (photo && digits(code).length !== 6) return setErr("برای ارسال عکس، کد ۶ رقمی پیامک‌شده را وارد کنید.");
     setBusy(true); setErr("");
-    try { setDone(await crm.publicBook(slug, { serviceId, staffId: who === ANY ? undefined : who, date, startMin: time, name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), note: note.trim(), ref, styleId: styleId || undefined, link: link.trim() || undefined, photo: photo || undefined, code: photo ? digits(code) : undefined })); }
+    try { const receipt = await crm.publicBook(slug, { serviceId, staffId: who === ANY ? undefined : who, date, startMin: time, name: name.trim(), phone: digits(phone).replace(/[\s-]/g, ""), note: note.trim(), ref, styleId: styleId || undefined, link: link.trim() || undefined, photo: photo || undefined, code: photo ? digits(code) : undefined }); sessionStorage.removeItem(`tryon-photo:${slug}`); setDone(receipt); }
     catch (e) {
       setErr(errorText(e));
       if (e instanceof ApiError && e.code === "SLOT_TAKEN") { setTime(null); setStep(2); void avail.reload(); }
@@ -111,6 +113,8 @@ function Wizard({ slug }: { slug: string }) {
         {step === 0 && (
           <div className="space-y-5">
             <h2 className="font-bold">چه خدمتی می‌خواهید؟</h2>
+            {looks.data?.tryOn && <Link href={`/s/${slug}/try`} className="inline-flex items-center gap-1 text-[13px] font-bold text-rose"><ScanFace size={15} />رنگ را اول روی خودتان امتحان کنید</Link>}
+            {photo && !svc && <p role="status" className="rounded-xl bg-sagesoft p-3 text-xs text-sage">عکس پرو شما آماده‌ی پیوست است؛ خدمت را انتخاب کنید.</p>}
             {cats.map((c) => (
               <section key={c}><p className="mb-2 text-xs font-bold text-rosedeep">{c}</p>
                 <div className="grid gap-2 sm:grid-cols-2">{data.services.filter((s) => s.category === c).map((s) => (
@@ -128,7 +132,7 @@ function Wizard({ slug }: { slug: string }) {
                   <div className="flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={photo} alt="عکس انتخابی شما" className="size-20 rounded-lg object-cover" />
-                    <TextButton tone="muted" onClick={() => { setPhoto(""); setCode(""); }}>حذف عکس</TextButton>
+                    <TextButton tone="muted" onClick={() => { setPhoto(""); setCode(""); sessionStorage.removeItem(`tryon-photo:${slug}`); }}>حذف عکس</TextButton>
                   </div>
                 ) : (
                   <label className="inline-flex min-h-control-sm cursor-pointer items-center gap-1 text-[13px] font-bold text-rose"><ImagePlus size={15} />افزودن عکس<input type="file" accept="image/*" className="sr-only" onChange={(e) => choosePhoto(e.target.files?.[0])} /></label>

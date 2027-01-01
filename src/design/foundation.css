@@ -133,10 +133,10 @@
     color: var(--ink);
     cursor: pointer;
     padding-inline-start: 0.875rem;
-    /* chevron (drawn with two gradients so it follows the theme colours) */
-    background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
-    background-position: left 17px center, left 12px center;
-    background-size: 5px 5px;
+    /* the same thin chevron as the rest of the icons; a mid grey that reads in light and dark */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23877d88' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: left 12px center;
+    background-size: 16px 16px;
     background-repeat: no-repeat;
   }
   select:focus { border-color: var(--rose); outline: none; }
@@ -150,8 +150,8 @@ select { padding-inline-end: 2rem !important; }
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
   select { background-image: none; padding-inline-end: 0.75rem !important; justify-content: space-between; align-items: center; }
-  select::picker-icon { content: ""; width: 7px; height: 7px; border-inline: 0; border-left: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-2px) rotate(-45deg); transition: transform 0.15s; }
-  select:open::picker-icon { transform: translateY(2px) rotate(135deg); }
+  select::picker-icon { content: ""; flex: none; width: 16px; height: 16px; background: var(--ink-3); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate 0.15s; }
+  select:open::picker-icon { rotate: 180deg; }
   ::picker(select) {
     border: 1px solid var(--line);
     border-radius: var(--r-lg);

@@ -9,10 +9,10 @@ import { actions } from "@/lib/db";
 import { useQuery } from "@/lib/useQuery";
 import { crm } from "@/lib/crmApi";
 import { ThemeToggle } from "./ThemeToggle";
-import { BadgePercent, Blocks, MessageSquareText, Building2, Boxes, FileText, MapPin, Network, ShieldCheck, LogOut, Coins, LifeBuoy, Megaphone, BellRing, ChartColumn, CreditCard, History, GraduationCap, LayoutDashboard, LayoutGrid, Package, Receipt, Store, Tags, Users, X } from "lucide-react";
+import { AlarmClock, BadgePercent, Blocks, MessageSquareText, Building2, Boxes, FileText, MapPin, Network, ShieldCheck, LogOut, Coins, LifeBuoy, Megaphone, BellRing, ChartColumn, CreditCard, History, GraduationCap, LayoutDashboard, LayoutGrid, Package, Receipt, Store, Tags, Users, X } from "lucide-react";
 
 const groups = [
-  { title: "", items: [{ href: "/admin", label: "نمای کلی", icon: LayoutDashboard }] },
+  { title: "", items: [{ href: "/admin", label: "نمای کلی", icon: LayoutDashboard }, { href: "/admin/reminders", label: "یادآوری‌ها", icon: AlarmClock }] },
   { title: "مشتریان", items: [
     { href: "/admin/tenants", label: "سالن‌ها", icon: Building2 },
     { href: "/admin/tickets", label: "پشتیبانی", icon: LifeBuoy },
@@ -40,7 +40,7 @@ const groups = [
     { href: "/admin/commissions", label: "پورسانت‌ها", icon: Coins },
     { href: "/admin/referral-marketing", label: "ریفرال مارکتینگ", icon: BadgePercent },
   ]},
-  { title: "مدیریت", items: [{ href: "/admin/audit", label: "گزارش فعالیت", icon: History }, { href: "/admin/users", label: "حساب من", icon: ShieldCheck }] },
+  { title: "مدیریت", items: [{ href: "/admin/audit", label: "گزارش فعالیت", icon: History }, { href: "/admin/users", label: "حساب و تیم", icon: ShieldCheck }] },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {

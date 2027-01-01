@@ -66,7 +66,10 @@ export async function dispatch(req: Request, segments: string[], table: Compiled
     if (rule !== "public") {
       if (!session) throw unauthorized();
       // A deactivated user loses access immediately, even with a still-valid cookie.
-      if ((await prisma.user.findUnique({ where: { id: session.userId }, select: { active: true } }))?.active === false) throw unauthorized("حساب شما غیرفعال شده است");
+      const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { active: true, role: true } });
+      if (user?.active === false) throw unauthorized("حساب شما غیرفعال شده است");
+      // For the platform team the stored role wins over the cookie's, so a demotion applies on the next request.
+      if (user && (session.role === "ADMIN" || session.role === "SUPER_ADMIN")) session.role = user.role;
       // "any signed-in user" means staff-side users; customers (client portal) only reach routes that name their role.
       if (rule === "user" ? session.role === "CUSTOMER" : !rule.roles.includes(session.role)) throw forbidden();
     }

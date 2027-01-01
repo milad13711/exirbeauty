@@ -87,7 +87,7 @@ export async function income(from: string, to: string) {
 export async function overview() {
   const r = await report(6);
   const week = new Date(Date.now() - 7 * DAY);
-  const [newWeek, tickets, reviews, custom, panels, transfers, numbers, listings, network, salons] = await Promise.all([
+  const [newWeek, tickets, reviews, custom, panels, transfers, numbers, listings, network, reminders, salons] = await Promise.all([
     prisma.tenant.count({ where: { createdAt: { gte: week } } }),
     prisma.supportTicket.count({ where: { status: "OPEN" } }),
     prisma.smsScenario.count({ where: { pendingTemplate: { not: null } } }),
@@ -97,6 +97,7 @@ export async function overview() {
     prisma.smsNumberRequest.count({ where: { status: { in: ["REQUESTED", "DOCS_SENT"] } } }),
     prisma.finderListing.count({ where: { status: "PENDING" } }),
     prisma.networkRequest.count({ where: { status: "SUBMITTED" } }),
+    prisma.adminReminder.count({ where: { doneAt: null, dueAt: { lte: new Date() } } }),
     salonsWithSub(),
   ]);
   const expiringSoon = salons
@@ -105,6 +106,6 @@ export async function overview() {
     .map((s) => ({ id: s.id, name: s.name, plan: s.subscription!.plan.title, expiresAt: s.subscription!.expiresAt! }));
   return {
     ...r, newWeek, expiringSoon,
-    queue: { tickets, smsTexts: reviews + custom, smsPanels: panels, smsTransfers: transfers, smsNumbers: numbers, listings, network },
+    queue: { reminders, tickets, smsTexts: reviews + custom, smsPanels: panels, smsTransfers: transfers, smsNumbers: numbers, listings, network },
   };
 }
