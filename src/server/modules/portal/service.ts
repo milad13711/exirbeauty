@@ -74,7 +74,7 @@ export async function me(s: Session) {
   const active = (id: string) => ent.modules.find((m) => m.id === id)?.active ?? false;
   return {
     id: c.id, name: c.name, phone: c.phone, birthDate: c.birthDate ? ymd(c.birthDate) : null, salon: { name: tenant.name, slug: tenant.slug, city: tenant.city, logoUrl: tenant.logoMediaId ? `${BASE}/api/v1/media/${tenant.logoMediaId}` : null },
-    features: { booking: active("calendar"), loyalty: active("loyalty"), referral: active("referral"), memberships: active("memberships"), giftcards: active("giftcards") },
+    features: { booking: active("calendar"), loyalty: active("loyalty"), referral: active("referral"), memberships: active("memberships"), giftcards: active("giftcards"), tryOn: active("tryon") },
   };
 }
 

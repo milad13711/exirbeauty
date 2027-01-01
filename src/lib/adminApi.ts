@@ -3,6 +3,7 @@ import type { Audience, SalonRow, SalonState } from "@/server/platform/admin/ser
 import type { report, overview, listPayments, income } from "@/server/platform/admin/reports";
 import type { salonDetail, listPlans, listAnnouncements } from "@/server/platform/admin/service";
 import type { listMessages, history, MessageInput } from "@/server/platform/lifecycle/service";
+import type { listTeam, listReminders, MemberInput, About } from "@/server/platform/admin/team";
 import { api } from "./api";
 
 /** What a server result looks like after JSON: dates arrive as text. */
@@ -20,8 +21,12 @@ export type IncomeRow = Wire<Awaited<ReturnType<typeof income>>>[number];
 export type AutoMessage = Wire<Awaited<ReturnType<typeof listMessages>>>[number];
 export type AutoSend = Wire<Awaited<ReturnType<typeof history>>>[number];
 export type { MessageInput };
+export type Member = Wire<Awaited<ReturnType<typeof listTeam>>>[number];
+export type Reminder = Wire<Awaited<ReturnType<typeof listReminders>>>[number];
+export type ReminderAbout = About;
+export type ReminderBody = { title: string; note: string; dueAt: string; sms: boolean; assigneeId: string | null };
 export type TicketMessage = { id: string; fromAdmin: boolean; authorName: string; body: string; createdAt: string };
-export type Ticket = { id: string; subject: string; status: "OPEN" | "ANSWERED" | "CLOSED"; urgent: boolean; createdAt: string; updatedAt: string; messages: TicketMessage[]; tenant?: { id: string; name: string } };
+export type Ticket = { id: string; subject: string; status: "OPEN" | "ANSWERED" | "CLOSED"; urgent: boolean; createdAt: string; updatedAt: string; messages: TicketMessage[]; tenant?: { id: string; name: string; subscription?: { plan: { code: string } } | null } };
 export type AuditRow = { id: string; at: string; action: string; entity: string; entityId: string | null; actorRole: string | null; actor: string | null; target: string | null };
 
 const seg = encodeURIComponent;
@@ -53,6 +58,14 @@ export const adminApi = {
   reply: (id: string, body: string) => api<unknown>("POST", `/admin/tickets/${seg(id)}/messages`, { body }),
   ticketStatus: (id: string, status: Ticket["status"]) => api<unknown>("PATCH", `/admin/tickets/${seg(id)}`, { status }),
   audit: () => api<AuditRow[]>("GET", "/admin/audit"),
+  team: () => api<Member[]>("GET", "/admin/team"),
+  teamNames: () => api<{ id: string; name: string; supportPlans: string[] }[]>("GET", "/admin/team/names"),
+  addMember: (b: MemberInput) => api<unknown>("POST", "/admin/team", b),
+  editMember: (id: string, b: Partial<MemberInput> & { active?: boolean; resetPassword?: true }) => api<unknown>("PATCH", `/admin/team/${seg(id)}`, b),
+  reminders: () => api<Reminder[]>("GET", "/admin/reminders"),
+  addReminder: (b: ReminderBody & { about: About }) => api<unknown>("POST", "/admin/reminders", b),
+  editReminder: (id: string, b: Partial<ReminderBody> & { done?: boolean }) => api<unknown>("PATCH", `/admin/reminders/${seg(id)}`, b),
+  deleteReminder: (id: string) => api<unknown>("DELETE", `/admin/reminders/${seg(id)}`),
 };
 
 export const supportApi = {

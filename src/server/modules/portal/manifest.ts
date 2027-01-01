@@ -4,8 +4,8 @@ import { portalRoutes } from "./routes";
 /** پنل و اپ مشتری — customers sign in with an SMS code (scoped to one salon), see and cancel their appointments, and view their points, wallet, invite link and membership. A separate CUSTOMER session that can't reach any staff route. Tenant-scoped. */
 export const portalModule = defineModule({
   id: "portal",
-  version: "1.2.0",
-  changelog: "New four-plan distribution and VAT on subscriptions",
+  version: "1.2.1",
+  changelog: "ورود به «پرو مجازی» از پنل مشتری",
   name: "پنل و اپ مشتری",
   description: "ورود مشتری، نوبت‌ها، امتیاز و کیف پول",
   category: "مشتری",

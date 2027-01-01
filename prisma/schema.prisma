@@ -125,6 +125,7 @@ model Tenant {
   finderListing FinderListing?
   tickets       SupportTicket[]
   notes         TenantNote[]
+  tryOnShades TryOnShade[]
 }
 
 model Subscription {
@@ -165,6 +166,7 @@ model User {
   tenantId     String?
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  supportPlans String[] @default([]) // platform support: the plans this person looks after; empty = all
 
   tenant       Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   staffProfile Staff?
@@ -945,6 +947,28 @@ model TenantNote {
   @@index([tenantId, createdAt])
 }
 
+// The platform team's own to-do reminders, optionally tied to a salon or a record.
+model AdminReminder {
+  id            String    @id @default(cuid())
+  title         String
+  note          String    @default("")
+  dueAt         DateTime
+  aboutType     String    @default("other") // tenant | ticket | payment | other
+  aboutId       String?
+  aboutLabel    String    @default("")
+  href          String    @default("")
+  assigneeId    String?
+  createdById   String
+  createdByName String
+  sms           Boolean   @default(false)
+  notifiedAt    DateTime?
+  doneAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([doneAt, dueAt])
+  @@index([aboutType, aboutId])
+}
+
 model PushSubscription {
   id        String   @id @default(cuid())
   tenantId  String
@@ -1562,6 +1586,20 @@ model PeopleConfig {
   tenantId      String  @id
   birthdayStaff Boolean @default(false) // greet the person
   birthdayOwner Boolean @default(false) // tell the manager
+}
+
+// ── module: tryon ── colours a salon offers in the camera try-on.
+model TryOnShade {
+  id        String   @id @default(cuid())
+  tenantId  String
+  kind      String
+  title     String
+  color     String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, kind])
 }
 
 // ── module: lookbook ── sample looks per service; the customer picks one (or sends their own photo) when booking.

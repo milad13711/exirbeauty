@@ -7,6 +7,7 @@ export const PAY_KIND: Record<string, string> = { PLAN: "اشتراک", ADDON: "
 export const SOURCE_LABEL: Record<string, string> = { plan: "در پلن", addon: "جداگانه", core: "پایه" };
 export const AUDIT_LABEL: Record<string, string> = {
   "admin.login": "ورود مدیر", "admin.password.setup": "تعیین رمز مدیر", "admin.password.change": "تغییر رمز مدیر",
+  "team.add": "افزودن کاربر مدیریت", "team.edit": "ویرایش کاربر مدیریت", "team.password.reset": "بازنشانی رمز کاربر",
   "tenant.signup": "ثبت‌نام سالن", "tenant.create": "ساخت سالن", "tenant.update": "ویرایش مشخصات توسط سالن", "tenant.edit": "ویرایش سالن", "tenant.suspend": "تعلیق سالن", "tenant.restore": "رفع تعلیق",
   "tenant.plan.change": "تغییر پلن", "tenant.subscription.set": "تغییر اشتراک", "tenant.user.edit": "ویرایش کاربر سالن", "user.activate": "فعال کردن کاربر", "user.deactivate": "غیرفعال کردن کاربر", "user.create": "ساخت کاربر",
   "module.install": "نصب ماژول", "module.uninstall": "حذف ماژول", "module.addon": "دادن ماژول", "module.addon.revoke": "پس گرفتن ماژول", "module.edit": "ویرایش ماژول",

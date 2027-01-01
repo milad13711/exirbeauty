@@ -4,6 +4,7 @@ import { forbidden } from "../../http/errors";
 import type { Route } from "../../http/types";
 import { parse } from "../../http/validate";
 import { audit } from "../audit";
+import { sendDueReminders } from "../admin/team";
 import * as svc from "./service";
 
 const ADMIN = { roles: ["ADMIN", "SUPER_ADMIN"] } as const;
@@ -56,5 +57,5 @@ export const lifecycleRoutes: Route[] = [
       return { ok: true };
     },
   },
-  { method: "POST", path: "/lifecycle/cron/run", auth: "public", handler: async (c) => { cronAuth(c.req); return svc.runDue(); } },
+  { method: "POST", path: "/lifecycle/cron/run", auth: "public", handler: async (c) => { cronAuth(c.req); return { ...(await svc.runDue()), reminders: (await sendDueReminders()).sent }; } },
 ];

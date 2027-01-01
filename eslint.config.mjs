@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // third-party engine files, copied from node_modules
+    "public/mediapipe/**",
   ]),
 ]);
 

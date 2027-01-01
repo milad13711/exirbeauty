@@ -1,4 +1,5 @@
 "use client";
+import type { Shade } from "./tryonShades";
 import { api } from "./api";
 
 // ───────── types (mirror the backend responses) ─────────
@@ -187,6 +188,11 @@ export const crm = {
   updateService: (id: string, b: ServiceInput) => api<Service>("PATCH", `/services/${id}`, b),
   archiveService: (id: string) => api<{ ok: true }>("DELETE", `/services/${id}`),
 
+  // camera try-on
+  shades: () => api<Shade[]>("GET", "/tryon/shades"),
+  addShade: (b: { kind: string; title: string; color: string }) => api<Shade>("POST", "/tryon/shades", b),
+  deleteShade: (id: string) => api<{ ok: true }>("DELETE", `/tryon/shades/${id}`),
+  publicTryOn: (slug: string) => api<{ salon: string; shades: Shade[] }>("GET", `/public/salons/${encodeURIComponent(slug)}/tryon`),
   // lookbook
   styles: () => api<Style[]>("GET", "/lookbook/styles"),
   createStyle: (b: { serviceId: string; title: string; mediaId: string; priceDelta: number; durationDelta: number }) => api<Style>("POST", "/lookbook/styles", b),
@@ -426,7 +432,7 @@ export const crm = {
 
   // public booking (no login)
   publicSalon: (slug: string) => api<PublicSalon>("GET", `/public/salons/${encodeURIComponent(slug)}`),
-  publicStyles: (slug: string) => api<{ enabled: boolean; styles: Style[] }>("GET", `/public/salons/${encodeURIComponent(slug)}/styles`),
+  publicStyles: (slug: string) => api<{ enabled: boolean; tryOn: boolean; styles: Style[] }>("GET", `/public/salons/${encodeURIComponent(slug)}/styles`),
   publicBookCode: (slug: string, phone: string) => api<{ ok: true }>("POST", `/public/salons/${encodeURIComponent(slug)}/book-code`, { phone }),
   publicAvailability: (slug: string, q: { serviceId: string; date: string; staffId?: string; styleId?: string }) => api<Availability>("GET", `/public/salons/${encodeURIComponent(slug)}/availability${qs(q)}`),
   publicBook: (slug: string, b: { serviceId: string; staffId?: string; date: string; startMin: number; name: string; phone: string; note?: string; ref?: string; styleId?: string; link?: string; photo?: string; code?: string }) => api<Receipt>("POST", `/public/salons/${encodeURIComponent(slug)}/appointments`, b),

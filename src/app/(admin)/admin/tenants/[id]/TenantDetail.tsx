@@ -5,6 +5,7 @@ import { Card, CardHead, Badge, Button, Field, FormActions, FormGrid, PageTitle,
 import { Modal } from "@/components/live/ui";
 import { Loaded, Notice, StateBadge, day, dayTime, useAction } from "@/components/live/admin";
 import { JDate } from "@/components/JDate";
+import { RemindButton } from "@/components/live/ReminderForm";
 import { adminApi, type SalonDetail } from "@/lib/adminApi";
 import { crm } from "@/lib/crmApi";
 import { addDays, faNum, todayLocal, toman } from "@/lib/fmt";
@@ -152,7 +153,7 @@ function Detail({ d, act }: { d: SalonDetail; act: Act }) {
   const owner = d.users.find((u) => u.role === "OWNER");
   return (
     <>
-      <PageTitle title={d.name} sub={[d.city, owner?.name, owner?.phone].filter(Boolean).join(" · ") || "بدون مالک"} actions={<><StateBadge state={d.state} /><TextButton onClick={() => setInfo({ name: d.name, city: d.city })}>ویرایش نام و شهر</TextButton></>} />
+      <PageTitle title={d.name} sub={[d.city, owner?.name, owner?.phone].filter(Boolean).join(" · ") || "بدون مالک"} actions={<><StateBadge state={d.state} /><TextButton onClick={() => setInfo({ name: d.name, city: d.city })}>ویرایش نام و شهر</TextButton><RemindButton about={{ type: "tenant", id: d.id, label: d.name }} /></>} />
       <p className="mb-3 text-xs text-ink3"><Link href="/admin/tenants" className="font-bold">همه‌ی سالن‌ها</Link> · عضویت از {day(d.createdAt)} · صفحه‌ی رزرو: <a href={`/s/${d.slug}`} target="_blank" rel="noreferrer" dir="ltr" className="font-bold">/s/{d.slug}</a></p>
       <Notice note={act.note} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

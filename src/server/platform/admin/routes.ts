@@ -7,6 +7,7 @@ import { parse } from "../../http/validate";
 import { digits } from "@/lib/validate";
 import { audit } from "../audit";
 import * as admin from "./service";
+import * as team from "./team";
 import { income, listPayments, overview, report } from "./reports";
 
 const ADMIN = { roles: ["ADMIN", "SUPER_ADMIN"] } as const;
@@ -24,6 +25,21 @@ const audience = z.discriminatedUnion("kind", [
 const message = { title: z.string().trim().min(2, "عنوان را بنویسید").max(80), body: z.string().trim().min(2, "متن اعلان را بنویسید").max(500) };
 // Only pages inside the app: an announcement must never send a salon somewhere else.
 const href = z.string().trim().max(200).regex(/^(\/(?!\/)[\w\-/?=&.]*)?$/, "نشانی باید یکی از صفحه‌های برنامه باشد، مثل /sms").default("");
+
+const memberFields = {
+  name: z.string().trim().min(2, "نام را بنویسید").max(60),
+  email: z.string().trim().toLowerCase().email("ایمیل معتبر نیست"),
+  phone,
+  role: z.enum(["ADMIN", "SUPER_ADMIN"]),
+  supportPlans: z.array(z.string().min(1).max(40)).max(20),
+};
+const reminderFields = {
+  title: z.string().trim().min(2, "عنوان یادآوری را بنویسید").max(120),
+  note: z.string().trim().max(1000).default(""),
+  dueAt: z.string().datetime({ message: "زمان نامعتبر است" }),
+  sms: z.boolean().default(false),
+  assigneeId: z.string().max(40).nullable().default(null),
+};
 
 export const adminRoutes: Route[] = [
   { method: "GET", path: "/admin/overview", auth: ADMIN, handler: async () => overview() },
@@ -127,6 +143,48 @@ export const adminRoutes: Route[] = [
       return r;
     },
   },
+
+  // ── the platform team (only a super admin manages who may sign in here)
+  { method: "GET", path: "/admin/team", auth: SUPER, handler: async () => team.listTeam() },
+  { method: "GET", path: "/admin/team/names", auth: ADMIN, handler: async () => team.teamNames() },
+  {
+    method: "POST", path: "/admin/team", auth: SUPER,
+    handler: async (c) => {
+      const b = parse(z.object(memberFields), await c.body());
+      const r = await team.addMember(b);
+      await audit(c.session, "team.add", "User", r.id, { name: b.name, role: b.role });
+      return r;
+    },
+  },
+  {
+    method: "PATCH", path: "/admin/team/:id", auth: SUPER,
+    handler: async (c) => {
+      const b = parse(z.object({ ...memberFields, active: z.boolean(), resetPassword: z.literal(true) }).partial().strict(), await c.body());
+      await team.editMember(c.session!, c.params.id, b);
+      await audit(c.session, b.resetPassword ? "team.password.reset" : "team.edit", "User", c.params.id, { role: b.role, active: b.active });
+      return { ok: true };
+    },
+  },
+
+  // ── reminders
+  { method: "GET", path: "/admin/reminders", auth: ADMIN, handler: async () => team.listReminders() },
+  {
+    method: "POST", path: "/admin/reminders", auth: ADMIN,
+    handler: async (c) => {
+      const b = parse(z.object({ ...reminderFields, about: z.object({ type: z.enum(team.ABOUT), id: z.string().max(40).optional(), label: z.string().trim().max(120).optional() }) }), await c.body());
+      return team.addReminder(c.session!, b);
+    },
+  },
+  {
+    method: "PATCH", path: "/admin/reminders/:id", auth: ADMIN,
+    handler: async (c) => {
+      // Built without defaults, so an untouched field stays as it is.
+      const b = parse(z.object({ title: reminderFields.title, note: z.string().trim().max(1000), dueAt: reminderFields.dueAt, sms: z.boolean(), assigneeId: z.string().max(40).nullable(), done: z.boolean() }).partial().strict(), await c.body());
+      await team.editReminder(c.params.id, b);
+      return { ok: true };
+    },
+  },
+  { method: "DELETE", path: "/admin/reminders/:id", auth: ADMIN, handler: async (c) => { await team.removeReminder(c.params.id); return { ok: true }; } },
 
   {
     method: "GET", path: "/admin/audit", auth: ADMIN,

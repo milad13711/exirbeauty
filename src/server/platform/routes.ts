@@ -279,7 +279,7 @@ export const platformRoutes: Route[] = [
 
   // ── admin: plan matrix & tenant provisioning
   {
-    method: "PUT", path: "/admin/plans/:code/modules", auth: ADMIN,
+    method: "PUT", path: "/admin/plans/:code/modules", auth: SUPER,
     handler: async (c) => {
       const { moduleIds } = parse(z.object({ moduleIds: z.array(z.string().min(1)).max(100) }), await c.body());
       await setPlanModules(c.params.code, moduleIds);
@@ -290,7 +290,7 @@ export const platformRoutes: Route[] = [
   { method: "GET", path: "/admin/modules", auth: ADMIN, handler: async () => adminListModules() },
   { method: "GET", path: "/admin/modules/:id/versions", auth: ADMIN, handler: async (c) => moduleVersions(c.params.id) },
   {
-    method: "PATCH", path: "/admin/modules/:id", auth: ADMIN,
+    method: "PATCH", path: "/admin/modules/:id", auth: SUPER,
     handler: async (c) => {
       const patch = parse(z.object({ price: z.number().int().min(0).max(100_000_000).optional(), addonPurchasable: z.boolean().optional(), enabled: z.boolean().optional() }).strict(), await c.body());
       const r = await adminEditModule(c.params.id, patch);

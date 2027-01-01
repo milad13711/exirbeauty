@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { CalendarClock, Gift, UserPlus } from "lucide-react";
+import { CalendarClock, Gift, UserPlus, ScanFace } from "lucide-react";
 import { Badge, Card, tierTone } from "@/components/ui";
 import { useMe } from "@/components/portal/PortalShell";
 import { Spinner } from "@/components/live/ui";
@@ -50,6 +50,7 @@ export default function MeHome() {
 
       <div className="grid grid-cols-2 gap-2">
         {me.features.loyalty && c && <Link href="/me/wallet" className="press rounded-[20px] border border-line/80 bg-surface p-3 text-center shadow-[var(--shadow-card)]"><span className="mx-auto grid size-10 place-items-center rounded-2xl bg-rosesoft text-rose"><Gift size={19} /></span><p className="mt-1.5 text-[12px] font-bold leading-tight">{toman(c.wallet).replace(" تومان", "")}</p><p className="text-[10px] text-ink3">اعتبار کیف پول</p></Link>}
+        {me.features.tryOn && <Link href={`/s/${me.salon.slug}/try`} className="press rounded-[20px] border border-line/80 bg-surface p-3 text-center shadow-[var(--shadow-card)]"><span className="mx-auto grid size-10 place-items-center rounded-2xl bg-rosesoft text-rose"><ScanFace size={19} /></span><p className="mt-1.5 text-[12px] font-bold leading-tight">پرو روی خودم</p></Link>}
         {me.features.referral && <Link href="/me/invite" className="press rounded-[20px] border border-line/80 bg-surface p-3 text-center shadow-[var(--shadow-card)]"><span className="mx-auto grid size-10 place-items-center rounded-2xl bg-rosesoft text-rose"><UserPlus size={19} /></span><p className="mt-1.5 text-[12px] font-bold leading-tight">معرفی دوستان</p></Link>}
       </div>
 

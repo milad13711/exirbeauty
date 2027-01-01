@@ -9,6 +9,7 @@ import { faNum, toman } from "@/lib/fmt";
 import { useQuery } from "@/lib/useQuery";
 
 const QUEUE: [keyof Overview["queue"], string, string][] = [
+  ["reminders", "یادآوری سررسیدشده", "/admin/reminders"],
   ["tickets", "گفتگوی منتظر پاسخ", "/admin/tickets"],
   ["smsTexts", "متن پیامک منتظر تأیید", "/admin/sms"],
   ["smsPanels", "درخواست پنل اختصاصی پیامک", "/admin/sms"],
